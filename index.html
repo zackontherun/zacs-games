@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zac's Games</title>
+<meta name="claude:search" content="Zac's Games is a small games arcade page. Seven browser games are shown as big illustrated posters on a bright yellow page, with how many can play and a Play button for each. Filter by party games or solo games. Also known as a game hub, game launcher or portfolio.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Seven games that open in your browser. Pick one and play, no download.">
+<meta name="theme-color" content="#ffc91f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Zac's Games">
+<meta property="og:description" content="Seven games that open in your browser. Pick one and play, no download.">
+<meta property="og:url" content="https://zackontherun.github.io/zacs-games/">
+<meta property="og:image" content="https://zackontherun.github.io/zacs-games/img/share.jpg">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffc91f;--ink:#24123f;--red:#e0262f}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--sun);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:400 17px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;padding-block:clamp(18px,3vw,40px) clamp(14px,2vw,24px)}
+h1{margin:0;font-size:clamp(38px,6vw,64px);font-weight:800;line-height:1;letter-spacing:-.035em}
+header p{margin:6px 0 0}
+nav{display:flex;gap:6px;background:var(--ink);padding:5px;border-radius:99px}
+nav button{font:500 16px Rubik,system-ui,sans-serif;min-height:44px;padding:0 17px;border:0;border-radius:99px;background:none;color:#fff;cursor:pointer}
+nav button[aria-pressed=true]{background:#fff;color:var(--ink)}
+main{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
+a.game{grid-column:span 2;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--c);color:#fff;text-decoration:none;transition:transform .16s}
+a.game.big{grid-column:span 3}
+
+.game img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}
+.game div{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-content:start;align-items:center;padding:15px 18px 18px}
+h2{margin:0;font-size:23px;font-weight:800;line-height:1.15;letter-spacing:-.015em}
+.game p{grid-column:1/-1;margin:0}
+.game small{font-size:15px;font-weight:500;opacity:.88}
+.game b{grid-row:1/3;grid-column:2;background:#fff;color:var(--ink);font-weight:800;font-size:17px;line-height:44px;padding:0 20px;border-radius:99px}
+.game p{margin-top:6px}
+a:focus-visible,button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
+@media(hover:hover){a.game:hover{transform:translateY(-5px)}a.game:hover b{background:var(--sun)}}
+footer{padding-block:28px 40px;font-size:15px}
+footer p{margin:0;max-width:68ch}
+@media(max-width:960px){a.game,a.game.big{grid-column:span 3}main a.game:last-child:nth-child(odd){grid-column:span 6}}
+@media(max-width:600px){main{display:block}a.game{margin-bottom:16px}nav{width:100%}nav button{flex:1;padding:0 6px}}
+@media(prefers-reduced-motion:reduce){a.game{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>Zac's Games</h1><p>Tap one and play. Nothing to download.</p></div>
+<nav aria-label="Filter games"><button id="f-all" data-f="" aria-pressed="true">All</button><button id="f-party" data-f="party" aria-pressed="false">Party games</button><button id="f-solo" data-f="solo" aria-pressed="false">Solo games</button></nav>
+</header>
+<main id="games"></main>
+<footer><p>Countdown to Doom is a fan-made game and isn't connected to Marvel or Disney.</p></footer>
+<script>
+{
+// To add a game: put a 1200x630 picture in img/ and add a line here. "fit" is who it suits: party, solo or both.
+const games=[
+{name:"Party Bo Jio",url:"https://zackontherun.github.io/PartyBoJio/",img:"party-bo-jio",c:"#4a1fa3",who:"4 to 8 players, bots fill in",fit:"party",text:"Quick Singapore mini-games and one race up the HDB block."},
+{name:"Hold the Lift",url:"https://zackontherun.github.io/OiWaitLeh/",img:"hold-the-lift",c:"#171b19",who:"1 player, horror",fit:"solo",text:"An old HDB lift at 12.43 am. Who do you let in? Wear headphones."},
+{name:"Huat Ah!",url:"https://zackontherun.github.io/HuatAh/",img:"huat-ah",c:"#a3152c",who:"Friends or bots",fit:"party",text:"Go from BTO to landed property, collect rent and finish richest."},
+{name:"Internal Affairs",url:"https://zackontherun.github.io/MoleInTheFab/",img:"internal-affairs",c:"#0d4744",who:"5 to 10 players, or bots",fit:"party",text:"An office bluffing game. Find the spies stealing the AI chips."},
+{name:"Countdown to Doom",url:"https://zackontherun.github.io/CountdownToDoom/",img:"countdown-to-doom",c:"#0f2a4d",who:"Solo, or 2 to 6 friends",fit:"party solo",text:"One thumb, one minute, one score to beat. Then team up on Doom."},
+{name:"Chainbloom",url:"https://claude.ai/artifact/V3V8YTbi2zAZ7ctpVMkK2Z",img:"chainbloom",c:"#5a22b8",who:"1 player, puzzle",fit:"solo",text:"Drop blocks, clear rows and hit the lucky jackpot."},
+{name:"Wyrmrush",url:"https://zackontherun.github.io/Wyrmrush/",img:"wyrmrush",c:"#2f5a27",who:"1 player, tower defence",fit:"solo",text:"Build towers and hold the keep against dragons. Turn your phone sideways."}
+];
+const box=document.getElementById("games"),tabs=[...document.querySelectorAll("nav button")];
+const show=f=>{
+  const on=games.filter(g=>g.fit.includes(f)),big=on.length%3===1?4:on.length%3===2?2:0;
+  box.innerHTML=on.map((g,i)=>`<a class="game${i<big?" big":""}" href="${g.url}" style="--c:${g.c}"><img src="img/${g.img}.jpg" width="1200" height="630" alt=""${i>3?' loading="lazy"':""}><div><h2>${g.name}</h2><small>${g.who}</small><b>Play</b><p>${g.text}</p></div></a>`).join("");
+  tabs.forEach(t=>t.setAttribute("aria-pressed",t.dataset.f===f));
+};
+tabs.forEach(t=>t.onclick=()=>show(t.dataset.f));
+show("");
+}
+</script>
+</body>
+</html>
