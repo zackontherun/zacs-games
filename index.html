@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zac's Games</title>
-<meta name="claude:search" content="Zac's Games is a small games arcade page. Seven browser games are shown as big illustrated posters on a bright yellow page, with how many can play and a Play button for each. Filter by party games or solo games. Also known as a game hub, game launcher or portfolio.">
+<meta name="claude:search" content="Zac's Games is a small games arcade page. Seven browser games are shown as big illustrated posters on a bright yellow page, with how many can play, a Play button, star ratings and short reviews for each. Filter by party games or solo games. Also known as a game hub, game launcher or portfolio.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Seven games that open in your browser. Pick one and play, no download.">
 <meta name="theme-color" content="#ffc91f">
@@ -29,23 +29,48 @@ nav{display:flex;gap:6px;background:var(--ink);padding:5px;border-radius:99px}
 nav button{font:500 16px Rubik,system-ui,sans-serif;min-height:44px;padding:0 17px;border:0;border-radius:99px;background:none;color:#fff;cursor:pointer}
 nav button[aria-pressed=true]{background:#fff;color:var(--ink)}
 main{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
-a.game{grid-column:span 2;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--c);color:#fff;text-decoration:none;transition:transform .16s}
-a.game.big{grid-column:span 3}
+.game{position:relative;grid-column:span 2;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--c);color:#fff;transition:transform .16s}
+.game.big{grid-column:span 3}
 
 .game img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}
-.game div{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-content:start;align-items:center;padding:15px 18px 18px}
+.game .info{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-content:start;align-items:center;padding:15px 18px 18px}
 h2{margin:0;font-size:23px;font-weight:800;line-height:1.15;letter-spacing:-.015em}
 .game p{grid-column:1/-1;margin:0}
 .game small{font-size:15px;font-weight:500;opacity:.88}
 .game b{grid-row:1/3;grid-column:2;background:#fff;color:var(--ink);font-weight:800;font-size:17px;line-height:44px;padding:0 20px;border-radius:99px}
 .game p{margin-top:6px}
+h2 a{color:inherit;text-decoration:none}
+h2 a::after{content:"";position:absolute;inset:0}
+.rate{position:relative;z-index:1;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;background:#0003;color:#fff;font:500 16px Rubik,system-ui,sans-serif;text-align:left;cursor:pointer}
+.rate span{margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.st{font-style:normal;color:var(--sun);letter-spacing:1px}
+dialog{width:min(520px,calc(100% - 20px));max-width:none;max-height:94dvh;margin:auto;padding:20px;border:0;border-radius:24px;background:#fff;color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#24123fb8}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog h2{font-size:26px}
+.x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#f1edf7;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+fieldset{border:0;margin:14px 0 6px;padding:0;display:flex;flex-direction:row-reverse;justify-content:flex-end}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px}
+fieldset label{font-size:42px;line-height:48px;width:50px;color:#d5cde2;cursor:pointer}
+fieldset input:checked~label{color:#f0a500}
+fieldset input:focus-visible+label{outline:3px solid var(--red);border-radius:8px}
+form>label{display:block;font-weight:500;margin-top:10px}
+form .t{display:block;width:100%;margin-top:4px;padding:11px 13px;border:2px solid #cfc5df;border-radius:13px;background:#fff;color:var(--ink);font:400 17px/1.4 Rubik,system-ui,sans-serif;resize:vertical}
+form .hp{position:absolute;left:-9999px}
+.send{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:99px;background:var(--red);color:#fff;font:800 18px Rubik,system-ui,sans-serif;cursor:pointer}
+.send:disabled{opacity:.6}
+.note{margin:8px 0 0;font-size:15px;min-height:1.45em}
+#list{list-style:none;margin:14px 0 0;padding:0}
+#list li{padding:12px 0;border-top:2px solid #eee8f5;overflow-wrap:anywhere}
+#list .st{color:#b87900}
+#list p{margin:2px 0 0}
 a:focus-visible,button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
-@media(hover:hover){a.game:hover{transform:translateY(-5px)}a.game:hover b{background:var(--sun)}}
+@media(hover:hover){.game:hover{transform:translateY(-5px)}.game:hover b{background:var(--sun)}}
 footer{padding-block:28px 40px;font-size:15px}
 footer p{margin:0;max-width:68ch}
-@media(max-width:960px){a.game,a.game.big{grid-column:span 3}main a.game:last-child:nth-child(odd){grid-column:span 6}}
-@media(max-width:600px){main{display:block}a.game{margin-bottom:16px}nav{width:100%}nav button{flex:1;padding:0 6px}}
-@media(prefers-reduced-motion:reduce){a.game{transition:none}}
+@media(max-width:960px){.game,.game.big{grid-column:span 3}main .game:last-child:nth-child(odd){grid-column:span 6}}
+@media(max-width:600px){main{display:block}.game{margin-bottom:16px}nav{width:100%}nav button{flex:1;padding:0 6px}}
+@media(prefers-reduced-motion:reduce){.game{transition:none}}
 </style>
 </head>
 <body>
@@ -55,6 +80,18 @@ footer p{margin:0;max-width:68ch}
 </header>
 <main id="games"></main>
 <footer><p>Countdown to Doom is a fan-made game and isn't connected to Marvel or Disney.</p></footer>
+<dialog id="dlg" aria-labelledby="d-name">
+<div class="top"><h2 id="d-name"></h2><button class="x" id="d-close" aria-label="Close">×</button></div>
+<form id="form" novalidate>
+<fieldset id="stars" aria-label="Your rating"></fieldset>
+<label for="r-name">Your name or nickname</label><input class="t" id="r-name" maxlength="24" autocomplete="nickname">
+<label for="r-text">What did you think? (optional)</label><textarea class="t" id="r-text" rows="2" maxlength="280"></textarea>
+<input class="hp" id="r-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="send" id="r-send">Post review</button>
+<p class="note" id="r-note" role="status"></p>
+</form>
+<ul id="list"></ul>
+</dialog>
 <script>
 {
 // To add a game: put a 1200x630 picture in img/ and add a line here. "fit" is who it suits: party, solo or both.
@@ -68,13 +105,67 @@ const games=[
 {name:"Wyrmrush",url:"https://zackontherun.github.io/Wyrmrush/",img:"wyrmrush",c:"#2f5a27",who:"1 player, tower defence",fit:"solo",text:"Build towers and hold the keep against dragons. Turn your phone sideways."}
 ];
 const box=document.getElementById("games"),tabs=[...document.querySelectorAll("nav button")];
+// Reviews. reviews.json holds the address of the Google Sheet script (see reviews-setup/). With no address, reviews stay hidden.
+let mode="",sheet="",all=[],now="",cur=null;
+const $=id=>document.getElementById(id),plural=n=>n===1?"1 review":n+" reviews";
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const rate=g=>{
+  const r=all.filter(x=>x.g===g.img),avg=(r.reduce((a,x)=>a+x.s,0)/r.length).toFixed(1);
+  return `<button class="rate" data-g="${g.img}" aria-label="${g.name}: ${r.length?`${avg} out of 5, ${plural(r.length)}`:"write the first review"}">`+(r.length?`<i class="st">★</i>${avg}<span>${plural(r.length)}</span>`:`<i class="st">☆</i>No reviews yet<span>Write the first</span>`)+"</button>";
+};
+const list=()=>$("list").replaceChildren(...all.filter(x=>x.g===cur.img).map(x=>{
+  const el=(t,c,v)=>{const e=document.createElement(t);e.className=c;e.textContent=v;return e},li=el("li","",""),st=el("span","st","★".repeat(x.s)+"☆".repeat(5-x.s));
+  st.setAttribute("role","img");st.setAttribute("aria-label",x.s+" out of 5 stars");
+  li.append(st," ",el("strong","",x.n));if(x.c)li.append(el("p","",x.c));
+  return li;
+}));
+const open=g=>{
+  cur=g;const m=load("zg-mine",{})[g.img];
+  $("d-name").textContent=g.name;$("form").reset();
+  $("r-name").value=m?.name??load("zg-name","");$("r-text").value=m?.comment??"";
+  if(m)$("s"+m.stars).checked=true;
+  $("r-send").textContent=m?"Update my review":"Post review";
+  $("r-note").textContent=mode==="demo"?"Preview with made-up reviews. Nothing is saved.":"Everyone with the link can see your review.";
+  list();$("dlg").showModal();$("dlg").scrollTop=0;
+};
+const send=async e=>{
+  e.preventDefault();const g=cur,s=+(document.querySelector("#stars input:checked")?.value??0),note=$("r-note"),name=$("r-name").value.trim(),comment=$("r-text").value.trim();
+  if(!s){note.textContent="Tap a star first.";return}
+  if(!name){note.textContent="Add a name or nickname first.";$("r-name").focus();return}
+  $("r-send").disabled=true;note.textContent="Posting...";
+  try{
+    if(mode==="demo")all=[{g:g.img,n:name,s,c:comment,me:1},...all.filter(x=>!(x.me&&x.g===g.img))];
+    else{
+      let device=load("zg-device","");if(!device){device=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");keep("zg-device",device)}
+      const a=await(await fetch(sheet,{method:"POST",body:JSON.stringify({game:g.img,name,stars:s,comment,device,website:$("r-website").value})})).json();
+      if(a.error)throw a.error;all=a.reviews;
+    }
+    keep("zg-name",name);keep("zg-mine",{...load("zg-mine",{}),[g.img]:{name,stars:s,comment}});
+    show(now);
+    if(cur===g){list();note.textContent="Posted. Thanks!";$("r-send").textContent="Update my review"}
+  }catch(err){note.textContent=err==="wait"?"Lots of reviews coming in. Try again in 10 minutes.":"That didn't post. Check your connection and try again."}
+  $("r-send").disabled=false;
+};
+$("stars").innerHTML=[5,4,3,2,1].map(n=>`<input type="radio" name="s" id="s${n}" value="${n}" aria-label="${n} star${n>1?"s":""}"><label for="s${n}">★</label>`).join("");
+$("form").onsubmit=send;$("d-close").onclick=()=>$("dlg").close();
+$("dlg").onclick=e=>{if(e.target===$("dlg"))$("dlg").close()};
+box.onclick=e=>{const b=e.target.closest(".rate");if(b)open(games.find(g=>g.img===b.dataset.g))};
 const show=f=>{
   const on=games.filter(g=>g.fit.includes(f)),big=on.length%3===1?4:on.length%3===2?2:0;
-  box.innerHTML=on.map((g,i)=>`<a class="game${i<big?" big":""}" href="${g.url}" style="--c:${g.c}"><img src="img/${g.img}.jpg" width="1200" height="630" alt=""${i>3?' loading="lazy"':""}><div><h2>${g.name}</h2><small>${g.who}</small><b>Play</b><p>${g.text}</p></div></a>`).join("");
+  box.innerHTML=on.map((g,i)=>`<article class="game${i<big?" big":""}" style="--c:${g.c}"><img src="img/${g.img}.jpg" width="1200" height="630" alt=""${i>3?' loading="lazy"':""}><div class="info"><h2><a href="${g.url}">${g.name}</a></h2><small>${g.who}</small><b>Play</b><p>${g.text}</p></div>${mode?rate(g):""}</article>`).join("");
+  now=f;
   tabs.forEach(t=>t.setAttribute("aria-pressed",t.dataset.f===f));
 };
 tabs.forEach(t=>t.onclick=()=>show(t.dataset.f));
 show("");
+(async()=>{
+  try{
+    const c=await(await fetch("reviews.json",{cache:"no-cache"})).json();
+    if(c.demo){all=c.demo;mode="demo"}
+    else if(c.sheet){const a=await(await fetch(c.sheet)).json();if(!a.ok)return;sheet=c.sheet;all=a.reviews;mode="live"}
+    if(mode)show(now);
+  }catch{}
+})();
 }
 </script>
 </body>
