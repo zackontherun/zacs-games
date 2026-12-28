@@ -23,13 +23,14 @@ export const ST = {
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
 export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0 }
 const near = (a, b) => { let d = (a - b) % (2 * PI); return b + (d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d) }
+/** Resolves true on arrival, false if he turned to go somewhere else on the way. */
 export function go(name, dur) {
-  if (rig.at === name && rig.t >= 1) { rig.ox *= .999; return Promise.resolve() }
+  if (rig.at === name && rig.t >= 1) { rig.ox *= .999; return Promise.resolve(true) }
   rig.glance = null; let s = ST[name], a = rig.p.clone(), b = new Vector3(...s.p), d = hypot(a.x - b.x, a.z - b.z), yaw = rig.yaw + rig.ox, y1 = near(yawOf(s), yaw)
   rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
   if (d > 1.15) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
   rig.dur = dur || clamp(.55 + d * .62, .6, 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
-  rig.onArrive?.(); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever
+  rig.onArrive?.(false); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever
 }
 export function look(dx, dy) { let k = 1.55 / innerHeight * 1.25; rig.vx = dx * k; rig.vy = dy * k; rig.ox += rig.vx; rig.oy += rig.vy }
 export function turnTo(x, y, z, k = 1) {   // a glance the player can always override
@@ -44,7 +45,7 @@ export function step(dt) {
     // look where he walks, then at the thing
     let yk = smooth(rig.t * (f.mid ? 1.05 : 1.25)); rig.yaw = mix(f.yaw, f.y1, yk); rig.pitch = mix(f.pitch, f.p1, smooth(rig.t * 1.1 - .1)) - (f.d > 1 ? .10 * sin(PI * rig.t) : 0); rig.fov = mix(f.fov, f.f1, k)
     if (f.d > .8) { let n = max(1, Math.round(f.d / .68)), q = rig.t * n; rig.bob = sin(PI * (q % 1)) * .026 * sin(PI * clamp(rig.t * 1.15)); if (Math.floor(q) > rig.stepped) { rig.stepped = Math.floor(q); rig.onStep?.() } }
-    if (rig.t === 1) { let g = rig.onArrive; rig.onArrive = null; rig.bob = 0; g?.() }
+    if (rig.t === 1) { let g = rig.onArrive; rig.onArrive = null; rig.bob = 0; g?.(true) }
   }
   if (rig.glance && (rig.glance.t -= dt) < 0) rig.glance = null   // never holds the head for long
   if (rig.glance && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }

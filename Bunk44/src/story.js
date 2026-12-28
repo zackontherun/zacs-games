@@ -56,13 +56,13 @@ const orders = k => { od ||= [pic.p_orders.material.uniforms.tCol.value, paper.t
 function beds(k) { obj.ravicover.visible = k === 'cover'; obj.ravioff.visible = k === 'bare'; obj.kitbag.visible = k !== 'shape'; obj.ravishape.visible = k === 'shape'; coverAt(obj.ravicover, 0); coverAt(obj.ravishape, 0) }
 export function title() {
   stage(); let r = saved.resume; newNight(r?.real || (saved.nights === 0 ? 'range' : saved.nights === 1 ? 'door' : random() < .5 ? 'range' : 'door')); G.breaths = []; G.phase = 'title'; showMark(false)
-  pages([newRoll([1, 1, 0, 0, 0, 0, 0, 0]), paper.blank()[0]]); resetRig('cover'); pen.on = pen.lay = false; tip('Open the strength book', 9999); (async () => { while (G.phase === 'title') { await wait(4 + random() * 5); if (G.phase === 'title') W.flicker = .12 + random() * .3 } })()
+  pages([newRoll(saved.nights ? [1, 1, 1, 1, 1, 0, 1, 1] : [1, 1, 0, 0, 0, 0, 0, 0]), paper.blank()[0]]); resetRig('cover'); pen.on = pen.lay = false; tip('Open the strength book', 9999); (async () => { while (G.phase === 'title') { await wait(4 + random() * 5); if (G.phase === 'title') W.flicker = .12 + random() * .3 } })()
 }
 let begin = async () => {}
 export const setAudio = f => { begin = f }
 on.title = async () => {
   if (G.phase !== 'title' || G.opening) return; G.opening = true; untip(); begin(); until(() => A.missing, 40).then(no => no && tip('Some sounds could not load. Captions are on.', 6)); play('cover', { at: [1.4, .78, .5], g: .9 }); buzz(14); flip(1); showMark(true); common()
-  if (saved.resume) { await wait(1); await eyes(1, .8); night(); return } roll()
+  if (saved.resume) { await wait(1); await eyes(1, .8); await titleCard('0158', 'I will tell it again from here.', 3); night(); return } roll()
 }
 function common() { rings(); clockwork(); weather() }
 hooks.again = () => { saved.resume = null; save(); title() }
@@ -74,21 +74,24 @@ const hover = i => { let b = boxAt(i); pen.tu = (b.x + 4) / 768; pen.tv = (b.y +
 async function marked(i, secs) {   // the pencil waits over the box
   G.expect = i; hover(i); let t = 0
   while (!rollPage.ticks[i] && t < secs) { if (await until(() => G.done === i, 1.7)) break; t += 1.7; pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .3, rate: 1.7 }) }
-  G.expect = -1; if (G.done !== i) writeTick(i); await until(() => rollPage.ticks[i]); G.done = -1
+  G.expect = -1; if (G.done !== i) { if (i === 5) caption('(Your hand does it anyway.)', '', 2.8, 2); writeTick(i) } await until(() => rollPage.ticks[i]); G.done = -1
 }
 on.tick = i => { if (G.expect >= 0 && abs(i - G.expect) <= 1) { G.done = G.expect; G.expect = -1; writeTick(G.done); buzz(10) } else if (pen.on) { pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .25, rate: 1.5 }) } }
 async function roll() {
   G.phase = 'roll'; G.expect = G.done = -1; go('book', 1.7); play('buzz', { at: [0, 3, 3.7], g: .4 }); W.tubeF = .3; W.T.tube = .95; await wait(.18); W.tubeF = 1.1; await wait(.09); W.tubeF = .2; await wait(.16); W.tubeF = 1
   await wait(1); hover(2); pen.u = .95; pen.v = .7; penHold(); await wait(.25)
-  sergeant('s_hafiz'); await wait(.75); let r = n => speak(n, '', { at: SLEEPERS.find(s => s.n === n.slice(2)).at.map((v, i) => i === 1 ? 1.5 : i === 0 ? v * .5 : v), g: 2, wet: .7 }, .05); await r('r_hafiz'); await wait(.25); writeTick(2); await wait(1)
-  sergeant('s_lee'); await wait(.65); you('present', .05); if (!saved.nights) setTimeout2(1.6, () => { if (!rollPage.ticks[3]) tip('Tick the box', 5) }); await wait(.5); await marked(3, 14); untip()
-  await wait(.35); sergeant('s_lim'); await wait(.6); await r('r_lim'); await marked(4, 9)
+  let r = n => speak(n, '', { at: SLEEPERS.find(s => s.n === n.slice(2)).at.map((v, i) => i === 1 ? 1.5 : i === 0 ? v * .5 : v), g: 2, wet: .7 }, .05), all = !saved.nights
+  if (all) {   // after the first night he skips to the only box that matters
+    sergeant('s_hafiz'); await wait(.75); await r('r_hafiz'); await wait(.25); writeTick(2); await wait(1)
+    sergeant('s_lee'); await wait(.65); you('present', .05); setTimeout2(1.6, () => { if (!rollPage.ticks[3]) tip('Tick the box', 5) }); await wait(.5); await marked(3, 14); untip()
+    await wait(.35); sergeant('s_lim'); await wait(.6); await r('r_lim'); await marked(4, 9)
+  }
   // Nobody answers for Ravi. The sergeant waits until somebody ticks the box, and only the player can.
   await wait(.4); let called = sergeant('s_ravi'), told = () => G.done === 5; await wait(.6); hover(5); G.done = -1; G.expect = 5; await called; level('fan', .3, .6)
   if (!await until(told, 2.6)) for (let i = 0; i < 3 && !told(); i++) { play('boot' + i, { at: [.35, .1, 4 - i * .7], g: .8 }); await until(told, .62) }
   if (!told()) await sergeant('s_ravi2', [.4, 1.65, 2.2]); if (!told()) await marked(5, 15); G.expect = -1; await until(() => rollPage.ticks[5]); G.done = -1
   await wait(.55); await you('present', .5); level('fan', 1); lightning(.25); await wait(.8)
-  sergeant('s_tan'); await wait(.55); await r('r_tan'); await marked(6, 9); await wait(.25); sergeant('s_wee'); await wait(.55); await r('r_wee'); await marked(7, 9)
+  if (all) { sergeant('s_tan'); await wait(.55); await r('r_tan'); await marked(6, 9); await wait(.25); sergeant('s_wee'); await wait(.55); await r('r_wee'); await marked(7, 9) }
   await wait(.4); penRest(); await sergeant('s_out'); play('clack', { at: [-.6, 1.3, .1], g: 1 }); W.T.tube = 0; W.tubeF = 0; for (let i = 0; i < 4; i++) { play('boot' + i % 3, { at: [.2, .1, 1.5 - i * .8], g: .7 - i * .12 }); await wait(.55) } play('door_open', { at: [0, 1, 0], g: .5, rate: 1.15 }); await wait(.5)
   await eyes(1, 1.6); play('latch', { at: [0, 1, 0], g: .6 }); hush(.25, .8); await wait(.6); await titleCard('BUNK 44', saved.nights ? AGAIN[min(saved.nights, AGAIN.length) - 1] : 'Pulau Tekong, 1996'); night()
 }
@@ -161,14 +164,14 @@ const guard = f => (...a) => f(...a).catch(e => { if (e !== CUT) throw e })
 const siege = guard(async () => {
   if (G.siege) return; G.siege = true; let it = G.real === 'range'; G.breath = false; holdBreath(); W.fan = 0; level('fan', 0, 1.2); level('night', .1, .8); level('rain', .55, 1); dread(.18, 3); G.still = true; await beat(G.hurry ? .8 : 2.2)
   arrive(it ? 'it' : 'ravi', it ? G.hurry ? -4.4 : -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); await walkTo(it && !G.hurry ? 3.4 : it ? -.02 : .03, G.hurry && it ? 1.35 : 0); if (over()) throw CUT
-  if (it && !G.hurry) { await beat(1.8); caption('(The boots come back.)', '', 2.4, 2); await walkTo(-.02, .95) }
+  if (it && V.x > .5) { if (!G.hurry) await beat(1.8); caption('(The boots come back.)', '', 2.4, 2); await walkTo(-.02, G.hurry ? 1.5 : .95) }
   flickerHall(); if (rig.at !== 'orders') orders(1); await beat(G.hurry ? .5 : 1.6); G.allowBolt = true; G.atDoor = true; saved.nights || setTimeout2(26, () => { if (!G.touchedDoor && !over()) tip('Knock. Or hold your hand against the door and listen.', 7) })
   return it ? theThing() : ravi()
 })
 async function flickerHall() { for (let i = 0; i < 7; i++) { W.corrF = .25 + random() * .6; await wait(.05 + random() * .09) } W.corrF = .82 }
 const ask = (lines, calls = 9) => { if (!W.held) { G.ringing = true; G.call = lines } else G.recall = () => setTimeout2(2, () => { if (G.called || G.busy) return; G.ringing = true; G.call = lines }) }
 /** The bolt starts to move on its own. */
-function creep(secs, cap = 1) { if (G.pressing) { shove(.7); return } W.creep = 1 / secs; W.creepCap = max(cap, W.bolt); caption('(The bolt is sliding open.)', '', 3.4, 2) }
+function creep(secs, cap = 1) { if (G.pressing) { shove(.7); return } W.creep = 1 / secs; W.creepCap = max(cap, W.bolt); W.creepSaid = W.bolt > .6; caption('(The bolt is sliding open.)', '', 3.4, 2) }
 
 async function theThing() {
   if (G.hurry) {   // somebody has started to rub out the tick, and it has come running
@@ -231,6 +234,8 @@ async function roster() {
 on.unbolt = async () => { if (!G.atDoor && !G.corrected) return; buzz(30); if (G.corrected && G.real === 'range') return; if (G.real === 'range') { await wait(1.3); if (W.bolt > .9 && !over()) itComesIn() } else { await wait(2.6); if (W.bolt > .9 && !over()) raviComesIn() } }
 on.open = () => { if (G.opened) return; if (G.corrected && G.real === 'range') { emptyHall(); return } G.real === 'range' ? itComesIn() : raviComesIn() }
 async function emptyHall() { if (G.peek) return; G.peek = true; play('door_open', { at: [0, 1, 0], g: .8 }); W.doorTo = 1.35; W.T.spill = .9; await wait(6); W.doorTo = 0; W.T.spill = 0; await wait(.9); play('latch', { at: [0, 1, 0], g: .9 }); W.bolt = 0; G.peek = false }
+on.lever = () => caption('(Rusted open.)', '', 2, 2)
+on.dab = () => { if (!G.confessing) tip('Rub it out', 4) }
 on.locked = () => { caption('(The bolt is across.)', '', 2, 2) }
 function swing() { G.opened = true; if (G.lifted) putBack(); G.busy = true; G.ringing = false; W.creep = 0; untip(); if (W.held) hangUp(); play('latch', { at: [-.3, 1, 0], g: 1 }); play('door_open', { at: [0, 1, 0], g: 1 }); hush(.25, .2) }
 async function itComesIn() {
@@ -262,12 +267,13 @@ on.rubbed = async () => {
   if (G.real === 'range') { hush(1, 1.4); W.fan = 1; G.breath = true; if (V.on) { V.away = true; walkTo(15, 1).then(leave); caption('(The boots go away.)', '', 3, 2) } await wait(7); if (!G.called) { ask(pleadCall); for (let t = 0; !G.called && (t < 75 || W.held && t < 150); t += .5) await wait(.5) } if (!G.called) { dawnBreak('nobody', ['nobody']); return } }
 }
 on.digit = async n => {
-  if (!W.held) return; if (G.talking) { if (!G.out) G.wish = n; return } line(null); G.tone = false; G.out = true
+  if (!W.held) return; if (G.talking) { G.wish = n; return } line(null); G.tone = false; G.out = true
   talk(async () => { await wait(.35); if (!W.held) return; if (n === 9) return guardroom(); if (n === 5) return hut(); if (n === 2 || n === 4) { line('ring'); caption('(It rings. Nobody picks up.)', '', 3, 2); return } line('busy'); caption('(Engaged.)', '', 2, 2) })
 }
-async function hut() { line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(() => !W.held, G.real === 'range' ? 4.6 : 30)) return; if (G.real !== 'range') { line('busy'); return } line('open'); await wait(.8); if (!await phone('leeq', .7)) return; G.found.add('hut'); if (G.siege && !G.corrected) await phone('range', .6); else await phone('comeback', .6); if (W.held) { play('crackle', { via: 'phone', g: .5 }); await wait(.7); line('tone') } }
+const redial = () => !W.held || G.wish != null   // he put it down, or he is already dialling something else
+async function hut() { line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(redial, G.real === 'range' ? 4.6 : 11)) return; if (G.real !== 'range') { play('crackle', { via: 'phone', g: .5 }); line('tone'); caption('(Nobody picks up.)', '', 3, 2); return } line('open'); await wait(.8); if (!await phone('leeq', .7)) return; G.found.add('hut'); if (G.siege && !G.corrected) await phone('range', .6); else await phone('comeback', .6); if (W.held) { play('crackle', { via: 'phone', g: .5 }); await wait(.7); line('tone') } }
 async function guardroom() {
-  line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(() => !W.held, 3.4)) return; line('open'); await wait(.4); if (!await phone('g_1', .7)) return
+  line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(redial, 3.4)) return; line('open'); await wait(.4); if (!await phone('g_1', .7)) return
   if (!G.corrected) { if (G.told) if (!await phone('g_again', .5)) return; G.told = true; await wait(.6); await phone('g_book', .4); if (W.held) line('tone'); return }
   if (G.called) { await phone('g_again', .4); if (W.held) line('tone'); return }
   await tell('truth', .4); if (!await phone('g_seven', .6)) return; LINES.raviB = 'Ravi.'; await you('raviB', .5); if (!await phone('g_go', .5)) return; G.called = true; if (W.held) line('tone')
@@ -314,7 +320,8 @@ export function stepStory(dt) {
   if (W.creep && !G.opened) {
     if (G.bolting) { if (W.bolt < .02) { W.creep = 0 } }
     else if (G.pressing) { G.held = (G.held || 0) + dt; if (G.held > 2.4) { G.held = 0; W.creep = 0; shove(.9) } }
-    else { let slip = sin(clock.now * 5.1) + sin(clock.now * 8.3) > -.5 ? 1.45 : .1; W.bolt = min(1, W.bolt + W.creep * slip * dt); if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); itSlidesIn() } }
+    else { let slip = sin(clock.now * 5.1) + sin(clock.now * 8.3) > -.5 ? 1.45 : .1; if (rig.at === 'book' && !G.confessing) slip *= .5   // it waits for him to finish reading, a little
+      W.bolt = min(1, W.bolt + W.creep * slip * dt); if (W.bolt > .68 && !W.creepSaid) { W.creepSaid = true; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); itSlidesIn() } }
   }
   // his whole weight on the wood walks the bolt home again
   if (G.siege && G.pressing && !G.bolting && !G.opened && W.bolt > 0 && W.bolt < 1) { W.bolt = max(0, W.bolt - .15 * dt); if (!W.bolt) { play('bolt_clack', { at: [-.38, 1.15, .02], g: .9, ref: 1.8 }); buzz(22) } }

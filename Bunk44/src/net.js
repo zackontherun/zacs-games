@@ -13,5 +13,5 @@ export async function get(url, tries = 4) {
 }
 /** Said on the loading screen, where a tap tries again. */
 export function cannotOpen(why) {
-  let l = document.querySelector('#load'); l.classList.remove('gone'); l.innerHTML = `<p>${why}</p>`; l.onclick = () => location.reload()
+  let l = document.querySelector('#load'); l.classList.remove('gone'); l.innerHTML = `<p>${why}</p>`; l.style.pointerEvents = 'auto'; l.onclick = () => location.reload()
 }
