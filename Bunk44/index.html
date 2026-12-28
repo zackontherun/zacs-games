@@ -18,9 +18,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavi
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
 #cap,#hint,#card,#load{position:fixed;pointer-events:none;font-family:Form,"Courier New",monospace;color:#ded6c0;text-align:center}
 #cap,#hint{left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));margin:auto;max-width:30em;opacity:0;transition:opacity .28s;font-size:clamp(15px,4.3vw,19px);line-height:1.42;text-shadow:0 0 3px #000,0 1px 7px #000,0 0 16px #000;text-wrap:balance}
-#cap{bottom:calc(26px + env(safe-area-inset-bottom))}#hint{bottom:calc(112px + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
+#cap{bottom:calc(14px + env(safe-area-inset-bottom))}#cap,#hint{padding:12px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.34) 62%,rgba(0,0,0,0))}#hint{bottom:calc(100px + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
 #cap.on,#hint.on{opacity:1}#cap b{display:block;font-weight:400;font-size:.74em;letter-spacing:.06em;color:#a89f86}#cap .snd{color:#a9a48f}#cap .vo{color:#ece5d2}
-@media(max-height:500px){#cap{bottom:calc(12px + env(safe-area-inset-bottom))}#hint{bottom:calc(66px + env(safe-area-inset-bottom))}}
+@media(max-height:500px){#cap{bottom:calc(4px + env(safe-area-inset-bottom))}#hint{bottom:calc(58px + env(safe-area-inset-bottom))}}
 #card{inset:0;display:flex;flex-direction:column;justify-content:center;gap:.7em;opacity:0;transition:opacity 1s}#card.on{opacity:1}#card .h{font-size:clamp(40px,13vw,78px);letter-spacing:.05em}#card .s{font-size:clamp(15px,4.2vw,20px);color:#9c947c}
 #mark{position:fixed;top:calc(4px + env(safe-area-inset-top));right:calc(4px + env(safe-area-inset-right));width:48px;height:48px;border:0;background:none;opacity:.34;padding:0}#mark:before,#mark:after{content:"";position:absolute;top:17px;width:3px;height:14px;background:#e2dac4;border-radius:1px}#mark:before{left:19px}#mark:after{left:26px}#mark[hidden]{display:none}
 #form{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}#form[hidden]{display:none}

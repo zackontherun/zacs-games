@@ -1,6 +1,9 @@
 // Everything written down in the bunk. Drawn once onto canvases, in the hand of whoever wrote it.
 import { canvasTex } from './gfx'
+import { get } from './net'
 const F = { form: 'form.woff2', lee: 'lee.woff2', ravi: 'ravi.woff2', yeo: 'yeo.woff2', faizal: 'faizal.woff2', stencil: 'stencil.woff2' }
+let shots = []
+export const photos = () => Promise.all(['photo', 'photo_alone'].map(async (n, i) => { shots[i] = await createImageBitmap(await get(`assets/${n}.jpg`)) }))
 export const fonts = () => Promise.all(Object.entries(F).map(([k, f]) => new FontFace('b' + k, `url(assets/fonts/${f})`).load().then(x => document.fonts.add(x)).catch(() => 0)))
 let s = 11; const R = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296
 const INK = '#1b2450', PENCIL = '#3a3836', RED = '#8c2420'
@@ -91,11 +94,8 @@ export const tex = c => canvasTex(c)
 export function metal() { let c = document.createElement('canvas'); c.width = c.height = 8; let g = c.getContext('2d'); g.fillStyle = '#b8b2a4'; g.fillRect(0, 0, 8, 8); return c }
 export function edge() { let c = document.createElement('canvas'); c.width = 64; c.height = 64; let g = c.getContext('2d'); g.fillStyle = '#b9ae90'; g.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 3) { g.fillStyle = `rgba(60,45,28,${.15 + R() * .3})`; g.fillRect(0, i, 64, 1) } return c }
 // Two boys at the jetty, taken from behind. Someone wrote on it.
+/** The snapshot on Ravi's locker door. `alone` is what it shows later in the night. */
 export function photo(alone) {
-  let [c, g] = sheet(360, 522, '#e4dfd0', .4), k = g.createLinearGradient(0, 20, 0, 420); k.addColorStop(0, '#a9b9ba'); k.addColorStop(.5, '#d3c9ac'); k.addColorStop(.52, '#6f8a88'); k.addColorStop(1, '#55706d'); g.fillStyle = k; g.fillRect(18, 18, 324, 400)
-  g.fillStyle = 'rgba(60,78,72,.85)'; g.beginPath(); g.moveTo(18, 226); for (let i = 0; i <= 324; i += 12) g.lineTo(18 + i, 214 - 10 * Math.sin(i * .021) - R() * 5); g.lineTo(342, 230); g.lineTo(18, 230); g.fill()
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(235,235,215,${R() * .3})`; g.fillRect(18 + R() * 300, 235 + R() * 120, 8 + R() * 30, 1.6) } g.fillStyle = '#7a6d58'; g.fillRect(18, 372, 324, 46); g.strokeStyle = '#4e4a40'; g.lineWidth = 6; for (let y of [292, 330]) { g.beginPath(); g.moveTo(18, y); g.lineTo(342, y); g.stroke() }
-  let man = (x, h, s, arm) => { g.fillStyle = '#39422c'; g.beginPath(); g.moveTo(x - 34 * s, h + 46 * s); g.quadraticCurveTo(x - 36 * s, h + 26 * s, x - 14 * s, h + 20 * s); g.lineTo(x + 14 * s, h + 20 * s); g.quadraticCurveTo(x + 36 * s, h + 26 * s, x + 34 * s, h + 46 * s); g.lineTo(x + 27 * s, h + 132 * s); g.lineTo(x + 24 * s, 412); g.lineTo(x + 4, 412); g.lineTo(x, h + 160 * s); g.lineTo(x - 4, 412); g.lineTo(x - 24 * s, 412); g.lineTo(x - 27 * s, h + 132 * s); g.fill(); for (let i = 0; i < 40; i++) { g.fillStyle = ['rgba(70,78,48,.7)', 'rgba(30,32,20,.6)', 'rgba(84,62,38,.6)'][i % 3]; g.beginPath(); g.ellipse(x + (R() - .5) * 46 * s, h + (34 + R() * 150) * s, 3 + R() * 7, 2 + R() * 4, R() * 3, 0, 7); g.fill() } g.fillStyle = arm; g.fillRect(x - 7 * s, h + 8 * s, 14 * s, 15 * s); g.beginPath(); g.ellipse(x, h - 4 * s, 14.5 * s, 18 * s, 0, 0, 7); g.fill(); g.fillStyle = '#16130f'; g.beginPath(); g.ellipse(x, h - 8 * s, 15.5 * s, 17 * s, 0, 0, 7); g.fill() }
-  man(132, 176, 1.06, '#8f6a4c'); if (!alone) { man(212, 168, 1.12, '#4f3626'); g.strokeStyle = '#39422c'; g.lineWidth = 21; g.lineCap = 'round'; g.beginPath(); g.moveTo(190, 204); g.quadraticCurveTo(160, 196, 112, 206); g.stroke(); g.fillStyle = '#4f3626'; g.beginPath(); g.arc(106, 209, 9, 0, 7); g.fill() }
-  k = g.createRadialGradient(180, 200, 60, 180, 220, 300); k.addColorStop(0, 'rgba(255,220,150,.10)'); k.addColorStop(1, 'rgba(60,30,10,.34)'); g.fillStyle = k; g.fillRect(18, 18, 324, 400); write(g, alone ? 'First book out!!' : 'First book out!!', 60, 474, 42, 'ravi', '#1c2a5c'); return c
+  let [c, g] = sheet(360, 522, '#e4dfd0', .4), p = shots[alone ? 1 : 0]; if (p) g.drawImage(p, 18, 18, 324, 400); let k = g.createLinearGradient(0, 18, 324, 418); k.addColorStop(.35, 'rgba(255,255,255,0)'); k.addColorStop(.5, 'rgba(255,255,255,.07)'); k.addColorStop(.62, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(18, 18, 324, 400)
+  g.strokeStyle = 'rgba(60,50,35,.35)'; g.lineWidth = 1.5; g.strokeRect(18, 18, 324, 400); write(g, 'First book out!!', 60, 474, 42, 'ravi', '#1c2a5c'); return c
 }

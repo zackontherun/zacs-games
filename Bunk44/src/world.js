@@ -102,7 +102,7 @@ export function update(dt, t) {
   U.torch.value += ((W.torch && W.torchOn ? 1.25 * (1 - .75 * W.low) : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); if (W.torchSelf && !W.torch) { U.torch.value += (.9 * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 30)); U.torchAt.value.set(1.93, .83, .60); U.torchTo.value.set(-.02, -.015, 1).normalize() }
   else { U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld)) }
   left.visible = tk > .5; if (left.visible) { left.position.set((wide ? -.245 : -.128) - .06 * W.low, -.222 - .17 * W.low + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
-  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, .5); b.material.uniforms.gain.value = k === 'it' ? .16 : .55 } }
+  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = k === 'it' ? .16 : .55 } }
 }
 const q1 = new Quaternion().setFromAxisAngle(V(1, 0, 0), .38).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), .95)).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), -.22))
 function torchFix() { // its rest pose was baked lying down: undo that turn so the lens looks along +z

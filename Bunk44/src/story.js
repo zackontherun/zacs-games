@@ -47,7 +47,7 @@ const setTimeout2 = async (s, f) => { await wait(s); f() }
 function stage() {   // everything back where it belongs
   silence(); clearScenes(); clearUi(); resetTouch(); leave(); voiceEnd = 0; heard = []
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0 })
-  Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false })
+  Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false }); fig.ravi.warm = 0
   beds('cover'); U.sat.value = 1; U.shut.value = 0; pic.p_photo.material.uniforms.tCol.value = photos()[0]; orders(0); G.breaths = []; dread(0); hush(1, .5)
 }
 let ph, od; const photos = () => ph ||= [pic.p_photo.material.uniforms.tCol.value, paper.tex(paper.photo(true))]
@@ -117,9 +117,10 @@ async function firstCall() {
 /** Ravi's torch has always had a loose switch. */
 async function badContact() { if (W.torch) return; W.torchSelf = true; play('torch', { at: [1.9, .8, .48], g: .5 }); for (let i = 0; i < 9; i++) { W.torchF = random() < .5 ? .15 : 1; await wait(.05 + random() * .12) } W.torchF = .85; while (!W.torch) { await wait(4 + random() * 5); if (W.torch) break; W.torchF = .1; await wait(.08); W.torchF = .85 } W.torchSelf = false; W.torchF = 1 }
 // ---- looking around -----------------------------------------------------
+const remember = async () => { if (G.remembered) return; G.remembered = true; await tell('smoke'); await tell('couldnt', .5); await tell('promised') }
 on.find = async id => {
   let first = !G.found.has(id); G.found.add(id); if (!first) return
-  if (id === 'boots') { await wait(.6); await tell('smoke'); await tell('couldnt', .5); await tell('promised') }
+  if (id === 'boots') { await wait(.6); remember() }
   if (id === 'p_photo') { await wait(.4); play('koel', { via: 'head', g: 0 }) }
 }
 on.pull = what => {
@@ -136,7 +137,7 @@ async function explore() {
   if (G.t0) return; G.t0 = clock.now; G.lastTouch = clock.now; let t = () => clock.now - G.t0, ready = () => G.siege || G.found.size >= 5 && t() > 60 || G.corrected && t() > 30
   nudges(); if (G.real === 'range') setTimeout2(16 + random() * 10, watcher)
   await until(ready, 34); if (!G.corrected && !G.siege) await tryDoor(-12.5, ['twoam', 'first'])
-  await until(ready, 34); if (!G.corrected && !G.siege) await tryDoor(-6.4, ['second'])
+  await until(ready, 34); if (!G.corrected && !G.siege) { await tryDoor(-6.4, ['second']); await wait(2.5); if (!G.siege && !W.held) await remember() }   // whoever never found the wet boots still has to know what he did
   await until(ready, 32); if (G.corrected && G.real === 'range') return
   siege()
 }
@@ -170,8 +171,8 @@ const siege = guard(async () => {
 })
 async function flickerHall() { for (let i = 0; i < 7; i++) { W.corrF = .25 + random() * .6; await wait(.05 + random() * .09) } W.corrF = .82 }
 const ask = (lines, calls = 9) => { if (!W.held) { G.ringing = true; G.call = lines } else G.recall = () => setTimeout2(2, () => { if (G.called || G.busy) return; G.ringing = true; G.call = lines }) }
-/** The bolt starts to move on its own. */
-function creep(secs, cap = 1) { if (G.pressing) { shove(.7); return } W.creep = 1 / secs; W.creepCap = max(cap, W.bolt); W.creepSaid = W.bolt > .6; caption('(The bolt is sliding open.)', '', 3.4, 2) }
+/** The bolt starts to move on its own, and has about `secs` seconds to go from wherever it is. */
+function creep(secs, cap = 1) { if (G.pressing) { shove(.7); return } let left = max(.3, 1 - W.bolt); W.creep = left / secs; W.creepCap = max(cap, W.bolt); W.creepWarn = 1 - left * .4; caption('(The bolt is sliding open.)', '', 3.4, 2) }
 
 async function theThing() {
   if (G.hurry) {   // somebody has started to rub out the tick, and it has come running
@@ -227,7 +228,7 @@ function pageTurn(force) { if (W.held) { until(() => !W.held).then(() => pageTur
 /** Asleep, in the dark, they call the roll. The empty bed answers too. */
 async function roster() {
   if (over()) return; let shape = G.bare && !['bed', 'aisle'].includes(rig.at); level('rain', .25, .5); for (let n of ['chin', 'goh', 'hafiz', 'lim']) { let s = SLEEPERS.find(x => x.n === n); play('r_' + n, { at: s.at, g: .34, lp: 1100, rate: .85 }); if (n === 'chin') caption('Present, Sergeant… Present, Sergeant…', 'Asleep', 4); await wait(1.25); if (over()) return }
-  await wait(.9); play('present', { at: RBED, g: .85, lp: 2200, rate: .97 }); caption('Present, Sergeant.', G.bare ? 'Ravi’s empty bed' : 'Ravi’s bed', 3); if (shape) { beds('shape'); G.shape = true; G.bare = false; G.bedBreath = true; breathing(RBED, 1, () => G.shape) } dread(.45, .5); await wait(3.5); dread(.2); level('rain', .55, 1.5); if (G.found.has('p_photo')) pic.p_photo.material.uniforms.tCol.value = photos()[1]
+  await wait(.9); play('present', { at: RBED, g: .85, lp: 2200, rate: .97 }); caption('Present, Sergeant.', G.bare ? 'Ravi’s empty bed' : 'Ravi’s bed', 3); if (shape) { beds('shape'); G.shape = true; G.bare = false; G.bedBreath = true; breathing(RBED, 1, () => G.shape) } dread(.45, .5); await wait(3.5); dread(.2); level('rain', .55, 1.5); pic.p_photo.material.uniforms.tCol.value = photos()[1]; await wait(5); if (G.phase === 'night' && !over() && rig.at !== 'lockRavi') { play('locker_open', { at: [-1, 1.2, .5], g: .55, rate: .8 }); W.lockRaviTo = 2.6; caption('(Ravi’s locker swings open.)', '', 3, 2) }
 }
 
 // ---- answering the door ---------------------------------------------------
@@ -250,7 +251,7 @@ async function itSlidesIn() {
   dread(.8, .5); await tell('slidback', .5); await tell('myown', .3); await enter(); finish('comein', [])
 }
 async function raviComesIn() {
-  if (G.opened || G.busy) return; swing(); if (rig.at !== 'door') go('door', .9); await wait(.4); V.down = 0; W.doorTo = 1.5; W.T.spill = 1; await wait(1.9); await tell('wasravi', .4); eyes(1, 1.6); await wait(.7); play('blanket', { at: [0, .6, .2], g: .8 }); play('drag', { at: [0, .1, .3], g: .8 }); tell('pulled', .5); await wait(1.4); play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); leave(); W.doorTo = 0; W.T.spill = 0; await wait(1.8); play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); W.bolt = 0; W.T.lamp = 1.5; await wait(1)
+  if (G.opened || G.busy) return; swing(); if (rig.at !== 'door') go('door', .9); await wait(.4); V.down = 0; fig.ravi.warm = .5; W.doorTo = 1.5; W.T.spill = 1; await wait(1.9); await tell('wasravi', .4); eyes(1, 1.6); await wait(.7); play('blanket', { at: [0, .6, .2], g: .8 }); play('drag', { at: [0, .1, .3], g: .8 }); tell('pulled', .5); await wait(1.4); play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); leave(); W.doorTo = 0; W.T.spill = 0; await wait(1.8); play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); W.bolt = 0; W.T.lamp = 1.5; await wait(1)
   if (G.corrected) { G.busy = false; lastParade(); return }
   play('ring', { at: PHONE, g: .6 }); await tell('secondlater', .6); finish('two', [])
 }
@@ -321,7 +322,7 @@ export function stepStory(dt) {
     if (G.bolting) { if (W.bolt < .02) { W.creep = 0 } }
     else if (G.pressing) { G.held = (G.held || 0) + dt; if (G.held > 2.4) { G.held = 0; W.creep = 0; shove(.9) } }
     else { let slip = sin(clock.now * 5.1) + sin(clock.now * 8.3) > -.5 ? 1.45 : .1; if (rig.at === 'book' && !G.confessing) slip *= .5   // it waits for him to finish reading, a little
-      W.bolt = min(1, W.bolt + W.creep * slip * dt); if (W.bolt > .68 && !W.creepSaid) { W.creepSaid = true; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); itSlidesIn() } }
+      W.bolt = min(1, W.bolt + W.creep * slip * dt); if (W.bolt > W.creepWarn) { W.creepWarn = 2; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); itSlidesIn() } }
   }
   // his whole weight on the wood walks the bolt home again
   if (G.siege && G.pressing && !G.bolting && !G.opened && W.bolt > 0 && W.bolt < 1) { W.bolt = max(0, W.bolt - .15 * dt); if (!W.bolt) { play('bolt_clack', { at: [-.38, 1.15, .02], g: .9, ref: 1.8 }); buzz(22) } }

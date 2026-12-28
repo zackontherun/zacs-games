@@ -310,9 +310,8 @@ def figures():
         p = person(k); o = Obj('fig_' + k, (0, 0, 0), 'P'); o.add(p['cloth'][0], p['cloth'][1], 'uniform', True); o.add(p['skin'][0], p['skin'][1], 'skin', True, tint=p['skin'][2])
         for sd, q in (('L', 1), ('R', -1)):
             a = (p['M'][f'foot.{sd}'] @ np.r_[H.end(f'foot.{sd}', 'head'), 1])[:3]
-            if k == 'ravi' and sd == 'R': continue   # the bad ankle: boot off, foot bandaged
+            if k == 'ravi' and sd == 'R': continue   # the bad ankle: the boot would not go back on
             boot(o, (a[0], max(0, a[1] - .066), a[2] + .03), 7 * q, 'boot' if k == 'it' else 'mudboot', None, q)
-        if k == 'ravi': a = (p['M']['foot.R'] @ np.r_[H.end('foot.R', 'head'), 1])[:3]; o.lathe(a + [0, -.02, .03], [(.0, -.05), (.05, -.04), (.058, 0), (.05, .06), (.045, .12)], 'towel', 16, None, True, (1, 1.7))
 def build_all():
     shell(); openings(); door(); desk(); lockers(); beds(); fittings(); pics(); figures()
     return OBJ

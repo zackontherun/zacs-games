@@ -16,11 +16,22 @@ SLEEP = {
  'curl': ({'upperleg01.L': [(X, -88)], 'upperleg01.R': [(X, -76)], 'lowerleg01.L': [(X, 104)], 'lowerleg01.R': [(X, 98)], 'spine03': [(X, 18)], 'spine01': [(X, 20)], 'neck02': [(X, 24)],
            'upperarm01.L': [(Z, -46), (X, -62)], 'upperarm01.R': [(Z, 46), (X, -55)], 'lowerarm01.L': [(X, -88)], 'lowerarm01.R': [(X, -96)]}, 'side'),
 }
-def tint(ids, shirt=False):
-    p = H.V[ids]; r = np.random.default_rng(4).random(len(p)); c = np.tile([.42, .255, .17], (len(p), 1)); c *= (1 + .08 * (r - .5))[:, None]
+TONE = {'lee': [.42, .255, .17], 'ravi': [.20, .108, .066]}
+def tint(ids, shirt=False, who='lee', hurt=False):
+    p = H.V[ids]; r = np.random.default_rng(4).random(len(p)); c = np.tile(TONE[who], (len(p), 1)); c *= (1 + .08 * (r - .5))[:, None]
     if shirt: c[(p[:, 1] < 1.395 - .5 * np.maximum(0, .06 - np.abs(p[:, 0]))) & (np.abs(p[:, 0]) < .27)] = [.30, .31, .29]
     hair = (p[:, 1] > 1.515 + .72 * p[:, 2] + .012 * (r - .5)) & (np.abs(p[:, 0]) < .1) & (p[:, 1] > 1.44)
     ear = (np.abs(p[:, 0]) > .072) & (p[:, 1] < 1.56) & (p[:, 2] > -.02) & (p[:, 1] > 1.44); c[hair & ~ear] = [.012, .011, .011]
+    for sd in 'lr':   # brows, lashes of closed eyes, and the tired skin round them
+        e = H.J[f'joint-{sd}-eye']; x = (np.abs(p[:, 0]) - abs(e[0])) / .021; front = (p[:, 2] > e[2] - .02) & (np.sign(p[:, 0]) == np.sign(e[0])); y = p[:, 1] - e[1]
+        k = np.exp(-(x ** 2 + (y / .017) ** 2)) * front; c *= (1 - .42 * k)[:, None]
+        c[front & (np.abs(x) < 1.15) & (np.abs(y - .0215 + .004 * x * x) < .0042)] = [.018, .014, .012]; c[front & (np.abs(x) < .72) & (np.abs(y + .002) < .0022)] = [.02, .014, .012]
+    if hurt:   # barefoot through the mud, and the knuckles he has been knocking with
+        s = (p[:, 1] < .3)[:, None] * np.clip(1.15 - p[:, 1:2] / .16 + .5 * (r[:, None] - .5), 0, 1) * .75; c = c * (1 - s) + np.array([.045, .032, .021]) * s 
+        for sd in 'LR':
+            for f in '2345':
+                k = H.end(f'finger{f}-1.{sd}', 'head'); d = np.linalg.norm(p - k, axis=1); w = np.clip(1.5 - d / .013, 0, 1)[:, None] * (.6 + .4 * r[:, None]); c = c * (1 - w) + np.array([.11, .006, .005]) * w
+        m = np.clip(np.sin(p[:, 0] * 70 + p[:, 1] * 41) * np.sin(p[:, 1] * 63 - p[:, 0] * 35) - .35, 0, 1)[:, None] * (p[:, 1] > 1.45)[:, None]; c = c * (1 - m * .8) + np.array([.05, .035, .022]) * m * .8
     return c
 def lying(name):
     """Bed space: x from foot (0) to head (1.9), y up from the mattress, z across."""
@@ -100,10 +111,12 @@ def standing(kind):
     else: rot = {'spine03': [(X, 14), (Z, -7)], 'spine01': [(X, 12)], 'neck02': [(X, 20)], 'upperarm01.L': [(Z, 34), (X, -28)], 'lowerarm01.L': [(X, -52)], 'upperarm01.R': [(Z, 45), (X, -8)], 'lowerarm01.R': [(X, -30)], 'upperleg01.R': [(X, -24)], 'lowerleg01.R': [(X, 52)], 'upperleg01.L': [(X, -4), (Z, -3)]}
     V, M = H.pose(rot); b = H.verts('body'); V[:, 1] -= V[b, 1].min(); return V, M
 
-def person(kind):
-    V, M = standing(kind); body = H.verts('body'); tights = H.verts('helper-tights')
+def pose_(rot): V, M = H.pose(rot); V[:, 1] -= V[H.verts('body'), 1].min(); return V, M
+
+def person(kind, rot=None, who=None):
+    V, M = standing(kind) if rot is None else pose_(rot); body = H.verts('body'); tights = H.verts('helper-tights')
     bone = lambda i: H.bones[int(H.W[i].argmax())]
-    bare = [i for i in body if any(k in bone(i) for k in ('finger', 'wrist', 'metacarpal', 'neck0', 'head', 'oris', 'oculi', 'orbic', 'levator', 'risor', 'tempor', 'special', 'jaw', 'eye', 'tongue')) or H.V[i, 1] > 1.40]
+    bare = [i for i in body if any(k in bone(i) for k in ('finger', 'wrist', 'metacarpal', 'neck0', 'head', 'oris', 'oculi', 'orbic', 'levator', 'risor', 'tempor', 'special', 'jaw', 'eye', 'tongue')) or H.V[i, 1] > 1.40 or (kind == 'ravi' and rot is None and H.V[i, 0] < 0 and H.V[i, 1] < .24)]   # his bad foot is out of its boot
     skin = sub(V, H.F, bare); cV, cF, ids = sub(V, H.F, tights); n = np.zeros_like(cV)
     for f in cF:
         a = np.cross(cV[f[1]] - cV[f[0]], cV[f[2]] - cV[f[0]])
@@ -111,5 +124,7 @@ def person(kind):
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; r = H.V[ids]
     loose = .012 + .012 * np.clip(1 - np.abs(r[:, 1] - .45) / .4, 0, 1) + .012 * np.exp(-((r[:, 1] - .92) / .1) ** 2) + .006 * np.sin(r[:, 1] * 60 + r[:, 0] * 25) * np.sin(r[:, 0] * 40 + r[:, 2] * 30)
     cV = cV + n * loose[:, None]; keep = [i for i in range(len(cV)) if .155 < r[i, 1] < 1.415]   # trousers are tucked into the boots
-    cl = sub(cV, cF, keep); feet = {s: V[H.verts(f'joint-{s}-foot-1')].mean(0) if f'joint-{s}-foot-1' in H.G else None for s in 'lr'}
-    return dict(skin=(skin[0], skin[1], tint(skin[2])), cloth=cl[:2], M=M)
+    cl = list(sub(cV, cF, keep)); torso = [i for i in range(len(cV)) if .80 < r[i, 1] < 1.10 and abs(r[i, 0]) < .24]
+    hV = cV + n * (.004 + .024 * np.clip((1.10 - r[:, 1]) / .28, 0, 1) + .004 * np.sin(r[:, 0] * 55 + r[:, 2] * 40))[:, None]; hem = sub(hV, cF, torso)   # the shirt hangs outside the trousers
+    cl = [np.vstack([cl[0], hem[0]]), cl[1] + [[i + len(cl[0]) for i in f] for f in hem[1]]]; feet = {s: V[H.verts(f'joint-{s}-foot-1')].mean(0) if f'joint-{s}-foot-1' in H.G else None for s in 'lr'}
+    return dict(skin=(skin[0], skin[1], tint(skin[2], who=who or ('ravi' if kind == 'ravi' else 'lee'), hurt=kind == 'ravi' and rot is None)), cloth=cl, M=M)

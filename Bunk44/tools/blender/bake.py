@@ -3,7 +3,7 @@ Light layers: light1.rgb = desk lamp, corridor, moon. light2.rgb = ceiling tubes
 import bpy, numpy as np, json, time, os, math
 from kit import OBJ, b2
 import mats, room
-SIZE = int(os.environ.get('B44_SIZE', 2048)); SPP = int(os.environ.get('B44_SPP', 64)); T0 = time.time()
+SIZE = int(os.environ.get('B44_SIZE', 2048)); SPP = int(os.environ.get('B44_SPP', 64)); T0 = time.time(); ONLY = os.environ.get('B44_ONLY', 'ABP')   # B44_ONLY=P rebakes the two figures alone; graft.py puts them into an older bake
 STAT = {'A': ['room', 'corridor', 'backwin', 'lockers', 'beds', 'sleepers', 'fittings'], 'B': ['front', 'frames', 'desk', 'phone', 'lockfront', 'bunkRavi', 'frontbits'], 'P': []}
 DYN = {'A': ['fan0', 'fan1'], 'B': ['door', 'bolt', 'handle', 'receiver', 'torch', 'lockRavi', 'lockLee', 'cigs', 'kitbag', 'ravicover', 'ravishape', 'ravioff'], 'P': ['fig_it', 'fig_ravi']}
 DENS = dict(room=1.0, corridor=.45, backwin=.7, lockers=.75, beds=.7, sleepers=.8, fittings=.5, front=1.0, frames=1.1, desk=1.7, phone=2.6, lockfront=.8, bunkRavi=.6, frontbits=1.2, door=1.6, bolt=3.2, handle=2.6, receiver=2.8, torch=2.2, lockRavi=1.1, lockLee=1.1, cigs=2.5, kitbag=.9, ravicover=.8, ravishape=.7, ravioff=.8)
@@ -20,10 +20,10 @@ def run(sc, out, mm, L, dst):
         pr = np.array([[*mats.props(x)[:2], mats.props(x)[2] / 3, 1] for x in names], 'f'); v[:] = pr[k]; at.data.foreach_set('color', v.ravel())
         d = me.attributes.new('dens', 'FLOAT', 'FACE'); d.data.foreach_set('value', np.full(len(me.polygons), DENS.get(n, 1.), 'f'))
     S = {}
-    for a in 'AB':
+    for a in [a for a in 'AB' if a in ONLY]:
         pick([out[n] for n in STAT[a]]); bpy.ops.object.join(); S[a] = bpy.context.view_layer.objects.active; S[a].name = 'static' + a
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    group = {a: ([S[a]] if a in S else []) + [out[n] for n in DYN[a]] for a in 'ABP'}
+    group = {a: ([S[a]] if a in S else []) + [out[n] for n in DYN[a]] for a in ONLY}
     for a, obs in group.items():
         for o in obs:
             uv = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = uv
@@ -42,7 +42,7 @@ def run(sc, out, mm, L, dst):
         pick(obs); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
         bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0012, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); log('unwrapped', a)
     R = {'P': SIZE}
-    img = {a: bpy.data.images.new('col' + a, R.get(a, SIZE), R.get(a, SIZE), float_buffer=True, is_data=True, alpha=True) for a in 'ABP'}
+    img = {a: bpy.data.images.new('col' + a, R.get(a, SIZE), R.get(a, SIZE), float_buffer=True, is_data=True, alpha=True) for a in ONLY}
     out_names = {o.name for g in group.values() for o in g}
     for o in bpy.context.scene.objects:   # signs, glass and bulbs are drawn by the game
         if o.type == 'MESH' and o.name not in out_names: o.hide_render = True
@@ -75,15 +75,16 @@ def run(sc, out, mm, L, dst):
     px = lambda im: np.array(im.pixels[:], 'f').reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
     ghosts = ['ravishape', 'ravioff', 'kitbag', 'fig_it', 'fig_ravi']
     for n in ghosts: out[n].hide_render = True
-    for a in 'ABP':
+    for a in ONLY:
         for i, o in enumerate(group[a]):   # one at a time: stacked states must not darken each other
             others = [(q, q.hide_render) for q in group['P'] + [out[n] for n in ('ravicover', 'kitbag', 'ravishape', 'ravioff', 'lockRavi', 'lockLee')]]
             for q, _ in others: q.hide_render = True
             bake([o], img[a], a, {'COLOR'}, 12, clear=i == 0)
             for q, h in others: q.hide_render = h
         log('covered', a, round(float((np.array(img[a].pixels[:], 'f')[3::4] > .5).mean()), 3)); bleed(img[a]); c = np.clip(px(img[a]), 0, 1); np.save(f'{dst}/col{a}.npy', c); log('colour', a, c.mean())
+    if ONLY == 'P': export(group, out, dst); log('done'); return
     # from here on the baked picture is the material, which keeps the light passes fast
-    for a in 'ABP':
+    for a in ONLY:
         for m in {m for o in group[a] for m in o.data.materials}:
             T = m.node_tree; t = T.nodes.new('ShaderNodeTexImage'); t.image = img[a]; u = T.nodes.new('ShaderNodeUVMap'); u.uv_map = 'atlas'; T.links.new(u.outputs[0], t.inputs[0]); B = next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED'); T.links.new(t.outputs[0], B.inputs['Base Color'])
     from scene import light
