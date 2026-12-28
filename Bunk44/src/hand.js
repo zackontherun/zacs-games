@@ -1,4 +1,5 @@
 // One right hand that reaches for whatever the player touches.
+import { get } from './net'
 import { Mesh, Vector3, Matrix4, Quaternion } from 'three'
 import { gunzipSync } from 'fflate'
 import { scene, cam, geometry, mat, obj } from './gfx'
@@ -6,7 +7,7 @@ import { rig } from './rig'
 export const hand = { mesh: null, on: false, k: 0, pose: 'relax', from: 'relax', blend: 1, target: null, pos: new Vector3(0, .4, 1), q: new Quaternion(), tips: {}, tap: 0 }
 let P, N, head
 export async function loadHand() {
-  let b = new Uint8Array(await (await fetch('assets/hand.bin.gz')).arrayBuffer()); if (b[0] === 31) b = gunzipSync(b); let buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), l = new DataView(buf).getUint32(0, true); head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, l)))
+  let b = new Uint8Array(await (await get('assets/hand.bin.gz')).arrayBuffer()); if (b[0] === 31) b = gunzipSync(b); let buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), l = new DataView(buf).getUint32(0, true); head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, l)))
   let n = head.n, tri, o = 4 + l;tri = new Uint16Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4 + n * 4, head.tri * 3); P = {}; N = {}
   head.poses.forEach((k, i) => {
     let q = new Int16Array(buf, o + i * n * 6, n * 3), p = new Float32Array(n * 3), m = new Float32Array(n * 3); for (let j = 0; j < n * 3; j++) p[j] = q[j] / 32767 * head.scale

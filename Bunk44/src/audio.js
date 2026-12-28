@@ -1,13 +1,22 @@
 // Sound with a place. Everything outside the door is muffled by it; the phone lives in one ear.
 import CLIPS from './clips'
 import { cam } from './gfx'
+import { get } from './net'
 import { Vector3 } from 'three'
 let ctx, master, dry, room, out, outF, outG, phoneIn, phoneG, buf = {}, loops = {}, live = new Set()
 export const A = { ready: false, vol: 1, muffle: 0, inside: 0 }
-const raw = {}
-export const fetchAudio = tick => Promise.all(['voice', 'fx', 'rain', 'air', 'night', 'fan', 'dread'].map(k => fetch(`assets/${k}.mp3`).then(r => r.arrayBuffer()).then(b => { raw[k] = b; tick?.() }).catch(() => 0)))
+const raw = {}, FILES = ['voice', 'fx', 'rain', 'air', 'night', 'fan', 'dread']
+/** What each long recording does as soon as it can be heard. */
+const AMBIENT = {
+  rain() { loop('rain', .19, { at: [0, 2, 9] }); loop('rain', .11, { via: out, at: [0, 1.5, -2.4], rate: .93 }) }, night() { loop('night', .10, { at: [0, 1.5, 10] }) },
+  air() { loop('air', .10, {}) }, fan() { loop('fan', .07, { at: [0, 2.7, 2.6] }) }, dread() { loop('dread', 0, {}, 'dread') }
+}
+export const fetchAudio = tick => Promise.all(FILES.map(k => get(`assets/${k}.mp3`).then(b => b.arrayBuffer()).then(b => { raw[k] = b; tick?.(); decode(k) }).catch(() => { A.missing = true })))
+/** Needs both the file and a player who has touched the screen, in either order. */
+async function decode(k) { let b = raw[k]; if (!ctx || !b) return; raw[k] = null; await new Promise(ok => { let d = ctx.decodeAudioData(b, x => { buf[k] = x; ok() }, ok); d?.catch?.(ok) }); if (buf[k]) AMBIENT[k]?.() }
 export async function start() {
   if (ctx) { ctx.resume(); return }
+  if (!(window.AudioContext || window.webkitAudioContext)) return
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
   ctx = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = ctx; ctx.resume()
   let comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; master = ctx.createGain(); master.gain.value = 0; master.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2); master.connect(comp); let lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09; comp.connect(lim); lim.connect(ctx.destination); A.out = comp
@@ -16,9 +25,7 @@ export async function start() {
   outF = ctx.createBiquadFilter(); outF.type = 'lowpass'; outF.frequency.value = 900; outF.Q.value = .3; outG = ctx.createGain(); outG.gain.value = .8; out = outF; outF.connect(outG); outG.connect(dry); let os = ctx.createGain(); os.gain.value = .5; outG.connect(os); os.connect(room)
   // a 1970s handset
   phoneIn = ctx.createBiquadFilter(); phoneIn.type = 'highpass'; phoneIn.frequency.value = 420; let p2 = ctx.createBiquadFilter(); p2.type = 'lowpass'; p2.frequency.value = 2900; let pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 7; let sh = ctx.createWaveShaper(); sh.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 2.6) * .7); phoneG = ctx.createGain(); let pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pan.pan) pan.pan.value = .72; phoneIn.connect(p2); p2.connect(pk); pk.connect(sh); sh.connect(phoneG); phoneG.connect(pan); pan.connect(master)
-  await Promise.race([Promise.all(Object.entries(raw).map(([k, b]) => new Promise(ok => { let d = ctx.decodeAudioData(b.slice(0), x => { buf[k] = x; ok() }, ok); d?.catch?.(ok) }))), new Promise(r => setTimeout(r, 6000))])
-  A.ready = true
-  loop('rain', .19, { at: [0, 2, 9] }); loop('rain', .11, { via: out, at: [0, 1.5, -2.4], rate: .93 }); loop('night', .10, { at: [0, 1.5, 10] }); loop('air', .10, {}); loop('fan', .07, { at: [0, 2.7, 2.6] }); loop('dread', 0, {}, 'dread')
+  FILES.forEach(decode); A.ready = true
 }
 function impulse(d, k, f) { let n = ctx.sampleRate * d | 0, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { let x = b.getChannelData(c), l = 0; for (let i = 0; i < n; i++) { let t = i / n, a = Math.exp(-2 * Math.PI * (f * (1 - .75 * t)) / ctx.sampleRate); l = l * a + (Math.random() * 2 - 1) * (1 - a); x[i] = l * Math.pow(1 - t, k) * (i < 300 ? i / 300 : 1) * 2.4 } for (let e of [.011, .019, .027, .036]) x[e * (1 + c * .13) * ctx.sampleRate | 0] += .22 } return b }
 function spot(at, ref = 1.1, roll = 1.15) { let p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = roll; set(p, at); return p }

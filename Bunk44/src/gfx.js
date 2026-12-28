@@ -1,9 +1,10 @@
 // Rendering: one baked-light shader for the whole bunk, plus live light for things that move.
 import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, RawShaderMaterial, GLSL3, Texture, DataTexture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, NoColorSpace, DoubleSide, Vector3, Matrix4, ColorManagement, LinearSRGBColorSpace, UniformsUtils } from 'three'
 import { gunzipSync } from 'fflate'
+import { get, cannotOpen } from './net'
 ColorManagement.enabled = false
 export const canvas = document.querySelector('canvas')
-export const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false })
+export const gl = (() => { try { return new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }) } catch (e) { cannotOpen('Bunk 44 needs 3D graphics, and this browser has them switched off. Try Safari or Chrome.'); throw e } })()
 gl.outputColorSpace = LinearSRGBColorSpace
 export const scene = new Scene(), cam = new PerspectiveCamera(66, .5, .012, 60)
 cam.rotation.order = 'YXZ'; scene.add(cam)
@@ -146,7 +147,7 @@ export const skyMat = side => new RawShaderMaterial({ glslVersion: GLSL3, vertex
 export const flatMat = (body, extra = {}, opt = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: HEAD + 'in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;' + POST + body, side: DoubleSide, uniforms: uni(extra), ...opt })
 const tex_ = {}
 function image(url, tick) {
-  return fetch(url).then(r => { if (!r.ok) throw Error(url); return r.blob() }).then(b => createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { let i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b) }))).then(im => { tick(); let t = new Texture(im); t.flipY = false; t.colorSpace = NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t })
+  return get(url).then(b => createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { let i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b) }))).then(im => { tick(); let t = new Texture(im); t.flipY = false; t.colorSpace = NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t })
 }
 export function canvasTex(c) { let t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; return t }
 function detail() {   // plaster, cloth, metal, wood in r,g,b,a
@@ -169,7 +170,7 @@ export function geometry(pos, nor, uv, prop, idx) {
 export async function load(progress) {
   let n = 0, all = 8, tick = () => progress(++n / all), A = 'assets/'
   U.tDet.value = detail()
-  let bin = fetch(A + 'bunk.bin.gz').then(r => { if (!r.ok) throw Error('bunk'); return r.arrayBuffer() }).then(b => { let u = new Uint8Array(b); tick(); return u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u })
+  let bin = get(A + 'bunk.bin.gz').then(b => b.arrayBuffer()).then(b => { let u = new Uint8Array(b); tick(); return u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u })
   let names = [['A', 'col', 'colA.webp'], ['A', 'l1', 'lightA1.jpg'], ['A', 'l2', 'lightA2.jpg'], ['B', 'col', 'colB.webp'], ['B', 'l1', 'lightB1.jpg'], ['B', 'l2', 'lightB2.jpg'], ['P', 'col', 'colP.webp']]
   await Promise.all(names.map(async ([a, k, f]) => { let t = await image(A + f, tick); (tex_[a] ||= {})[k] = t }))
   let u8 = await bin, buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o0 = 4 + hl
@@ -189,13 +190,19 @@ export function quad(w, h, nx = 1, ny = 1) {   // xy plane facing +z, uv 0..1 wi
 }
 export function place(o, pic) { let r = pic.rot, m = new Matrix4().set(r[0], r[3], r[6], 0, r[1], r[4], r[7], 0, r[2], r[5], r[8], 0, 0, 0, 0, 1); o.quaternion.setFromRotationMatrix(m); o.position.set(...pic.at); return o }
 // Resolution follows the phone: full sharpness when it keeps up, softer when it does not, steady 30 as the last resort.
-export const perf = { scale: Math.min(devicePixelRatio || 1, 2), max: Math.min(devicePixelRatio || 1, 2), ms: 16, fps: 60, half: false, bad: 0, good: 0, lock: false }
+export const perf = { scale: Math.min(devicePixelRatio || 1, 2), max: Math.min(devicePixelRatio || 1, 2), ms: 16, fps: 60, half: false, bad: 0, good: 0, lock: false, step: null }
 export function resize() {
   let w = innerWidth, h = innerHeight; gl.setPixelRatio(perf.scale); gl.setSize(w, h, false); cam.aspect = w / h; cam.userData.wide = w > h; U.res.value.set(gl.domElement.width, gl.domElement.height, 1); cam.updateProjectionMatrix()
 }
 export function pace(dt) {
   if (dt > .2 || perf.lock) return; perf.ms += (dt * 1000 - perf.ms) * .06; perf.fps = 1000 / perf.ms
-  let slow = perf.half ? 36 : 21.5
-  if (perf.ms > slow) { perf.good = 0; if (++perf.bad > 45) { perf.bad = 0; if (perf.scale > .95) { perf.scale = Math.max(.9, perf.scale * .84); resize() } else if (!perf.half) { perf.half = true; perf.ms = 33 } } }
-  else { perf.bad = 0; if (!perf.half && perf.ms < 17.4 && perf.scale < perf.max && ++perf.good > 600) { perf.good = 0; perf.scale = Math.min(perf.max, perf.scale * 1.1); resize() } }
+  let slow = perf.half ? 36 : 21.5, at30 = Math.abs(perf.ms - 33.3) < 1.6
+  if (perf.ms > slow) {
+    perf.good = 0; if (++perf.bad < 46) return; perf.bad = 0
+    // a screen that only refreshes 30 times a second (Low Power Mode) does not get faster by getting blurrier
+    if (at30 && perf.step?.at30) { perf.scale = perf.step.scale; perf.half = true; perf.step = null; resize(); return }
+    if (perf.scale > .95) { perf.step = { scale: perf.scale, at30 }; perf.scale = Math.max(.9, perf.scale * .84); resize() } else if (!perf.half) { perf.half = true; perf.ms = 33 }
+  } else { perf.bad = 0; if (!perf.half && perf.ms < 17.4 && perf.scale < perf.max && ++perf.good > 600) { perf.good = 0; perf.scale = Math.min(perf.max, perf.scale * 1.1); resize() } }
 }
+/** Coming back to the game is a fresh start: the phone may have cooled down, or left Low Power Mode. */
+export function repace() { Object.assign(perf, { half: false, bad: 0, good: 0, ms: 16, step: null }) }

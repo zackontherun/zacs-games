@@ -10,7 +10,7 @@ import { G } from './state'
 import { clock } from './clock'
 const { abs, min, max, exp, hypot, PI, floor } = Math
 /** The story listens here. */
-export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, press() {}, look() {}, pull() {}, any() {} }
+export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, locked() {}, press() {}, look() {}, pull() {}, any() {} }
 export const buzz = p => { try { navigator.vibrate?.(p) } catch {} }
 const UP = V(0, 1, 0), TABLE = { sx: .20, sy: -.42, sz: -.30 }   // over the desk the arm comes in low, from the right
 let handOff = 0
@@ -86,7 +86,7 @@ function rubbing() {
     down(x, y) { lx = x; ly = y; this.move(x, y) },
     move(x, y) {
       let q = bookPoint(rayAt(x, y)); if (!q) return; let b = boxAt(5), in_ = abs(q.u - b.x / PW) < .13 && abs(q.v - b.y / PH) < .07; pen.tu = pen.u = clamp(q.u, .7, .98); pen.tv = pen.v = clamp(q.v, .5, .72)
-      let d = hypot(x - lx, y - ly); lx = x; ly = y; if (in_ && d > .5) { on.pull('rub'); G.rub = min(G.rubMax ?? 1, G.rub + min(d, 26) / 1500); rollPage.ticks[5] = 0; rollPage.smudge = max(.02, G.rub); drawRoll(); if (clock.now > sound) { sound = clock.now + .17; play('rub', { at: [1.46, .78, .47], g: .7, rate: .9 + Math.random() * .25 }) } if (G.rub >= 1 && !G.corrected) { G.corrected = true; on.rubbed() } }
+      let d = hypot(x - lx, y - ly); lx = x; ly = y; if (in_ && d > .5) { on.pull('rub'); G.rub = min(G.rubMax ?? 1, G.rub + min(d, 40) / 850); rollPage.ticks[5] = 0; rollPage.smudge = max(.02, G.rub); drawRoll(); if (clock.now > sound) { sound = clock.now + .17; play('rub', { at: [1.46, .78, .47], g: .7, rate: .9 + Math.random() * .25 }) } if (G.rub >= 1 && !G.corrected) { G.corrected = true; on.rubbed() } }
     },
     up() { pen.rub = false; if (!G.corrected) { if (G.rub > .02 && G.rub < 1) { rollPage.ticks[5] = 0 } penRest() } }
   }
@@ -128,7 +128,7 @@ function wood(p) {
   return {
     step() { if (!pressed && !done && clock.now - t0 > .34) { pressed = true; G.pressing = true; ST.press.p[0] = clamp(at.x + .14, -.26, .30); ST.press.at[0] = clamp(at.x - .12, -.45, .3); let q = V(clamp(at.x, -.36, .30), clamp(at.y, 1.12, 1.42), .004); reach(() => ({ at: q, up: V(0, .25, 1), arm: V(.42, -.75, .55) }), 'palm', 'p'); play('cloth', { g: .3 }); go('press', .7); on.press(true) } },
     move(x, y, dx, dy) { if (pressed) look(dx * .5, dy * .5); else if (hypot(x - p.x0, y - p.y0) > 22 && clock.now - t0 < .3) { done = true; drop(); return 'look' } },
-    up() { done = true; if (pressed) { G.pressing = false; on.press(false); letGo(.05); if (rig.at === 'press') go('door', .6) } else if (rig.at === 'door') { hand.tap = 1; play('knock_me', { at: [at.x, at.y, .02], g: 1, rate: .97 + Math.random() * .06 }); W.rattle = max(W.rattle, .12); buzz(14); letGo(.5); on.knock(clock.now) } }
+    up(q) { done = true; if (pressed) { G.pressing = false; on.press(false); letGo(.05); if (rig.at === 'press') go('door', .6) } else if (rig.at === 'door' && !q.cancelled) { hand.tap = 1; play('knock_me', { at: [at.x, at.y, .02], g: 1, rate: .97 + Math.random() * .06 }); W.rattle = max(W.rattle, .12); buzz(14); letGo(.5); on.knock(clock.now) } }
   }
 }
 const KNOB = () => V(-.385 + W.bolt * .083, 1.150, .058)
@@ -139,10 +139,21 @@ function bolting(p) {
       let q = onPlane(rayAt(x, y), 2, .05); if (!q) return; let k = b0 + (q.x - x0) / .083 * .82; if (!G.allowBolt && k > .30) k = .30 + (k - .30) * .16; k = clamp(k, 0, G.allowBolt ? 1 : .46); let v = W.bolt; W.bolt = k
       if (abs(k - last) > .16) { last = k; play('bolt_move', { at: [-.38, 1.15, .05], g: .7, rate: .92 + Math.random() * .16 }); buzz(8) } if ((k === 0 && v > 0) || (k === 1 && v < 1)) { play('bolt_clack', { at: [-.38, 1.15, .05], g: 1 }); buzz(22) }
     },
-    up() { G.bolting = false; letGo(.15); if (W.bolt > .95) { W.bolt = 1; on.unbolt() } else if (W.bolt < .12 || !G.allowBolt) { if (W.bolt > .02) play('bolt_clack', { at: [-.38, 1.15, .05], g: .7 }); W.bolt = 0 } }
+    up(q) {   // a bolt is either across or it is not: it finishes the way the hand was going
+      G.bolting = false; letGo(.15); let k = W.bolt, end = !G.allowBolt || k < .12 || k < b0 - .12 ? 0 : (k > .95 || k > b0 + .12 && k > .45) && !q?.cancelled ? 1 : k < .45 && b0 < .12 ? 0 : k
+      if (end !== k) { play('bolt_clack', { at: [-.38, 1.15, .05], g: .9 }); buzz(18) } W.bolt = end; if (end === 1) on.unbolt()
+    }
   }
 }
-function handle() { touch(V(-.33, .995, .05), 'grip', 'm', .7, V(0, .5, 1)); W.handle = 1; if (W.bolt > .9 && G.allowBolt) on.open(); else { W.rattle = .5; play('rattle', { at: [-.35, 1, .04], g: .6 }); buzz([10, 40, 10]) } }
+/** Tap it, hold it or drag it: if the bolt is back the door opens, and if it is not the bolt can be seen and heard to stop it. */
+function handling() {
+  let t0 = clock.now, free_ = W.bolt > .9 && G.allowBolt, done = false, next = 0; reach(() => ({ at: V(-.33, .995 - .03 * W.handle, .05), up: V(0, .5, 1) }), 'grip', 'm'); handOff = Infinity
+  const open = () => { if (!done) { done = true; on.open() } }
+  return {
+    step() { if (done) return; W.handle = min(1, W.handle + .2); if (free_) { if (clock.now - t0 > .3) open() } else if (clock.now > next) { next = clock.now + 1.1; W.rattle = .7; play('rattle', { at: [-.35, 1, .04], g: .7 }); buzz([10, 40, 10]); on.locked() } },
+    move() {}, up(q) { letGo(.3); if (free_ && !q.cancelled) open() }
+  }
+}
 
 // ---- beds ---------------------------------------------------------------
 let pulled = null
@@ -176,8 +187,8 @@ const TARGETS = [
   { id: 'dial', when: () => free() && W.held && !spin, at: ['dial'], hit: r => { TARGETS.ray = r; return hitBox(r, [1.708, .832, .337, .14, .12, .14]) }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; return dialing(i, q.a) } },
   { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; await walk(r ? 'desk' : 'dial'); if (r || G.ringing) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial') await walk('desk'); W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },
-  { id: 'bolt', when: free, at: ['door'], hit: r => { let h = hitBox(r, [-.385 + W.bolt * .083, 1.15, .035, .24, .11, .09]); return h && h - .2 }, grab: bolting },
-  { id: 'handle', when: free, at: ['door'], hit: r => { let h = hitBox(r, [-.345, .985, .03, .19, .11, .10]); return h && h - .15 }, tap: handle },
+  { id: 'bolt', when: free, at: ['door'], hit: r => { let h = hitBox(r, [-.385 + W.bolt * .083, 1.15, .035, .30, .15, .09]); return h && h - .2 }, grab: bolting },
+  { id: 'handle', when: free, at: ['door'], hit: r => { let h = hitBox(r, [-.345, .985, .03, .24, .16, .10]); return h && h - .15 }, grab: handling },
   { id: 'switch', when: free, at: ['door', 'lockRavi', 'orders'], hit: box(-.66, 1.32, .02, .13, .17, .06), tap: () => { touch(V(-.65, 1.32, .035), 'point', 'i', .5); play('tap', { at: [-.66, 1.32, .03], g: .8, rate: .8 }); on.switch() } },
   { id: 'gap', when: free, at: ['door'], hit: box(0, .10, .12, .96, .34, .5), go: 'gap' },
   { id: 'wood', when: free, at: ['door'], hit: r => W.door < .1 ? hitBox(r, [0, 1.15, 0, .92, 1.8, .03]) : null, grab: wood },
@@ -204,8 +215,9 @@ export function pick(x, y) {
 
 // ---- fingers ------------------------------------------------------------
 let ptr = null
-export function down(id, x, y) {
-  on.any(); if (ptr) return; let p = { id, x, y, x0: x, y0: y, t0: clock.now, moved: false, h: null, target: null }; ptr = p
+export function down(id, x, y, primary) {
+  on.any(); if (ptr) { if (!primary) return; cancel(ptr.id) }   // a new first finger means the old one was lost
+  let p = { id, x, y, x0: x, y0: y, t0: clock.now, moved: false, h: null, target: null }; ptr = p
   if (W.torch && x < innerWidth * .36 && y > innerHeight * .80 && rig.at !== 'gap' && rig.at !== 'press') { p.target = { tap() { W.torchOn = !W.torchOn; play('torch', { g: .6, rate: W.torchOn ? 1 : .92 }); buzz(8) } }; return }
   p.target = pick(x, y); if (p.target?.grab) { p.h = p.target.grab(p); p.h?.down?.(x, y) }
 }
@@ -214,11 +226,11 @@ export function move(id, x, y) {
   if (p.h) { if (p.h.move(x, y, dx, dy) === 'look') { p.h = null; p.target = null } } else if (p.moved && G.phase !== 'title') { rig.grab = true; look(dx, dy) }
 }
 export function up(id) {
-  let p = ptr; if (!p || p.id !== id) return; ptr = null; rig.grab = false; if (p.h) { p.h.up(p); return } if (p.moved) return; let t = p.target
+  let p = ptr; if (!p || p.id !== id) return; ptr = null; rig.grab = false; if (p.h) { p.h.up(p); return } if (p.moved) return; let t = p.target; if (t?.when && !t.when()) return   // the moment has passed
   if (t?.tap) t.tap(p); else if (t?.go) { if (t.go !== rig.at) walk(t.go) }
   else if (free()) { let s = floorTap(p.x, p.y), u = ST[rig.at].up; if (u) walk(u); else if (s && s !== rig.at) walk(s) }
 }
-export const cancel = () => { if (ptr) { let p = ptr; ptr = null; rig.grab = false; p.h?.up(p) } }
+export const cancel = id => { if (ptr && (id == null || id === ptr.id)) { let p = ptr; ptr = null; rig.grab = false; p.cancelled = true; p.h?.up(p) } }
 export function stepTouch(dt) {
   ptr?.h?.step?.(dt); stepDial(dt); stepPen(dt); stepLift(dt); if (W.handle > .01) W.handle *= exp(-dt * 5)
   if (pulled) { pulled.k *= exp(-dt * 7); coverAt(pulled.o, pulled.k); if (pulled.k < .01) { coverAt(pulled.o, 0); pulled = null } }
@@ -226,4 +238,4 @@ export function stepTouch(dt) {
   A.muffle += ((G.pressing ? 1 : rig.at === 'gap' ? .7 : rig.at === 'door' ? .25 : 0) - A.muffle) * (1 - exp(-dt * 6)); A.inside = smooth(abs(W.door) / 1.2)
   if (clock.now > handOff) { drop(); handOff = Infinity }
 }
-export function resetTouch() { ptr = null; spin = null; writing = null; pulled = null; handOff = 0; pen.on = pen.lay = pen.rub = false; W.dial = 0; if (L) { L.parent.add(L.m); L.m.position.copy(L.p0); L.m.quaternion.copy(L.q0); L = null } G.lifted = null; drop(); W.held = false }
+export function resetTouch() { ptr = null; spin = null; writing = null; pulled = null; handOff = 0; pen.on = pen.lay = pen.rub = false; W.dial = 0; if (L) { L.m.material.uniforms.probe.value.copy(L.pr); L.parent.add(L.m); L.m.position.copy(L.p0); L.m.quaternion.copy(L.q0); L = null } G.lifted = null; drop(); W.held = false }

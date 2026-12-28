@@ -11,7 +11,7 @@ SLEEP = {
  'side': ({'upperleg01.L': [(X, -62)], 'upperleg01.R': [(X, -40)], 'lowerleg01.L': [(X, 78)], 'lowerleg01.R': [(X, 58)], 'spine03': [(X, 10)], 'spine01': [(X, 12)], 'neck02': [(X, 14)],
            'upperarm01.L': [(Z, -38), (X, -50)], 'upperarm01.R': [(Z, 42), (X, -72)], 'lowerarm01.L': [(X, -62)], 'lowerarm01.R': [(X, -75)]}, 'side'),
  # flat on his back
- 'back': ({'upperleg01.L': [(Z, 5)], 'upperleg01.R': [(Z, -9), (X, -14)], 'lowerleg01.R': [(X, 26)], 'upperarm01.L': [(Z, -42)], 'upperarm01.R': [(Z, 40), (X, -18)], 'lowerarm01.R': [(X, -58), (Y, 45)], 'neck02': [(Y, 28), (X, 12)]}, 'back'),
+ 'back': ({'upperleg01.L': [(Z, 5)], 'upperleg01.R': [(Z, -9), (X, -14)], 'lowerleg01.R': [(X, 26)], 'upperarm01.L': [(Z, -44)], 'upperarm01.R': [(Z, 43)], 'neck02': [(Y, 28), (X, 12)]}, 'back'),
  # curled tight, face to the wall
  'curl': ({'upperleg01.L': [(X, -88)], 'upperleg01.R': [(X, -76)], 'lowerleg01.L': [(X, 104)], 'lowerleg01.R': [(X, 98)], 'spine03': [(X, 18)], 'spine01': [(X, 20)], 'neck02': [(X, 24)],
            'upperarm01.L': [(Z, -46), (X, -62)], 'upperarm01.R': [(Z, 46), (X, -55)], 'lowerarm01.L': [(X, -88)], 'lowerarm01.R': [(X, -96)]}, 'side'),
@@ -61,6 +61,27 @@ def sleeper(name, whole=False):
     if whole: return drape(name + '_whole', [(V, F), MATT], seed=2, top=1.93, l=1.75, frames=34), None
     bl = drape(name, [(V, F), MATT], seed=len(name), top=1.60, l=1.72, frames=34); keep = [i for i in body if P[i, 0] > 1.18]
     V, F, ids = sub(P, H.F, keep); return bl, (V, F, tint(ids, True))
+# someone asleep, as capsules: (x0, z0, x1, z1, half width, height at each end). x runs from the foot (0) to the head (1.9)
+UNDER = {
+ 'back': [(1.70, .01, 1.62, .01, .105, .225, .20), (1.48, -.13, 1.44, .15, .10, .215, .215), (1.46, .0, 1.00, .0, .165, .235, .205), (1.42, -.21, .98, -.24, .055, .125, .10), (1.42, .22, 1.02, .25, .055, .125, .10), (.98, -.08, .56, -.10, .085, .185, .165), (.98, .09, .56, .13, .085, .185, .165), (.56, -.10, .22, -.12, .062, .15, .11), (.56, .13, .22, .19, .062, .15, .11), (.21, -.12, .19, -.13, .052, .235, .22), (.21, .20, .19, .22, .052, .225, .21)],
+ 'side': [(1.70, -.02, 1.63, -.03, .100, .235, .22), (1.47, .02, 1.40, .02, .115, .385, .37), (1.40, .02, 1.16, .04, .125, .36, .27), (1.16, .04, .96, .06, .130, .275, .345), (1.38, -.14, 1.22, -.25, .060, .20, .14), (.94, .05, .58, -.20, .090, .325, .235), (.58, -.20, .20, -.02, .065, .215, .135), (.94, .07, .52, -.05, .085, .20, .16), (.52, -.05, .13, .12, .060, .15, .105), (.17, -.02, .12, -.05, .05, .125, .11), (.11, .13, .07, .10, .05, .115, .10)],
+ 'curl': [(1.62, -.12, 1.56, -.10, .105, .235, .22), (1.45, .02, 1.36, .05, .120, .395, .37), (1.36, .05, 1.08, .12, .135, .36, .285), (1.08, .12, .92, .12, .140, .29, .365), (1.36, -.12, 1.22, -.28, .060, .215, .15), (.92, .10, .84, -.27, .095, .345, .245), (.84, -.27, .48, -.04, .068, .225, .14), (.88, .08, .74, -.22, .090, .22, .17), (.74, -.22, .40, .06, .062, .16, .11), (.46, -.03, .40, -.06, .05, .13, .115)],
+}
+def under(kind, seed=0, nx=74, nz=66, x0=.02, x1=1.86, w=1.30):
+    """A blanket pulled right over somebody. The cloth is a membrane that rests on the body and sags towards the mattress."""
+    rng = np.random.default_rng(seed); q = 3; X_ = np.linspace(x0, x1, nx); S = np.linspace(-w / 2, w / 2, nz); dx = X_[1] - X_[0]; gx, gs = np.meshgrid(X_, S); body = np.zeros_like(gx)
+    for ax, az, bx, bz, r, ha, hb in UNDER[kind]:
+        dX, dZ = bx - ax, bz - az; t = np.clip(((gx - ax) * dX + (gs - az) * dZ) / (dX * dX + dZ * dZ), 0, 1); d = np.hypot(gx - ax - t * dX, gs - az - t * dZ) / r; h = ha + (hb - ha) * t; body = np.maximum(body, np.where(d < 1, h - r * (1 - np.sqrt(np.clip(1 - d * d, 0, 1))), 0))
+    h = body.copy() + .02; pull = (np.abs(gs) > .43) | (gx < .05)
+    for _ in range(900):
+        p = np.pad(h, 1, mode='edge'); a = (p[1:-1, :-2] + p[1:-1, 2:] + p[:-2, 1:-1] + p[2:, 1:-1]) / 4; h = np.maximum(body + .012, a - .00115); h[pull] = np.minimum(h[pull], .045)
+    ph = rng.uniform(0, 6.3, 12); gy, gz = np.gradient(h, dx); slope = np.clip(np.hypot(gy, gz) * 1.3, 0, 1); fold = np.zeros_like(h)
+    for i in range(6):   # long soft folds that run from the high points down to the edge
+        ang = rng.uniform(-1.1, 1.1); k = rng.uniform(22, 46); u = gx * math.cos(ang) + gs * math.sin(ang) + .035 * np.sin(gx * 5 + ph[i]) + .03 * np.sin(gs * 8 + ph[i + 6]); fold += (1 - np.abs(np.sin(u * k + ph[i]))) ** 3 * np.clip(np.sin(gx * rng.uniform(3, 7) + gs * rng.uniform(3, 8) + ph[i]) + .3, 0, 1)
+    h = h + fold * (.004 + .013 * slope) + .003 * np.sin(gx * 31 + gs * 17 + ph[0]) * np.sin(gs * 27 - gx * 9 + ph[1]); over = np.maximum(0, np.abs(gs) - .435); sg = np.sign(gs)
+    hem = .035 * np.sin(gx * 9 + ph[2] + sg) + .02 * np.sin(gx * 23 + ph[3]); z = sg * np.minimum(np.abs(gs), .435 + .048 * (1 - np.exp(-over / .03))) + sg * over * .06 * (1 + np.sin(gx * 26 + ph[4] + 2 * sg)); y = h - over * (1 + hem * 2)
+    ends = .012 * np.sin(gs * 14 + ph[5]); V = np.c_[(gx + ends).ravel(), y.ravel(), z.ravel()]
+    F = [[j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1] for j in range(nz - 1) for i in range(nx - 1)]; return V, F
 def kitbag():
     """What is really under Ravi's blanket: a duffel and a rolled towel, laid end to end."""
     V, F = [], []

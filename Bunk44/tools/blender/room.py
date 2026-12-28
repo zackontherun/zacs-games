@@ -1,7 +1,7 @@
 """Bunk 44, modelled in metres. Front (corridor) wall is z=0, windows to the training area at z=7.4."""
 import math, numpy as np
 from kit import Obj, OBJ
-from people import sleeper, drape, kitbag, person, MATT, lying, H, sub
+from people import under, drape, kitbag, person, MATT, lying, H, sub
 W, D, HT = 3.0, 7.4, 3.1
 
 def shell():
@@ -34,7 +34,7 @@ def openings():
     for x in (-.155, .155): f.box((x, 2.33, -.05), (.018, .34, .03), 'framewood', .002)
     f.box((0, .002, -.09), (.95, .006, .16), 'cement', .002)
     # keeper for the bolt, on the jamb
-    f.box((-.492, 1.15, .047), (.05, .062, .008), 'brass', .002); f.box((-.492, 1.15, .064), (.03, .05, .03), 'brass', .003)
+    f.box((-.468, 1.15, .012), (.006, .085, .064), 'brass', .0015); f.box((-.490, 1.15, .0455), (.050, .085, .005), 'brass', .0015); f.box((-.4645, 1.15, .002), (.002, .030, .030), 'black', 0)   # angle plate: the rod runs into its hole
     # jalousie over the desk
     for x in (.97, 1.6, 2.23): f.box((x, 1.78, -.05), (.04, 1.0, .1), 'greymetal', .004)
     for y in (1.295, 2.265): f.box((1.6, y, -.05), (1.3, .035, .1), 'greymetal', .004)
@@ -68,7 +68,7 @@ def door():
     d.cyl((-.40, .985, -.012), .03, .012, 'brass', 'z', 20, .002); d.cyl((-.40, .925, -.0135), .009, .008, 'steel', 'z', 10)
     for y in (.3, 1.05, 1.8): d.cyl((.462, y, -.012), .008, .09, 'steel', 'y', 8)
     b = Obj('bolt', (-.372, 1.15, .002), 'B')
-    b.cyl((-.385, 1.15, .002), .0105, .215, 'brasswarm', 'x', 14, .003); b.cyl((-.372, 1.15, .02), .0065, .03, 'brasswarm', 'z', 10)
+    b.cyl((-.389, 1.15, .002), .0118, .225, 'brasswarm', 'x', 14, .003); b.cyl((-.372, 1.15, .02), .0065, .03, 'brasswarm', 'z', 10)
     b.lathe((-.372, 1.15, .032), [(.006, 0), (.0135, .004), (.0165, .013), (.012, .022), (.0, .025)], 'brasswarm', 16, [('x', 90)])
     h = Obj('handle', (-.40, .985, .0), 'B')
     h.cyl((-.40, .985, .008), .011, .04, 'brasswarm', 'z', 14)
@@ -222,9 +222,10 @@ def beds():
                 put = (lambda P, top=top, zc=zc: np.c_[sg * (1.06 + P[:, 0]), top + P[:, 1], zc + P[:, 2] * sg])
                 fl = (lambda F: F) if sg > 0 else (lambda F: F)
                 if w and w != 'ravi':
-                    if w not in cache: cache[w] = sleeper(w)
-                    (bv, bf), (hv, hf, ht) = cache[w]
-                    s.add(put(bv), bf, 'blanket', True, uv=grid(bv)); s.add(put(hv), hf, 'sleepskin', True, tint=ht)
+                    # blankets right over the head, against the mosquitoes: nobody can tell who is in which bed
+                    bv, bf = under(w, len(cache)); cache[(sd, k, lv)] = 1; again = lv == 1; uv = grid(bv)
+                    if again: bv = bv * [1, 1, -1]; bf = [list(f)[::-1] for f in bf]   # the second one lies the other way round
+                    s.add(put(bv), bf, 'blanket', True, uv=uv)
                 elif w is None:   # Lee's own bunk, blanket kicked to the foot
                     v, f = drape('lee', [(kitbag()[0] * [.5, .42, 1.2] + [.25, 0, 0], kitbag()[1]), MATT], 5, top=1.0, l=1.0, nx=48, nz=66)
                     tgt.add(put(v), f, 'blanket', True, uv=grid(v, 48))
@@ -232,7 +233,7 @@ def beds():
                     dummy(put)
                     v, f = drape('ravi', [kitbag(), MATT], 3, top=1.52); Obj('ravicover', (cx, top, zc), 'B').add(put(v), f, 'blanket', True, uv=grid(v))
                     # the same blanket later: somebody is in it
-                    (bv, bf), _ = sleeper('curl', True); Obj('ravishape', (cx, top, zc), 'B').add(put(bv), bf, 'blanket', True, uv=grid(bv))
+                    bv, bf = under('side', 11); Obj('ravishape', (cx, top, zc), 'B').add(put(bv), bf, 'blanket', True, uv=grid(bv))
                     v, f = drape('ravioff', [(kitbag()[0] * [.42, .5, 1.35] + [.02, 0, 0], kitbag()[1]), MATT], 9, top=.62, l=.95, nx=48, nz=66); Obj('ravioff', (cx, top, zc), 'B').add(put(v), f, 'blanket', True, uv=grid(v, 48))
             # things people leave out
             tgt.add(*drapebox((x0 - sg * .006, 1.33, zc - .16), .30, .46, sg), 'towel', True)

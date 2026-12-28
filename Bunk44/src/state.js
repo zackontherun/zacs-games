@@ -6,6 +6,7 @@ export const saved = Object.assign({ nights: 0, found: [], captions: 2, bright: 
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
 export const G = {}
 export function newNight(real) {
+  for (let k in G) delete G[k]   // nothing from the last night may leak into this one
   Object.assign(G, {
     real,                 // 'range': Ravi is on the phone. 'door': Ravi is outside.
     phase: 'title', book: 8, rub: 0, corrected: false, called: false, opened: false, ended: false,

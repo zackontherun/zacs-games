@@ -7,7 +7,7 @@ export const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), smooth = x => (x = 
 export const ST = {
   cover: { p: [1.41, 1.22, .84], at: [1.40, .77, .51], look: [.16, .3, .12], up: 'desk' },
   book: { p: [1.408, 1.20, .565], at: [1.406, .765, .468], look: [.12, .5, .12], up: 'desk' },
-  desk: { p: [1.40, 1.285, 1.10], at: [1.44, 1.085, .16], look: [9, 1, 1] },
+  desk: { p: [1.40, 1.285, 1.10], at: [1.58, 1.075, .16], look: [9, 1, 1] },
   dial: { p: [1.68, 1.10, .60], at: [1.71, .835, .29], look: [.35, .9, .3], up: 'desk' },
   door: { p: [-.10, 1.52, .98], at: [-.12, 1.22, 0], look: [9, 1.1, 1.2], stand: 1 },
   press: { p: [-.05, 1.44, .40], at: [-.30, 1.24, 0], look: [.5, .5, .5], up: 'door', stand: 1 },
@@ -29,11 +29,12 @@ export function go(name, dur) {
   rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
   if (d > 1.15) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
   rig.dur = dur || clamp(.55 + d * .62, .6, 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
-  return new Promise(ok => rig.onArrive = ok)
+  rig.onArrive?.(); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever
 }
 export function look(dx, dy) { let k = 1.55 / innerHeight * 1.25; rig.vx = dx * k; rig.vy = dy * k; rig.ox += rig.vx; rig.oy += rig.vy }
 export function turnTo(x, y, z, k = 1) {   // a glance the player can always override
-  let yaw = near(atan2(-(x - rig.p.x), -(z - rig.p.z)), rig.yaw + rig.ox); rig.glance = { yaw: yaw - rig.yaw, pitch: asin(clamp((y - rig.p.y) / hypot(x - rig.p.x, y - rig.p.y, z - rig.p.z), -1, 1)) - rig.pitch, k }
+  let [lx, up, dn] = ST[rig.at].look, lean = lx < 5, yaw = near(atan2(-(x - rig.p.x), -(z - rig.p.z)), rig.yaw + rig.ox) - rig.yaw, pitch = asin(clamp((y - rig.p.y) / hypot(x - rig.p.x, y - rig.p.y, z - rig.p.z), -1, 1)) - rig.pitch
+  if (lean) { yaw = clamp(yaw, -lx * .8, lx * .8); pitch = clamp(pitch, -dn * .8, up * .8) } rig.glance = { yaw, pitch, k, t: lean ? 1.2 : 3 }
 }
 export function step(dt) {
   let s = ST[rig.at]; rig.phase += dt
@@ -45,6 +46,7 @@ export function step(dt) {
     if (f.d > .8) { let n = max(1, Math.round(f.d / .68)), q = rig.t * n; rig.bob = sin(PI * (q % 1)) * .026 * sin(PI * clamp(rig.t * 1.15)); if (Math.floor(q) > rig.stepped) { rig.stepped = Math.floor(q); rig.onStep?.() } }
     if (rig.t === 1) { let g = rig.onArrive; rig.onArrive = null; rig.bob = 0; g?.() }
   }
+  if (rig.glance && (rig.glance.t -= dt) < 0) rig.glance = null   // never holds the head for long
   if (rig.glance && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
   if (rig.grab) rig.glance = null; else { rig.ox += rig.vx * dt * 60 * .9; rig.oy += rig.vy * dt * 60 * .9; let k = exp(-dt * 5.2); rig.vx *= k; rig.vy *= k }
   // soft stops: the neck resists instead of hitting a wall
