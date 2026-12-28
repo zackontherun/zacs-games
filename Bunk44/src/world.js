@@ -17,13 +17,13 @@ class Sheet {
     this.mesh.position.set(book.x, book.y + .013 - i * .0012, book.z - book.h / 2); this.mesh.frustumCulled = false; scene.add(this.mesh); this.bend()
   }
   bend() {   // hinge at the far edge; the near edge lifts first and rolls over the top
-    let a = this.mesh.geometry.attributes, h = book.h * (this.stiff ? 1.03 : 1), y = 0, z = 0, n = this.n, ds = h / n, w = book.w / 2 * (this.stiff ? 1.04 : 1), lift = this.stiff ? 0 : .012
+    let a = this.mesh.geometry.attributes, h = book.h * (this.stiff ? 1.03 : 1), y = 0, z = 0, n = this.n, ds = h / n, w = book.w / 2 * (this.stiff ? 1.04 : 1), lift = this.stiff ? 0 : .012 * (this.l || 0)
     for (let j = 0; j <= n; j++) {
-      let s = j / n, ph = this.stiff ? this.f * PI * .985 : PI * .985 * smooth(clamp(this.f * 1.7 - .7 * (1 - s))) + (this.f < .02 && book.top === this.i ? lift * s * s * 3 : 0)
+      let s = j / n, ph = this.stiff ? this.f * PI * .985 : PI * .985 * smooth(clamp(this.f * 1.7 - .7 * (1 - s))) + lift * s * s * 3
       for (let k = 0; k < 2; k++) { a.position.setXYZ(j * 2 + k, k ? w : -w, y + this.f * (this.i * .0024), z); a.normal.setXYZ(j * 2 + k, 0, cos(ph), -sin(ph)) } y += sin(ph) * ds; z += cos(ph) * ds
     } a.position.needsUpdate = a.normal.needsUpdate = true
   }
-  step(dt) { if (this.f === this.to && !this.held) return; this.f = this.held ? this.f + (this.to - this.f) * (1 - exp(-dt * 30)) : abs(this.to - this.f) < .004 ? this.to : this.f + (this.to - this.f) * (1 - exp(-dt * 7.5)); this.bend() }
+  step(dt) { let l = this.f < .02 && book.top === this.i ? 1 : 0; if (l !== (this.l || 0)) { this.l = abs(l - (this.l || 0)) < .02 ? l : (this.l || 0) + (l - (this.l || 0)) * (1 - exp(-dt * 9)); this.bend() } if (this.f === this.to && !this.held) return; this.f = this.held ? this.f + (this.to - this.f) * (1 - exp(-dt * 30)) : abs(this.to - this.f) < .004 ? this.to : this.f + (this.to - this.f) * (1 - exp(-dt * 7.5)); this.bend() }
 }
 export const pagePoint = (u, v, up = .002) => V(book.x + (u - .5) * book.w, book.y + .013 + up, book.z - book.h / 2 + v * book.h)
 let wheel, cord, clockH, clockM, pencil, left, stop_
@@ -43,14 +43,14 @@ export function build() {
   let d = picture('p_dial', paper.dialPlate(), [.2, .04, .4]); wheel = new Mesh(quad(.114, .114), mat({ tex: paper.tex(paper.dialWheel()), pic: true, live: 1, probe: [.2, .04, .4] })); wheel.position.z = .0022; d.add(wheel); stop_ = new Mesh(quad(.030, .006), mat({ tex: paper.tex(paper.metal()), pic: true, live: 1 })); stop_.position.set(cos(-.24) * .048, sin(-.24) * .048, .0034); stop_.rotation.z = -.24; d.add(stop_)
   cord = new Mesh(coil(), flatMat('void main(){vec3 n=normalize(N),l=normalize(lampAt-P),v=normalize(eye-P);float d=max(0.,dot(n,l)),s=pow(max(0.,dot(n,normalize(l+v))),30.);float r=length(lampAt-P);o=vec4(grade(lamp*(d*.012+s*.12)/(r*r+.05)+corr*.006+tube*.02+vec3(.0015)),1.);}')); cord.frustumCulled = false; scene.add(cord)
   // strength book: board, block of older sheets, cover
-  let board = new Mesh(boxGeo(book.w * 1.04, .012, book.h * 1.03), mat({ tex: paper.tex(paper.edge()), pic: true, live: 1, probe: [.1, .02, .5] })); board.position.set(book.x, book.y + .0045, book.z); scene.add(board); book.board = board
+  let board = new Mesh(boxGeo(book.w * 1.04, .012, book.h * 1.03), mat({ tex: paper.tex(paper.edge()), pic: true, live: 1, probe: [.1, .02, .5] })); board.position.set(book.x, book.y + .0002, book.z); scene.add(board); book.board = board
   pencil = new Group(); let pm = new Mesh(pencilGeo(), mat({ vcol: true, live: 1 })); pencil.add(pm); pencil.visible = false; scene.add(pencil)
   let g = hand.mesh.geometry.clone(), src = hand.gripPose(), p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] = -src.p[i]; p[i + 1] = src.p[i + 1]; p[i + 2] = src.p[i + 2]; n[i] = -src.n[i]; n[i + 1] = src.n[i + 1]; n[i + 2] = src.n[i + 2] }
   left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.05, .03, .12] })); left.frustumCulled = false; left.visible = false; scene.add(left)
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
   for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
 }
-export function pages(list) { for (let s of book.sheets) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.tex.dispose() } book.sheets = [new Sheet(paper.cover(), 0, true), ...list.map((c, i) => new Sheet(c, i + 1))]; book.top = 0 }
+export function pages(list) { for (let s of book.sheets) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.tex.dispose() } book.top = 0; book.sheets = [new Sheet(paper.cover(), 0, true), ...list.map((c, i) => new Sheet(c, i + 1))]; book.top = 0 }
 export function flip(d) { let b = book, n = b.sheets.length - 1; if (d > 0 && b.top < n) { b.sheets[b.top].to = 1; b.top++; return true } if (d < 0 && b.top > 1) { b.top--; b.sheets[b.top].to = 0; return true } return false }
 export function closeBook() { for (let s of book.sheets) s.to = 0; book.top = 0 }
 function boxGeo(w, h, d) { let g = quad(1, 1), p = [], n = [], u = [], I = [], F = [[[0, 0, d / 2], [w, 0, 0], [0, h, 0], [0, 0, 1]], [[0, h / 2, 0], [w, 0, 0], [0, 0, -d], [0, 1, 0]], [[-w / 2, 0, 0], [0, 0, d], [0, h, 0], [-1, 0, 0]], [[w / 2, 0, 0], [0, 0, -d], [0, h, 0], [1, 0, 0]]]; F.forEach(([c, a, b, m], i) => { for (let [s, t] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(c[0] + a[0] * s + b[0] * t, c[1] + a[1] * s + b[1] * t, c[2] + a[2] * s + b[2] * t); n.push(...m); u.push(s + .5, t + .5) } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3) }); return geometry(new Float32Array(p), new Float32Array(n), new Float32Array(u), new Uint8Array(p.length / 3 * 4).fill(255), new Uint16Array(I)) }
@@ -78,7 +78,7 @@ export function update(dt, t) {
   for (let k in W.L) W.L[k] += (W.T[k] - W.L[k]) * (1 - exp(-dt * (k === 'spill' ? 9 : 5)))
   let L = W.L, hum = 1 - .05 * (sin(time * 31) > .93 ? 1 : 0) - .02 * sin(time * 7.3), f = W.flicker > 0 ? (sin(time * 43) + sin(time * 71) > .1 ? 1 : .12) : 1; W.flicker = max(0, W.flicker - dt)
   U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).lerp(tp.set(1, .80, .58), W.dawn).multiplyScalar(L.corr * hum * (W.corrF ?? 1)); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * 5); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
-  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.gap.value = L.corr * 1.5 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
+  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.gap.value = L.corr * .95 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
   // the eye opens up away from the lamp
   let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * .7, W.torch && W.torchOn ? .55 : 0)
   let want = W.expo * mix(4.1, 1.0, see); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))

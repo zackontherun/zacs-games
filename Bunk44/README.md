@@ -1,6 +1,12 @@
 # Bunk 44
-Play at https://zackontherun.github.io/zacs-games/Bunk44/
 
-Serve this directory with `python3 -m http.server 8080`. The compiled game works without installing dependencies. To rebuild run `npm install` then `npm run build` here.
+Pulau Tekong, 1996. You are the duty recruit, it is 2 am, and the phone is ringing.
 
-Edit src/main.js for touch, audio and endings, src/space.js for the room and src/render.js for rendering. Keep the player interacting directly with the room. Test both voices, holding shut, dragging open, idle, pause and replay on a phone.
+A first-person horror game for phones. Drag to look. Touch what you want to reach: lift the receiver, slide the bolt, knock on the door, put your ear to it, look under it, turn the pages of the strength book. Two different nights, eight endings, about eight minutes each. Best alone, with headphones.
+
+The game is plain static files (`index.html`, `night.js`, `assets/`) and runs on GitHub Pages.
+
+- Build: `npm i && npm run build`
+- Frame counter: add `?fps` to the address
+- How it is put together: [PROGRESS.md](PROGRESS.md)
+- Where everything came from: [CREDITS.md](CREDITS.md)

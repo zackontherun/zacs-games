@@ -26,7 +26,7 @@ export function stepVisitor(dt) {
     let walking = abs(d) > .02, sway = isRavi() ? sin(v.stride / LEN.ravi * 6.28) * .05 : 0
     s.set(v.x + sway, (v.down ? 0 : .92) * smooth((9 - abs(v.x)) / 4), .16)
     let lift = walking ? .06 : 0, w = v.down ? .26 : .11; f.set(v.x - w + lift, v.x + w - lift, abs(v.x) < 1.3 ? 1 : 0)
-    let g = fig[v.kind], o = fig[v.kind === 'it' ? 'ravi' : 'it']; o.on = false; g.on = abs(v.x) < 2 && !v.inside && !(v.down && v.kind === 'ravi' && rig.at !== 'gap'); g.x = v.x + .02; g.z = v.z ?? -.78 - (v.back || 0); g.yaw = walking ? sign(d) * 1.57 : v.away ? 3.14 : 0; g.y = 0
+    let g = fig[v.kind], o = fig[v.kind === 'it' ? 'ravi' : 'it']; o.on = false; g.on = abs(v.x) < 2 && !v.inside && !(v.down && v.kind === 'ravi' && rig.at !== 'gap'); g.x = v.x + .02; g.z = v.z ?? -.78 - (v.back || 0) - (isRavi() && rig.at === 'gap' ? .16 : 0); g.yaw = walking ? sign(d) * 1.57 : v.away ? 3.14 : 0; g.y = isRavi() ? -.03 : 0; g.rz = isRavi() ? (rig.at === 'gap' ? .28 : .12) : 0
   } else { s.y *= exp(-dt * 6); f.z *= exp(-dt * 8) }
 }
 /** Knuckles on our door. gaps: seconds between knocks. */

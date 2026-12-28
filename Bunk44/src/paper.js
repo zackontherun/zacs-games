@@ -44,7 +44,7 @@ export function tonight(real) {   // the night log: things he wrote, then tried 
 export function yeo() {
   let [c, g] = form('OCCURRENCES', '19 NOV 94    DUTY RECRUIT: YEO H. L.'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
   lines(g, ['0205  Knocking. Third door only.', '0206  Said he is Ahmad.', '0207  Opened for him.'], 244, 'yeo', 27, 62, '#1c1c28')
-  for (let i = 0; i < 6; i++) write(g, '0600  Strength 8. Present 8.', 60, 244 + 62 * (4 + i), 30, 'faizal', '#1c1c28', 0); write(g, 'Ahmad was warded that night. — Sgt', 120, 950, 40, 'ravi', RED, -.05); return c
+  for (let i = 0; i < 6; i++) write(g, '0600  Strength 8. Present 8.', 60, 244 + 62 * (4 + i), 44, 'faizal', '#1c1c28', 0); write(g, 'Ahmad was warded that night. — Sgt', 120, 950, 40, 'ravi', RED, -.05); return c
 }
 export function faizal() {
   let [c, g] = form('OCCURRENCES', '03 MAR 95    DUTY RECRUIT: FAIZAL B. OSMAN'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')

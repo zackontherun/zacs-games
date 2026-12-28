@@ -54,16 +54,16 @@ function stepDial(dt) {
 const PW = paper.PAGE[0], PH = paper.PAGE[1]
 export const boxAt = i => ({ x: 650, y: paper.row(i) - 12 })
 export const bookPoint = r => { let p = onPlane(r, 1, book.y + .015); return p && { u: (p.x - book.x) / book.w + .5, v: (p.z - book.z) / book.h + .5, p } }
-export const rollPage = { base: null, page: null, sheet: null, ticks: [], smudge: 0, seven: 0, eight: 0 }
+export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0, eight: 0 }
 const copy = c => { let d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d }
-export function newRoll(ticks) { let r = rollPage; r.base = paper.roll([]); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = r.eight = 0; r.sheet = null; drawRoll(); return r.page }
+export function newRoll(ticks) { let r = rollPage; r.base = paper.roll([]); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = r.eight = 0; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
   r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1) } })
   if (r.smudge && !r.ticks[5]) { let b = boxAt(5); paper.tick(g, b.x, b.y, 1, `rgba(27,36,80,${.75 * (1 - r.smudge) + .05})`); g.fillStyle = `rgba(196,186,160,${.55 * r.smudge})`; for (let i = 0; i < 16; i++) { g.save(); g.translate(b.x + (i * 37 % 60) - 30, b.y + (i * 23 % 44) - 22); g.rotate(-.5); g.fillRect(-18, -3, 36, 5); g.restore() } g.fillStyle = `rgba(70,60,60,${.16 * r.smudge})`; for (let i = 0; i < 9; i++) { g.save(); g.translate(b.x + (i * 29 % 70) - 35, b.y + (i * 31 % 50) - 25); g.rotate(-.6); g.fillRect(-22, -2, 44, 3); g.restore() } if (r.ticks[5]) paper.tick(g, b.x, b.y) }
   if (r.seven) { paper.scribble(g, 200, 886, 44, '#3a3836', 5); paper.write(g, '7', 254, 904, 54, 'lee', '#3a3836') }
   if (r.eight) { paper.scribble(g, 250, 888, 34, '#1b2450', 5); paper.write(g, '8', 296, 850, 58, 'lee', '#1b2450') }
-  if (r.sheet) r.sheet.tex.needsUpdate = true
+  let sheet = book.sheets.find(s => s.canvas === r.page); if (sheet) sheet.tex.needsUpdate = true
 }
 const LEAN = V(.80, .46, .60).normalize()
 export function pencilAt(u, v, up = .002, rubbing = false) {
