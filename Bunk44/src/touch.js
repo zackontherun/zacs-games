@@ -162,7 +162,7 @@ function bolting(p) {
   return {
     step(dt) { if (moved || !G.siege || !W.bolt || was > .97 || clock.now - t0 < .15) return; let k = max(0, W.bolt - .42 * dt); b0 -= W.bolt - k; set(k); turn = k },
     move(x) {
-      if (abs(x - p.x0) > 6) moved = true; let q = onPlane(rayAt(x, p.y0), 2, .05); if (!q || !moved) return; let k = b0 + (q.x - x0) / .083 * .82; if (!G.allowBolt && k > .30) k = .30 + (k - .30) * .16; k = clamp(k, 0, G.allowBolt ? 1 : .46)
+      if (abs(x - p.x0) > 6) moved = true; let q = onPlane(rayAt(x, p.y0), 2, .05); if (!q || !moved) return; let k = b0 + (q.x - x0) / .083 * .82; if (!G.allowBolt && k > .30) k = .30 + (k - .30) * .16; k = clamp(k, 0, G.allowBolt ? 1 : max(.46, was))
       if (dir * (k - turn) > 0) turn = k; else if (abs(k - turn) > .07) { dir = Math.sign(k - turn); turn = k } set(k)
     },
     up(q) {
