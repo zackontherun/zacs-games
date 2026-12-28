@@ -17,7 +17,7 @@ export const ST = {
   low: { p: [-1.50, .78, .98], at: [-1.47, .2, .32], look: [.6, .8, .3], up: 'lockLee' },
   orders: { p: [.64, 1.52, .56], at: [.725, 1.53, 0], look: [.4, .4, .4], up: 'door' },
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
-  aisle: { p: [0, 1.56, 3.75], at: [0, 1.2, 7.4], look: [9, 1.1, 1.1], stand: 1 },
+  aisle: { p: [.42, 1.54, 3.35], at: [-1.35, 1.02, 5.75], look: [9, 1.1, 1.1], stand: 1 },
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
