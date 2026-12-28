@@ -10,7 +10,7 @@ export async function start() {
   if (ctx) { ctx.resume(); return }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
   ctx = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = ctx; ctx.resume()
-  let comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; master = ctx.createGain(); master.gain.value = 0; master.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2); master.connect(comp); comp.connect(ctx.destination)
+  let comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; master = ctx.createGain(); master.gain.value = 0; master.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2); master.connect(comp); comp.connect(ctx.destination); A.out = comp
   dry = ctx.createGain(); dry.connect(master); room = ctx.createConvolver(); room.buffer = impulse(1.25, 3.1, 3600); let rg = ctx.createGain(); rg.gain.value = .55; room.connect(rg); rg.connect(master)
   // the wall and door between him and the corridor
   outF = ctx.createBiquadFilter(); outF.type = 'lowpass'; outF.frequency.value = 900; outF.Q.value = .3; outG = ctx.createGain(); outG.gain.value = .8; out = outF; outF.connect(outG); outG.connect(dry); let os = ctx.createGain(); os.gain.value = .5; outG.connect(os); os.connect(room)

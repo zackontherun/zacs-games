@@ -5,15 +5,15 @@ const { sin, cos, PI, abs, min, max, exp, hypot, atan2, asin, sqrt } = Math
 export const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), smooth = x => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k
 // p: eye position, at: what he faces, look: how far the head turns [yaw, up, down], lean stations return to their parent
 export const ST = {
-  cover: { p: [1.41, 1.19, .82], at: [1.40, .77, .43], look: [.16, .3, .12], up: 'desk' },
-  book: { p: [1.40, 1.165, .545], at: [1.40, .765, .455], look: [.12, .5, .12], up: 'desk' },
-  desk: { p: [1.40, 1.235, .98], at: [1.44, .93, .16], look: [9, 1, 1] },
+  cover: { p: [1.41, 1.22, .84], at: [1.40, .77, .51], look: [.16, .3, .12], up: 'desk' },
+  book: { p: [1.408, 1.20, .565], at: [1.406, .765, .468], look: [.12, .5, .12], up: 'desk' },
+  desk: { p: [1.40, 1.285, 1.10], at: [1.44, 1.085, .16], look: [9, 1, 1] },
   dial: { p: [1.68, 1.10, .60], at: [1.71, .835, .29], look: [.35, .9, .3], up: 'desk' },
   door: { p: [-.10, 1.52, .98], at: [-.12, 1.22, 0], look: [9, 1.1, 1.2], stand: 1 },
   press: { p: [-.05, 1.44, .40], at: [-.30, 1.24, 0], look: [.5, .5, .5], up: 'door', stand: 1 },
-  gap: { p: [-.03, .028, .20], at: [0, .034, -.6], look: [.35, .12, .05], up: 'door', fov: 38 },
-  lockRavi: { p: [-.98, 1.42, 1.24], at: [-.93, 1.17, .3], look: [9, 1, 1.3], stand: 1 },
-  lockLee: { p: [-1.52, 1.42, 1.24], at: [-1.50, 1.05, .3], look: [9, 1, 1.3], stand: 1 },
+  gap: { p: [-.02, .027, .34], at: [0, .036, -.8], look: [.30, .10, .05], up: 'door', fov: 33 },
+  lockRavi: { p: [-.98, 1.42, 1.46], at: [-.84, 1.18, .4], look: [9, 1, 1.3], stand: 1 },
+  lockLee: { p: [-1.58, 1.42, 1.46], at: [-1.48, 1.02, .4], look: [9, 1, 1.3], stand: 1 },
   low: { p: [-1.50, .78, .98], at: [-1.47, .2, .32], look: [.6, .8, .3], up: 'lockLee' },
   orders: { p: [.64, 1.52, .56], at: [.725, 1.53, 0], look: [.4, .4, .4], up: 'door' },
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
@@ -25,7 +25,7 @@ export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.c
 const near = (a, b) => { let d = (a - b) % (2 * PI); return b + (d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d) }
 export function go(name, dur) {
   if (rig.at === name && rig.t >= 1) { rig.ox *= .999; return Promise.resolve() }
-  let s = ST[name], a = rig.p.clone(), b = new Vector3(...s.p), d = hypot(a.x - b.x, a.z - b.z), yaw = rig.yaw + rig.ox, y1 = near(yawOf(s), yaw)
+  rig.glance = null; let s = ST[name], a = rig.p.clone(), b = new Vector3(...s.p), d = hypot(a.x - b.x, a.z - b.z), yaw = rig.yaw + rig.ox, y1 = near(yawOf(s), yaw)
   rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
   if (d > 1.15) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
   rig.dur = dur || clamp(.55 + d * .62, .6, 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0

@@ -1,0 +1,51 @@
+// The little that is not in the room: captions, the title card, eyelids, and one paper form for settings.
+import { U, perf } from './gfx'
+import { saved, save, ENDINGS } from './state'
+import { volume, pauseAudio } from './audio'
+import { clock, wait } from './clock'
+const $ = q => document.querySelector(q)
+const cap = $('#cap'), hint = $('#hint'), card = $('#card'), mark = $('#mark'), form = $('#form')
+let capEnd = 0, hintEnd = 0
+/** kind 1 is speech, kind 2 is a sound worth knowing about. */
+export function caption(text, from = '', secs = 2.6, kind = 1) {
+  if (saved.captions < kind) return
+  cap.innerHTML = ''; if (from) { let b = document.createElement('b'); b.textContent = from; cap.append(b) }
+  let s = document.createElement('span'); s.textContent = text; s.className = kind === 2 ? 'snd' : from ? '' : 'vo'; cap.append(s); cap.className = 'on'; capEnd = clock.now + secs
+}
+export function tip(text, secs = 6) { hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
+export const untip = () => { hintEnd = 0 }
+export async function titleCard(a, b, secs = 4.2) { card.innerHTML = ''; for (let [t, c] of [[a, 'h'], [b, 's']]) { let d = document.createElement('div'); d.className = c; d.textContent = t; card.append(d) } card.className = 'on'; await wait(secs); card.className = ''; await wait(1.1) }
+let lid = null
+/** Eyelids: 0 open, 1 shut. */
+export function eyes(to, secs = 1.2) { lid = { a: U.shut.value, b: to, t: 0, d: secs }; return wait(secs) }
+export function updateUi(dt) {
+  if (clock.now > capEnd) cap.className = ''
+  if (clock.now > hintEnd) hint.className = ''
+  if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }
+}
+export const clearUi = () => { cap.className = hint.className = card.className = ''; lid = null }
+export const showMark = v => { mark.hidden = !v }
+export const paused = { on: false }
+export const hooks = { again() {} }
+const ROWS = [
+  ['Captions', () => ['off', 'voices', 'voices and sounds'][saved.captions], () => { saved.captions = (saved.captions + 1) % 3 }],
+  ['Brightness', () => ['low', 'normal', 'high', 'highest'][Math.round((saved.bright - .75) / .25)] || 'normal', () => { saved.bright = saved.bright >= 1.5 ? .75 : saved.bright + .25 }],
+  ['Sound', () => ['off', 'half', 'full'][Math.round(saved.sound * 2)], () => { saved.sound = saved.sound >= 1 ? 0 : saved.sound + .5; volume(saved.sound) }],
+  ['Head movement', () => saved.sway ? 'natural' : 'steady', () => { saved.sway = saved.sway ? 0 : 1 }],
+]
+function fill() {
+  let list = form.querySelector('ul'); list.innerHTML = ''
+  for (let [name, value, next] of ROWS) { let li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${name}</i><em>${value()}</em>`; b.onclick = () => { next(); save(); fill() }; li.append(b); list.append(li) }
+  form.querySelector('#found').textContent = `Nights on record: ${saved.found.length} of ${ENDINGS.length}`
+}
+export function pause(on) {
+  if (paused.on === on) return; paused.on = on; form.hidden = !on; pauseAudio(on); if (on) fill()
+}
+mark.onclick = () => pause(true)
+form.querySelector('#back').onclick = () => pause(false)
+form.querySelector('#again').onclick = () => { pause(false); hooks.again() }
+form.addEventListener('click', e => { if (e.target === form) pause(false) })
+document.addEventListener('visibilitychange', () => { if (document.hidden && !mark.hidden) pause(true); else if (document.hidden) pauseAudio(true); else if (!paused.on) pauseAudio(false) })
+addEventListener('keydown', e => { if (e.key === 'Escape' && !mark.hidden) pause(!paused.on) })
+export const fps = /[?&]fps/.test(location.search) ? $('#fps') : null
+if (fps) { fps.hidden = false; setInterval(() => { fps.textContent = `${Math.round(perf.fps)} fps  ${perf.ms.toFixed(1)} ms  x${perf.scale.toFixed(2)}${perf.half ? '  steady 30' : ''}` }, 400) }

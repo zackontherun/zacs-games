@@ -48,7 +48,8 @@ if __name__ == '__main__':
         sc.render.resolution_x, sc.render.resolution_y = 292, 632; sc.cycles.samples = 24; sc.cycles.max_bounces = 4; sc.cycles.use_denoising = True; sc.view_settings.exposure = 3.4
         cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.sensor_fit = 'VERTICAL'; cam.data.angle = math.radians(72); cam.data.clip_start = .02
         from mathutils import Vector
-        V = {'desk': ((1.42, 1.30, .98), (1.42, 1.02, .1)), 'door': ((0, 1.5, 1.35), (0, 1.12, 0)), 'back': ((1.3, 1.25, 1.0), (.3, 1.05, 5)), 'ravi': ((.45, 1.45, 2.5), (2.2, .6, 2.55)), 'locker': ((-1.2, 1.5, 1.5), (-1.25, 1.15, .2)), 'windows': ((0, 1.5, 4.2), (0.9, 1.3, 7.4)), 'wide': ((-.6, 1.6, 6.6), (.5, 1.1, 0))}
+        V = {'desk': ((1.42, 1.30, .98), (1.42, 1.02, .1)), 'door': ((0, 1.5, 1.35), (0, 1.12, 0)), 'back': ((1.3, 1.25, 1.0), (.3, 1.05, 5)), 'ravi': ((.45, 1.45, 2.5), (2.2, .6, 2.55)), 'bag': ((.70, 1.32, 2.6), (2.0, .55, 2.56)), 'locker': ((-1.2, 1.5, 1.5), (-1.25, 1.15, .2)), 'windows': ((0, 1.5, 4.2), (0.9, 1.3, 7.4)), 'wide': ((-.6, 1.6, 6.6), (.5, 1.1, 0))}
+        if os.environ.get('B44_BARE'): out['ravicover'].hide_render = True; out['ravioff'].hide_render = False
         for n in (sys.argv[3].split(',') if len(sys.argv) > 3 else V):
             a, b = V[n]; cam.location = b2(a); cam.rotation_euler = (Vector(b2(b)) - Vector(b2(a))).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{dst}/{n}.png'; bpy.ops.render.render(write_still=True); print(n, round(time.time() - t, 1), flush=True)
     if mode == 'bake':

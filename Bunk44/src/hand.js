@@ -7,14 +7,26 @@ export const hand = { mesh: null, on: false, k: 0, pose: 'relax', from: 'relax',
 let P, N, head
 export async function loadHand() {
   let b = new Uint8Array(await (await fetch('assets/hand.bin.gz')).arrayBuffer()); if (b[0] === 31) b = gunzipSync(b); let buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), l = new DataView(buf).getUint32(0, true); head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, l)))
-  let n = head.n, o = 4 + l, tri = new Uint16Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4 + n * 4, head.tri * 3); P = {}; N = {}
+  let n = head.n, tri, o = 4 + l;tri = new Uint16Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4 + n * 4, head.tri * 3); P = {}; N = {}
   head.poses.forEach((k, i) => {
     let q = new Int16Array(buf, o + i * n * 6, n * 3), p = new Float32Array(n * 3), m = new Float32Array(n * 3); for (let j = 0; j < n * 3; j++) p[j] = q[j] / 32767 * head.scale
     for (let t = 0; t < tri.length; t += 3) { let a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (let d of [a, b, c]) { m[d] += x; m[d + 1] += y; m[d + 2] += z } }
     for (let j = 0; j < n * 3; j += 3) { let h = Math.hypot(m[j], m[j + 1], m[j + 2]) || 1; m[j] /= h; m[j + 1] /= h; m[j + 2] /= h } P[k] = p; N[k] = m
   })
-  let col = new Uint8Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4, n * 4), g = geometry(P.relax.slice(), N.relax.slice(), new Float32Array(n * 2), col, tri)
+  let col = new Uint8Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4, n * 4); [col, tri] = forearm(col, tri)
+  n = col.length / 4; let g = geometry(P.relax.slice(), N.relax.slice(), new Float32Array(n * 2), col, tri)
   hand.mesh = new Mesh(g, mat({ vcol: true, live: 1, probe: [.12, .08, .3] })); hand.mesh.frustumCulled = false; hand.mesh.visible = false; hand.tips = head.tips; scene.add(hand.mesh)
+}
+/** The scan stops above the wrist. Carry the open edge back towards the elbow so the arm always leaves the picture. */
+function forearm(col, tri) {
+  let n = col.length / 4, p = P.relax, weld = new Map(), id = new Int32Array(n), edges = new Map(), first = []
+  for (let i = 0; i < n; i++) { let k = [0, 1, 2].map(a => Math.round(p[i * 3 + a] * 2e4)).join(); if (!weld.has(k)) weld.set(k, i); id[i] = weld.get(k) }
+  for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { let a = tri[t + e], b = tri[t + (e + 1) % 3], k = id[a] < id[b] ? id[a] + '_' + id[b] : id[b] + '_' + id[a]; edges.has(k) ? edges.set(k, null) : edges.set(k, [a, b]) }
+  let open = [...edges.values()].filter(Boolean), zmax = Math.max(...open.map(([a]) => p[a * 3 + 2])); open = open.filter(([a, b]) => p[a * 3 + 2] > zmax - .05 && p[b * 3 + 2] > zmax - .05)
+  let ring = [...new Set(open.flat())], at = new Map(ring.map((v, i) => [v, i])), m = ring.length, steps = [[.10, 1.12], [.62, 1.7]], N2 = n + m * steps.length, I = [...tri]
+  open.forEach(([a, b]) => { let r = [a, b], prev = v => v; steps.forEach((_, s) => { let q = v => n + s * m + at.get(v), pa = s ? n + (s - 1) * m + at.get(a) : a, pb = s ? n + (s - 1) * m + at.get(b) : b; I.push(pb, pa, q(a), pb, q(a), q(b)) }) })
+  for (let k in P) { let a = new Float32Array(N2 * 3), b = new Float32Array(N2 * 3), c = [0, 0, 0]; a.set(P[k]); b.set(N[k]); for (let v of ring) for (let d = 0; d < 3; d++) c[d] += P[k][v * 3 + d] / m; steps.forEach(([z, w], s) => ring.forEach((v, i) => { let o = (n + s * m + i) * 3; for (let d = 0; d < 3; d++) { a[o + d] = c[d] + (P[k][v * 3 + d] - c[d]) * (d < 2 ? w : 0) + (d === 2 ? z : 0); b[o + d] = N[k][v * 3 + d] } })); P[k] = a; N[k] = b }
+  let C2 = new Uint8Array(N2 * 4); C2.set(col); steps.forEach((_, s) => ring.forEach((v, i) => C2.set(col.subarray(v * 4, v * 4 + 4), (n + s * m + i) * 4))); return [C2, new Uint16Array(I)]
 }
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M = new Matrix4(), C = new Vector3(), T = new Vector3(), Q = new Quaternion(), S = new Vector3()
 /** target(): { at: Vector3 point to touch, pose, tip: which part of the hand touches it, up: back-of-hand direction, arm: direction the forearm comes from } */

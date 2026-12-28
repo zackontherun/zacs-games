@@ -89,6 +89,6 @@ def person(kind):
         for i in f: n[i] += a
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; r = H.V[ids]
     loose = .012 + .012 * np.clip(1 - np.abs(r[:, 1] - .45) / .4, 0, 1) + .012 * np.exp(-((r[:, 1] - .92) / .1) ** 2) + .006 * np.sin(r[:, 1] * 60 + r[:, 0] * 25) * np.sin(r[:, 0] * 40 + r[:, 2] * 30)
-    cV = cV + n * loose[:, None]; keep = [i for i in range(len(cV)) if r[i, 1] < 1.415]
+    cV = cV + n * loose[:, None]; keep = [i for i in range(len(cV)) if .155 < r[i, 1] < 1.415]   # trousers are tucked into the boots
     cl = sub(cV, cF, keep); feet = {s: V[H.verts(f'joint-{s}-foot-1')].mean(0) if f'joint-{s}-foot-1' in H.G else None for s in 'lr'}
     return dict(skin=(skin[0], skin[1], tint(skin[2])), cloth=cl[:2], M=M)

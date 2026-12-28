@@ -2,7 +2,7 @@
 import { Mesh, Group, Vector3, Quaternion, Matrix4, Raycaster, Vector2 } from 'three'
 import { scene, cam, U, obj, pics, mat, skyMat, flatMat, quad, geometry, place, canvas } from './gfx'
 import * as paper from './paper'
-import { clamp, smooth, mix } from './rig'
+import { clamp, smooth, mix, rig } from './rig'
 import { hand } from './hand'
 const { sin, cos, PI, abs, min, max, exp, atan2, hypot } = Math
 export const V = (x, y, z) => new Vector3(x, y, z)
@@ -32,6 +32,7 @@ export function build() {
   picture('p_orders', paper.art.p_orders(), [.35, .08, .4]); picture('p_card', paper.art.p_card(), [.25, .05, .4]); picture('p_calendar', paper.art.p_calendar(), [.3, .1, .4]); picture('p_44', paper.art.p_44(), [.05, .15, .4])
   picture('p_nameRavi', paper.art.p_nameRavi(), [.12, .2, .4]); picture('p_nameLee', paper.art.p_nameLee(), [.12, .2, .4]); picture('p_bunk1', paper.art.p_bunk1(), [.05, .25, .4]); picture('p_bunk2', paper.art.p_bunk2(), [.05, .25, .4]); picture('p_torch', paper.art.p_torch(), [.2, .05, .4]); picture('p_cig', paper.art.p_cig(), [.02, .1, .2])
   picture('p_clock', paper.clockFace(), [.6, .2, .5]); picture('p_note', paper.art.p_note(), [.1, .1, .2]); picture('p_birthday', paper.art.p_birthday(), [.02, .08, .15]); picture('p_photo', paper.photo(), [.1, .1, .2])
+  if (pics.p_bag) { picture('p_bag', paper.art.p_bag(), [.05, .15, .5]); obj.kitbag.attach(pic.p_bag) }
   // clock hands
   let bar = (w, h, z) => { let g = quad(w, h); g.translate(0, h * .42, 0); let m = new Mesh(g, flatMat('void main(){o=vec4(grade(vec3(.004)),1.);}')); m.position.set(.2, 2.79, .0445 + z); scene.add(m); return m }; clockH = bar(.010, .058, 0); clockM = bar(.007, .086, .0006)
   // locker doors carry their notes, the room door carries its bolt
@@ -61,7 +62,7 @@ const CN = 300, CR = 5
 function coil() { let I = []; for (let i = 0; i < CN - 1; i++) for (let k = 0; k < CR; k++) { let a = i * CR + k, b = i * CR + (k + 1) % CR; I.push(a, a + CR, b, b, a + CR, b + CR) } return geometry(new Float32Array(CN * CR * 3), new Float32Array(CN * CR * 3), new Float32Array(CN * CR * 2), new Uint8Array(CN * CR * 4), new Uint16Array(I)) }
 const ca = V(), cb = V(), cm = V(), c0 = V(), c1 = V(), cc = V(), ct = V(), cu = V(), cv = V(), cn = V()
 function stretch() {
-  ca.set(1.625, .778, .19); cb.set(-.098, -.03, 0).applyQuaternion(obj.receiver.quaternion).add(obj.receiver.position); let d = ca.distanceTo(cb); cm.addVectors(ca, cb).multiplyScalar(.5); cm.y -= max(.02, .42 - d * .5); cm.z -= .02; cm.x -= .16 + .12 * W.recv
+  ca.set(1.625 + .235 * smooth(W.recv), .778, .19 + .05 * W.recv); cb.set(-.098, -.03, 0).applyQuaternion(obj.receiver.quaternion).add(obj.receiver.position); let d = ca.distanceTo(cb); cm.addVectors(ca, cb).multiplyScalar(.5); cm.y -= max(.02, .42 - d * .5); cm.z -= .02; cm.x -= .16 - .26 * W.recv
   let p = cord.geometry.attributes.position, n = cord.geometry.attributes.normal, bez = (u, o) => o.set(0, 0, 0).addScaledVector(ca, (1 - u) * (1 - u)).addScaledVector(cm, 2 * u * (1 - u)).addScaledVector(cb, u * u), r = .0068, turns = 40
   for (let i = 0; i < CN; i++) {
     let u = i / (CN - 1); bez(u, c0); bez(min(1, u + .01), c1); ct.subVectors(c1, bez(max(0, u - .01), cc)).normalize(); cu.set(0, 0, 1).cross(ct).normalize(); cv.crossVectors(ct, cu); let a = u * turns * 2 * PI, q = r * smooth(u * 14) * smooth((1 - u) * 14); c0.y = max(c0.y, .7725)
@@ -76,11 +77,11 @@ export function update(dt, t) {
   time += dt; U.time.value = time
   for (let k in W.L) W.L[k] += (W.T[k] - W.L[k]) * (1 - exp(-dt * (k === 'spill' ? 9 : 5)))
   let L = W.L, hum = 1 - .05 * (sin(time * 31) > .93 ? 1 : 0) - .02 * sin(time * 7.3), f = W.flicker > 0 ? (sin(time * 43) + sin(time * 71) > .1 ? 1 : .12) : 1; W.flicker = max(0, W.flicker - dt)
-  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).multiplyScalar(L.corr * hum * (W.corrF ?? 1)); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * 5); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
-  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.gap.value = L.corr * 1.5 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
+  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).lerp(tp.set(1, .80, .58), W.dawn).multiplyScalar(L.corr * hum * (W.corrF ?? 1)); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * 5); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
+  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.gap.value = L.corr * 1.5 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
   // the eye opens up away from the lamp
   let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * .7, W.torch && W.torchOn ? .55 : 0)
-  let want = W.expo * mix(2.9, 1.0, see); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))
+  let want = W.expo * mix(4.1, 1.0, see); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))
   // doors and hardware
   W.door += (W.doorTo - W.door) * (1 - exp(-dt * 3.4)); W.rattle *= exp(-dt * 7); obj.door.rotation.y = W.door + W.rattle * .012 * sin(time * 58); obj.bolt.position.x = W.boltX + W.bolt * .083 + W.rattle * .002 * sin(time * 77); obj.bolt.rotation.x = -W.boltTurn || 0; obj.handle.rotation.z = -W.handle * .62 - W.rattle * .03 * sin(time * 49)
   for (let k of ['lockRavi', 'lockLee']) { W[k] += (W[k + 'To'] - W[k]) * (1 - exp(-dt * 5)); obj[k].rotation.y = W[k] }
@@ -94,11 +95,12 @@ export function update(dt, t) {
   for (let s of book.sheets) s.step(dt)
   clockM.rotation.z = -W.minutes / 60 * 2 * PI; clockH.rotation.z = -W.minutes / 720 * 2 * PI
   // torch in the left hand
-  let o = obj.torch, th = W.home.torch; W.torchK = (W.torchK || 0) + ((W.torch ? 1 : 0) - (W.torchK || 0)) * (1 - exp(-dt * 6)); let tk = smooth(W.torchK); tp.set(wide ? -.21 : -.098, -.158 + .01 * sin(time * 1.4), -.335).applyMatrix4(cam.matrixWorld); let to = by.set(.02, .10, -1).transformDirection(cam.matrixWorld).clone(); W.aim ||= to.clone(); W.aim.lerp(to, 1 - exp(-dt * 9)).normalize()
+  let o = obj.torch, th = W.home.torch; W.torchK = (W.torchK || 0) + ((W.torch ? 1 : 0) - (W.torchK || 0)) * (1 - exp(-dt * 6)); let tk = smooth(W.torchK); W.low = (W.low || 0) + ((['desk', 'book', 'dial', 'gap'].includes(rig.at) || W.stow ? 1 : 0) - (W.low || 0)) * (1 - exp(-dt * 5)); tp.set((wide ? -.21 : -.098) - .06 * W.low, -.158 - .17 * W.low + .01 * sin(time * 1.4), -.335).applyMatrix4(cam.matrixWorld); let to = by.set(.02, .10, -1).transformDirection(cam.matrixWorld).clone(); W.aim ||= to.clone(); W.aim.lerp(to, 1 - exp(-dt * 9)).normalize()
   bz.copy(W.aim); bx.set(0, 1, 0).cross(bz).normalize(); by.crossVectors(bz, bx); tq.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); if (tk > .001) { let q0 = W.torchFix ||= torchFix(); tq.multiply(q0); o.position.lerpVectors(th.p, tp, tk); o.quaternion.slerpQuaternions(th.q, tq, tk) } o.material.uniforms.live.value = tk; o.material.uniforms.probe.value.set(.04, .03, .12)
-  U.torch.value += ((W.torch && W.torchOn ? 1.25 : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld))
-  left.visible = tk > .5; if (left.visible) { left.position.set(wide ? -.245 : -.128, -.222 + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
-  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.z < -.1 ? 1.1 : .25 + .5 * W.door, .03, .5) } }
+  U.torch.value += ((W.torch && W.torchOn ? 1.25 * (1 - .75 * W.low) : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); if (W.torchSelf && !W.torch) { U.torch.value += (.9 * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 30)); U.torchAt.value.set(1.93, .83, .60); U.torchTo.value.set(-.02, -.015, 1).normalize() }
+  else { U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld)) }
+  left.visible = tk > .5; if (left.visible) { left.position.set((wide ? -.245 : -.128) - .06 * W.low, -.222 - .17 * W.low + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
+  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, .5); b.material.uniforms.gain.value = k === 'it' ? .16 : .55 } }
 }
 const q1 = new Quaternion().setFromAxisAngle(V(1, 0, 0), .38).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), .95)).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), -.22))
 function torchFix() { // its rest pose was baked lying down: undo that turn so the lens looks along +z

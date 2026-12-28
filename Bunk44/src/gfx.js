@@ -12,11 +12,11 @@ const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 export const U = {
   lamp: { value: v3() }, corr: { value: v3() }, moon: { value: v3() }, tube: { value: v3() }, spill: { value: v3() }, amb: { value: v3() },
   lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
-  feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 },
+  feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 }, dawn: { value: 0 },
   res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, tDet: { value: null }
 }
 const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat;
+uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn;
 `
 const POST = `
 vec3 grade(vec3 c){
@@ -42,7 +42,7 @@ void main(){
   vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
   vec3 V=eye-P;float dist=length(V);V/=dist;
 #ifdef VCOL
-  vec3 alb=S.rgb;float rough=.62,det=.12,kind=0.;
+  vec3 alb=S.rgb;float rough=.80,det=.12,kind=0.;
 #else
   vec4 tx=texture(tCol,T);vec3 alb=tx.rgb*tx.rgb;float rough=S.r,det=S.g,kind=S.b*3.;
 #ifdef PIC
@@ -52,8 +52,8 @@ void main(){
   // close-up grain that the baked colour is too coarse to hold
   vec3 a=abs(normalize(cross(dFdx(O),dFdy(O))));vec2 uvd=a.x>a.y&&a.x>a.z?O.zy:a.y>a.z?O.xz:O.xy;
   float scale=kind<.5?1.7:kind<1.5?11.:kind<2.5?2.6:1.5;if(kind>2.5&&a.y>a.x&&a.y>a.z)uvd=uvd.yx;vec4 dt=texture(tDet,uvd*scale);
-  float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;float near=smoothstep(7.,1.,dist);
-  if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near);
+  float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;float near=smoothstep(7.,1.,dist)*smoothstep(.07,.36,dist);
+  if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near)*smoothstep(.02,.30,dist);
   vec3 dx=dFdx(P),dy=dFdy(P);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,n),r2=cross(n,dx);float dd=dot(dx,r1);
   vec3 bn=normalize(abs(dd)*n-(kind>2.5?.0008:kind>1.5?.0016:kind>.5?.0011:.0022)*det*near*sign(dd)*(hx*r1+hy*r2));
   vec3 l1=vec3(0),l2=vec3(0);
@@ -66,7 +66,15 @@ void main(){
   vec3 toL=lampAt-P;float ld=dot(toL,toL);toL*=inversesqrt(ld);float cone=smoothstep(-.15,.45,toL.y);
   float lv=max(0.,dot(bn,toL)*.8+.2)*cone*1.05/(ld+.035);
   float up=.5+.5*n.y;
-  l1=mix(l1,vec3(lv*.38,probe.x*(.6+.4*max(0.,-n.z)),probe.y*(.55+.45*n.z)),live);l2=mix(l2,vec3(probe.z*(.5+.6*up),probe.x*.7*max(0.,-n.z),.75),live);
+  l1=mix(l1,vec3(lv*.30,probe.x*(.6+.4*max(0.,-n.z)),probe.y*(.55+.45*n.z)),live);l2=mix(l2,vec3(probe.z*(.5+.6*up),probe.x*.7*max(0.,-n.z),.75),live);
+  #ifdef VCOL
+  // skin so close to the eye needs its own modelling: light from one side, falling off round the form
+  float form=.30+.70*pow(max(0.,dot(n,V)),.75);l1.r*=mix(1.,form,.5);l1.gb*=form*(.35+.9*pow(.5+.5*dot(n,normalize(vec3(.5,.75,.35))),2.));l2.r*=form;l2.g*=form;
+#endif
+#ifdef FIG
+  // whoever stands in the corridor has the light behind him
+  l1=vec3(l1.r*.5,probe.x*(.95*max(0.,-n.z)+.34*max(0.,n.y)+.03),l1.b*.4);l2=vec3(l2.r*.6,0.,.5);alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,.45)*.62;rough*=.72;
+#endif
   float ao=l2.z;
   vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);
 #ifdef FLOOR
@@ -78,19 +86,23 @@ void main(){
 #endif
   vec3 L=torchAt-P;float d2=dot(L,L);L*=inversesqrt(d2);float c=dot(-L,torchTo);
   float spot=(smoothstep(.885,.985,c)*(.93+.07*cos((1.-c)*230.))+.10*smoothstep(.6,.95,c))*torch;
+#ifdef VCOL
+  spot*=.30;irr*=.72;
+#endif
   irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
   vec3 col=alb*irr;
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
   float k=gl*gl*(pw+2.)*.05;
-  col+=lamp*min(l1.r,2.)*pow(max(0.,dot(bn,H)),pw)*k*mix(.5,1.,fr);
+  col+=lamp*min(l1.r,mix(2.,.55,live))*pow(max(0.,dot(bn,H)),pw)*k*mix(.5,1.,fr);
   H=normalize(V+L);col+=vec3(1.,.86,.62)*spot*pow(max(0.,dot(bn,H)),pw)*k*.5/(d2*.6+.35);
   // soft reflections of the lit windows and the door in polished surfaces
   vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao);
   if(R.z<-.02&&P.z>.02){float t=-P.z/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;
     col+=rf*(glow*(box(q,vec2(1.6,1.78),vec2(.62,.48),s)*.9+box(q,vec2(0.,2.33),vec2(.46,.17),s))*corr*3.2+spill*4.*box(q,vec2(0.,1.04),vec2(.47,1.04),s));}
-  if(R.z>.02&&P.z<7.38){float t=(7.4-P.z)/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;q.x=abs(q.x);col+=rf*moon*2.6*box(q,vec2(1.3,1.65),vec2(.88,.63),s);}
-  col+=wet*vec3(0.);
+  if(R.z>.02&&P.z<7.38){float t=(7.4-P.z)/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;q.x=abs(q.x);col+=rf*moon*1.1*box(q,vec2(1.3,1.65),vec2(.88,.63),s);}
+  // lying on the floor with the door a hand away: it is only a dark edge
+  if(abs(P.z+.02)<.06)col*=smoothstep(.12,.48,dist);
   col=mix(col,(amb*.35+moon*.02+tube*.03),1.-exp(-dist*.028));
   o=vec4(grade(col*gain),1.);}`
 const GLASS = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
@@ -105,26 +117,27 @@ void main(){
   float d=min(min(head,neck),body);v*=1.-sil.y*smoothstep(s,-s*.4,d);
   o=vec4(grade(glow*corr*v*1.5+vec3(.5,.62,1.)*flash*.35),1.);}`
 const SKY = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;uniform float side;out vec4 o;` + POST + `
+const float HX=.35;
 float h(float p){return fract(sin(p*127.1)*43758.5);}float n1(float p){float i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h(i.x+i.y*57.),b=h(i.x+1.+i.y*57.),c=h(i.x+i.y*57.+57.),d=h(i.x+i.y*57.+58.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 void main(){
   vec3 d=normalize(P-eye);float az=atan(d.x,abs(d.z))*9.,el=d.y*9.;
   float cl=ns(vec2(az*.5+time*.02,el*1.2))*.6+ns(vec2(az*1.3+time*.03,el*2.4))*.4;
-  vec3 c=mix(vec3(.035,.052,.082),vec3(.11,.145,.20),cl)*(1.+2.*exp(-abs(el-.7)*.8))*(moon.b*.45+.05);
+  vec3 c=mix(vec3(.010,.015,.026),vec3(.034,.046,.068),cl)*(1.+1.6*exp(-abs(el-.7)*.8))*(moon.b*.45+.05);c=mix(c,mix(vec3(.30,.17,.085),vec3(.075,.10,.15),clamp(el*.16,0.,1.))+vec3(.05,.03,.02)*cl,dawn);
   c+=vec3(.55,.66,1.)*flash*(.35+cl*1.1);
-  float t1=.75+.55*n1(az*.9+3.)+.30*n1(az*3.1)+.14*n1(az*11.)+.05*n1(az*37.),t2=.18+.42*n1(az*1.4+9.)+.25*n1(az*4.7+2.)+.12*n1(az*17.)+.05*n1(az*51.);
-  if(side>0.){c=mix(c,vec3(.012,.018,.024)*(moon.b*.4+.05)+vec3(.05,.06,.09)*flash,smoothstep(t1+.03,t1-.03,el));
-    vec2 q=vec2(az-1.05,el-.30);float hutb=step(abs(q.x),.20)*step(abs(q.y),.11);c=mix(c,vec3(.02,.018,.014),hutb*.9);
-    float win=step(abs(q.x-.05),.075)*step(abs(q.y-.01),.052);float man=smoothstep(.022,.012,abs(q.x-.05-hutman*.05))*step(q.y,.035)*step(.01,abs(hutman));
-    c+=vec3(1.,.62,.24)*hut*(win*1.5*(1.-.92*man)+.085*exp(-dot(q,q)*16.));
-    c=mix(c,vec3(.004,.006,.008)*(moon.b*.4+.05)+vec3(.012,.014,.02)*flash,smoothstep(t2+.03,t2-.03,el));}
+  float t1=.75+.55*n1(az*.9+3.)+.30*n1(az*3.1)+.14*n1(az*11.)+.05*n1(az*37.),t2=.18+.42*n1(az*1.4+9.)+.25*n1(az*4.7+2.)+.12*n1(az*17.)+.05*n1(az*51.);float gapx=exp(-(az-HX)*(az-HX)*1.3);t2=mix(t2,.26+.10*n1(az*17.),gapx);
+  if(side>0.){c=mix(c,vec3(.0060,.0090,.0125)*(moon.b*.4+.05)+vec3(.05,.06,.09)*flash+vec3(.035,.036,.034)*dawn,smoothstep(t1+.03,t1-.03,el));
+    vec2 q=vec2(az-HX,el-.78);float hutb=max(step(abs(q.x),.62)*step(abs(q.y),.34),step(abs(q.x),.78-max(0.,q.y-.34)*1.6)*step(.34,q.y)*step(q.y,.56));c=mix(c,vec3(.0035,.004,.005)+vec3(.05,.06,.08)*flash+vec3(.016,.013,.011)*dawn,hutb);
+    vec2 wq=vec2(q.x-.10,q.y-.02);float win=smoothstep(.215,.195,abs(wq.x))*smoothstep(.155,.135,abs(wq.y));win*=1.-.85*smoothstep(.016,.008,min(abs(wq.x),abs(wq.y)));float man=max(smoothstep(.066,.056,length((wq-vec2(.07*hutman,-.02))*vec2(1.,.92))),smoothstep(.115,.10,abs(wq.x-.07*hutman))*step(wq.y,-.075))*step(.01,abs(hutman));
+    c+=vec3(1.,.60,.22)*hut*(win*.85*(1.-.94*man)+.040*exp(-dot(q-vec2(.1,0.),q-vec2(.1,0.))*3.4)+.05*step(q.y,-.34)*exp(-abs(q.x-.1)*3.)*exp((q.y+.34)*3.));
+    c=mix(c,vec3(.0022,.0034,.0045)*(moon.b*.4+.05)+vec3(.012,.014,.02)*flash+vec3(.010,.013,.010)*dawn,smoothstep(t2+.03,t2-.03,el));}
   else c=mix(c*.5,vec3(.006,.009,.010),smoothstep(t1+.5,t1+.3,el))+corr*.004;
   float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.7;vec2 r=vec2(az*k*7.+el*.35*k,el*.9*k+time*(9.+3.*float(i)));vec2 id=floor(vec2(r.x*2.4,r.y*.55+h(floor(r.x*2.4))*9.));float x=abs(fract(r.x*2.4)-.5);a+=step(.86,h(id.x*3.+id.y*17.+float(i)))*smoothstep(.10,.0,x)*(.5+.5*fract(r.y*.55));}
   c+=a*(vec3(.02,.026,.034)*(moon.b*.4+.1)+corr*(side>0.?0.:.018)+vec3(.12,.15,.2)*flash);
   o=vec4(grade(c),1.);}`
 const uni = extra => { let u = {}; for (let k in U) u[k] = U[k]; return Object.assign(u, extra) }
-export function mat({ atlas, tex, live = 0, floor, vcol, pic, morph, gain = 1, probe = [.1, .1, .3] }) {
-  let defines = {}; if (floor) defines.FLOOR = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1
+export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, gain = 1, probe = [.1, .1, .3] }) {
+  let defines = {}; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1
   let a = atlas ? tex_[atlas] : {}
   return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
 }
@@ -164,7 +177,7 @@ export async function load(progress) {
     let q = new Uint16Array(buf, o0 + m.pos, m.nv * 4), pos = new Float32Array(m.nv * 3)
     for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.min[k] + q[i * 4 + k] / 65535 * m.ext[k]
     let g = geometry(pos, new Int8Array(buf, o0 + m.nor, m.nv * 4), new Uint16Array(buf, o0 + m.uv, m.nv * 2), new Uint8Array(buf, o0 + m.prop, m.nv * 4), m.big ? new Uint32Array(buf, o0 + m.idx, m.ni) : new Uint16Array(buf, o0 + m.idx, m.ni))
-    let mt = m.atlas === 'N' ? (m.name === 'bulb' ? flatMat('void main(){float f=pow(max(0.,dot(normalize(N),normalize(eye-P))),.6);o=vec4(grade(lamp*vec3(1.,.9,.72)*(1.2+5.*f)+vec3(.012)),1.);}') : glassMat()) : mat({ atlas: m.atlas, live: m.atlas === 'P' ? 1 : 0, floor: m.name === 'staticA' })
+    let mt = m.atlas === 'N' ? (m.name === 'bulb' ? flatMat('void main(){float f=pow(max(0.,dot(normalize(N),normalize(eye-P))),.6);o=vec4(grade(lamp*vec3(1.,.9,.72)*(1.2+5.*f)+vec3(.012)),1.);}') : glassMat()) : mat({ atlas: m.atlas, live: m.atlas === 'P' ? 1 : 0, fig: m.atlas === 'P', floor: m.name === 'staticA' })
     let o = new Mesh(g, mt); o.name = m.name; o.position.set(...m.pivot); o.matrixAutoUpdate = true; scene.add(o); obj[m.name] = o
   }
   for (let k in head.pics) pics[k] = head.pics[k]

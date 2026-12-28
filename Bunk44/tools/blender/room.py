@@ -80,11 +80,12 @@ def desk():
     for x in (.86, 2.0):
         for z in (.08, .64): d.box((x, .365, z), (.035, .73, .035), 'greypaint', .004)
     d.box((1.72, .655, .66), (.42, .11, .02), 'greypaint', .004); d.box((1.72, .655, .678), (.1, .012, .02), 'steel', .003)
-    # chair
+    # chair, pushed back against the side wall so nobody trips over it in the dark
+    q = lambda x, y, z: (2.62 - (z - 1.24), y, 1.42 + (x - 1.38))
     for x in (1.2, 1.56):
-        for z in (1.06, 1.42): d.tube([(x, 0, z + (.03 if z > 1.2 else -.02)), (x, .45, z)], .011, 'greypaint', 8)
-        d.tube([(x, .45, 1.42), (x, .66, 1.45), (x, .86, 1.50)], .011, 'greypaint', 8)
-    d.box((1.38, .455, 1.24), (.42, .022, .40), 'deskwood', .006); d.box((1.38, .78, 1.485), (.40, .17, .018), 'deskwood', .006, [('x', 12)])
+        for z in (1.06, 1.42): d.tube([q(x, 0, z + (.03 if z > 1.2 else -.02)), q(x, .45, z)], .011, 'greypaint', 8)
+        d.tube([q(x, .45, 1.42), q(x, .66, 1.45), q(x, .86, 1.50)], .011, 'greypaint', 8)
+    d.box(q(1.38, .455, 1.24), (.40, .022, .42), 'deskwood', .006); d.box(q(1.38, .78, 1.485), (.018, .17, .40), 'deskwood', .006, [('z', 12)])
     # lamp
     d.lathe((1.03, .761, .20), [(.082, 0), (.084, .012), (.05, .022), (.014, .032), (.0, .033)], 'lampgreen', 24)
     d.tube([(1.03, .78, .20), (1.03, .98, .19), (1.05, 1.09, .20), (1.10, 1.145, .235), (1.145, 1.15, .265)], .0075, 'steel', 8)
@@ -228,8 +229,7 @@ def beds():
                     v, f = drape('lee', [(kitbag()[0] * [.5, .42, 1.2] + [.25, 0, 0], kitbag()[1]), MATT], 5, top=1.0, l=1.0, nx=48, nz=66)
                     tgt.add(put(v), f, 'blanket', True, uv=grid(v, 48))
                 else:
-                    kv, kf = kitbag(); f1, f2 = [x for x in kf if max(x) < 208], [[i - 208 for i in x] for x in kf if min(x) >= 208]
-                    g = Obj('kitbag', atlas='B'); kv = put(kv); g.add(kv[:208], f1, 'canvasgreen', True); g.add(kv[208:], f2, 'towel', True)
+                    dummy(put)
                     v, f = drape('ravi', [kitbag(), MATT], 3, top=1.52); Obj('ravicover', (cx, top, zc), 'B').add(put(v), f, 'blanket', True, uv=grid(v))
                     # the same blanket later: somebody is in it
                     (bv, bf), _ = sleeper('curl', True); Obj('ravishape', (cx, top, zc), 'B').add(put(bv), bf, 'blanket', True, uv=grid(bv))
@@ -276,8 +276,29 @@ PICS = {  # name: (centre, w, h, rotation) pictures painted at runtime
  'p_photo': ((-.79, 1.22, .245), .10, .145, [('y', 180)]), 'p_note': ((-.80, 1.475, .245), .125, .125, [('y', 180), ('z', 0)]), 'p_birthday': ((-.93, .44, .40), .10, .14, [('x', -76), ('y', 12)]),
  'p_bunk1': ((1.055, 1.27, 2.32), .14, .034, [('y', -90)]), 'p_bunk2': ((1.055, .405, 2.32), .14, .034, [('y', -90)]),
  'p_torch': ((1.95, .8045, .5), .066, .014, [('x', -90), ('y', 124)]), 'p_cig': ((-1.5, 1.4555, .40), .052, .085, [('x', -90), ('y', 22)]),
+ 'p_bag': ((1.72, .846, 2.58), .19, .048, [('x', -90), ('y', 90)]),
  'p_44': ((0, 1.86, -.0145), .22, .11, None),
 }
+def dummy(put):
+    """What Lee left under the blanket: a stuffed kit bag, mouth towards the foot of the bed, and a rolled towel for the head."""
+    g = Obj('kitbag', atlas='B'); K = 40; rng = np.random.default_rng(8); fold = [(rng.integers(2, 9), rng.uniform(4, 30), rng.uniform(0, 6), rng.uniform(.0012, .0045)) for _ in range(9)]
+    def roll(x0, x1, r, zc, prof, wr, mat, n=34, flat=.5):
+        V, F = [], []
+        for i in range(n):
+            t = i / (n - 1); q = r * prof(t)
+            for k in range(K):
+                a = 2 * math.pi * k / K; d = sum(h * math.sin(m * a + w * t + ph) for m, w, ph, h in fold) * wr * min(1, q / r * 1.4); pl = pleat(t) * math.cos(11 * a) if wr > .5 else 0
+                y = (q + d + pl) * math.sin(a); z = (q + d + pl) * math.cos(a); y = max(y, -r * .80 + .012 * math.sin(9 * t)) ; V.append((x0 + (x1 - x0) * t + .01 * math.sin(a * 2 + 1) * wr, r * .82 + y, zc + z * (1.05 if y < 0 else 1)))
+        for i in range(n - 1):
+            for k in range(K): a, b = i * K + k, i * K + (k + 1) % K; F.append([a, b, b + K, a + K])
+        F += [list(range(K))[::-1], [(n - 1) * K + k for k in range(K)]]; g.add(put(np.array(V)), F, mat, True)
+    pleat = lambda t: .016 * math.exp(-((t - .05) / .07) ** 2)
+    bag = lambda t: (.36 + .5 * abs(t - .035) / .035 * .3) if t < .05 else min(1, .38 + 1.0 * ((t - .05) / .16) ** .55) if t < .2 else 1 if t < .93 else math.sqrt(max(.0, 1 - ((t - .93) / .075) ** 2)) * .75 + .25
+    roll(.16, .98, .150, .03, bag, 1, 'canvasgreen')
+    ring = np.array([(.195 + .004 * math.sin(3 * a), .123 + .066 * math.sin(a), .03 + .066 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 26)]); g.tube(put(ring), .0055, 'white', 8)
+    tail = np.array([(.19, .19, .03), (.17, .21, .05), (.13, .17, .09), (.12, .08, .13), (.10, .02, .17), (.06, .008, .24), (.02, .008, .27)]); g.tube(put(tail), .005, 'white', 8)
+    strap = np.array([(.26 + .66 * t, .13 + .155 * math.sin(.95 + .1 * math.sin(3 * t)) + .012 * math.sin(math.pi * t), .03 + .158 * math.cos(.95) + .02 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 16)]); g.tube(put(strap), .017, 'canvasgreen', 8, flat=.22)
+    tow = lambda t: 1 - .10 * (2 * t - 1) ** 8; roll(1.02, 1.40, .095, -.02, tow, .45, 'towel', 16); roll(1.05, 1.37, .085, .15, tow, .45, 'towel', 16)
 def pics():
     for n, (c, w, h, r) in PICS.items(): Obj(n, c, 'N').quad(c, w, h, 'pic', r)
 

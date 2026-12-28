@@ -41,8 +41,8 @@ def run(sc, out, mm, L, dst):
             uv *= np.repeat(d, tot)[:, None]; me.uv_layers['atlas'].data.foreach_set('uv', uv.ravel())
         pick(obs); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
         bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0012, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); log('unwrapped', a)
-    R = {'P': SIZE // 2}
-    img = {a: bpy.data.images.new('col' + a, R.get(a, SIZE), R.get(a, SIZE), float_buffer=True, is_data=True) for a in 'ABP'}
+    R = {'P': SIZE}
+    img = {a: bpy.data.images.new('col' + a, R.get(a, SIZE), R.get(a, SIZE), float_buffer=True, is_data=True, alpha=True) for a in 'ABP'}
     out_names = {o.name for g in group.values() for o in g}
     for o in bpy.context.scene.objects:   # signs, glass and bulbs are drawn by the game
         if o.type == 'MESH' and o.name not in out_names: o.hide_render = True
@@ -61,9 +61,17 @@ def run(sc, out, mm, L, dst):
         assign(a, image); vis = [(o, o.hide_render) for o in obs]
         for o in obs: o.hide_render = False
         pick(obs); sc.cycles.samples = spp; sc.render.bake.use_clear = clear
-        if kind == 'DIFFUSE': bpy.ops.object.bake(type='DIFFUSE', pass_filter=filt, use_clear=clear, margin=6)
-        else: bpy.ops.object.bake(type=kind, use_clear=clear, margin=6)
+        if kind == 'DIFFUSE': bpy.ops.object.bake(type='DIFFUSE', pass_filter=filt, use_clear=clear, margin=0)
+        else: bpy.ops.object.bake(type=kind, use_clear=clear, margin=0)
         for o, h in vis: o.hide_render = h
+    def bleed(im, r=6):
+        """Fill the gaps between islands once everything is in the picture. Blender's own margin would paint over neighbours baked earlier."""
+        n = im.size[0]; p = np.array(im.pixels[:], 'f').reshape(n, n, 4); has = p[..., 3] > .5
+        for _ in range(r):
+            s = np.zeros((n, n, 3), 'f'); w = np.zeros((n, n), 'f')
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)): h = np.roll(has, (dy, dx), (0, 1)); s += np.roll(p[..., :3], (dy, dx), (0, 1)) * h[..., None]; w += h
+            new = ~has & (w > 0); p[new, :3] = s[new] / w[new, None]; has |= new
+        p[..., 3] = 1; im.pixels.foreach_set(p.ravel()); im.update()
     px = lambda im: np.array(im.pixels[:], 'f').reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
     ghosts = ['ravishape', 'ravioff', 'kitbag', 'fig_it', 'fig_ravi']
     for n in ghosts: out[n].hide_render = True
@@ -73,7 +81,7 @@ def run(sc, out, mm, L, dst):
             for q, _ in others: q.hide_render = True
             bake([o], img[a], a, {'COLOR'}, 12, clear=i == 0)
             for q, h in others: q.hide_render = h
-        c = np.clip(px(img[a]), 0, 1); np.save(f'{dst}/col{a}.npy', c); log('colour', a, c.mean())
+        log('covered', a, round(float((np.array(img[a].pixels[:], 'f')[3::4] > .5).mean()), 3)); bleed(img[a]); c = np.clip(px(img[a]), 0, 1); np.save(f'{dst}/col{a}.npy', c); log('colour', a, c.mean())
     # from here on the baked picture is the material, which keeps the light passes fast
     for a in 'ABP':
         for m in {m for o in group[a] for m in o.data.materials}:
@@ -89,7 +97,7 @@ def run(sc, out, mm, L, dst):
         for o in alll: o.hide_render = not (layer in sets and o in sets[layer])
         sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
         for a in 'AB':
-            im = bpy.data.images.new(layer + a, SIZE, SIZE, float_buffer=True, is_data=True); kind = 'AO' if layer == 'ao' else 'DIFFUSE'; F = {'DIRECT', 'INDIRECT'}; spp = {'lamp': SPP, 'moon': SPP * 2, 'ao': 32, 'spill': SPP}.get(layer, SPP)
+            im = bpy.data.images.new(layer + a, SIZE, SIZE, float_buffer=True, is_data=True, alpha=True); kind = 'AO' if layer == 'ao' else 'DIFFUSE'; F = {'DIRECT', 'INDIRECT'}; spp = {'lamp': SPP, 'moon': SPP * 2, 'ao': 32, 'spill': SPP}.get(layer, SPP)
             for n in base_hidden: out[n].hide_render = True
             for n in ('door', 'bolt', 'handle'): out[n].hide_render = layer == 'spill'
             out['ravicover'].hide_render = a == 'B'   # his mattress is only ever seen uncovered
@@ -100,7 +108,7 @@ def run(sc, out, mm, L, dst):
                 for h in hid: out[h].hide_render = True
                 bake([out[n]], im, a, F, spp, False, kind)
                 for h in hid: out[h].hide_render = h in base_hidden
-            v = px(im).mean(2); np.save(f'{dst}/{layer}{a}.npy', v); bpy.data.images.remove(im); log(layer, a, 'mean', round(float(v.mean()), 4), 'p99', round(float(np.percentile(v, 99)), 3))
+            bleed(im); v = px(im).mean(2); np.save(f'{dst}/{layer}{a}.npy', v); bpy.data.images.remove(im); log(layer, a, 'mean', round(float(v.mean()), 4), 'p99', round(float(np.percentile(v, 99)), 3))
     export(group, out, dst); log('done')
 def export(group, out, dst):
     head = {'meshes': [], 'pics': {}}; blob = bytearray()
