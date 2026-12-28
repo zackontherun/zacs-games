@@ -8,7 +8,7 @@ const { sin, cos, PI, abs, min, max, exp, atan2, hypot } = Math
 export const V = (x, y, z) => new Vector3(x, y, z)
 export const W = { L: { lamp: 0, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }, T: { lamp: 0, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }, bolt: 0, door: 0, doorTo: 0, handle: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, fanV: 1, recv: 0, held: false, dial: 0, ring: 0, dawn: 0, torch: false, minutes: 118, rattle: 0, flicker: 0, expo: 1 }
 export const pic = {}
-const TINT = { lamp: [1, .64, .34], corr: [.80, 1, .76], moon: [.42, .60, 1], tube: [.88, 1, .90], spill: [.86, 1, .80] }
+const TINT = { lamp: [1, .70, .42], corr: [.80, 1, .76], moon: [.42, .60, 1], tube: [.88, 1, .90], spill: [.86, 1, .80] }
 export const book = { x: 1.40, z: .475, w: .236, h: .32, y: .766, sheets: [], top: 0 }
 function picture(name, tex, probe, live = 1) { let p = pics[name], m = new Mesh(quad(p.w, p.h), mat({ tex: paper.tex(tex), pic: true, live, probe })); place(m, p); if (name === 'p_dial') m.translateZ(.0032); scene.add(m); pic[name] = m; return m }
 class Sheet {
@@ -32,7 +32,7 @@ export function build() {
   picture('p_orders', paper.art.p_orders(), [.35, .08, .4]); picture('p_card', paper.art.p_card(), [.25, .05, .4]); picture('p_calendar', paper.art.p_calendar(), [.3, .1, .4]); picture('p_44', paper.art.p_44(), [.05, .15, .4])
   picture('p_nameRavi', paper.art.p_nameRavi(), [.12, .2, .4]); picture('p_nameLee', paper.art.p_nameLee(), [.12, .2, .4]); picture('p_bunk1', paper.art.p_bunk1(), [.05, .25, .4]); picture('p_bunk2', paper.art.p_bunk2(), [.05, .25, .4]); picture('p_torch', paper.art.p_torch(), [.2, .05, .4]); picture('p_cig', paper.art.p_cig(), [.02, .1, .2])
   picture('p_clock', paper.clockFace(), [.6, .2, .5]); picture('p_note', paper.art.p_note(), [.1, .1, .2]); picture('p_birthday', paper.art.p_birthday(), [.02, .08, .15]); picture('p_photo', paper.photo(), [.1, .1, .2])
-  if (pics.p_bag) { picture('p_bag', paper.art.p_bag(), [.05, .15, .5]); obj.kitbag.attach(pic.p_bag) }
+  if (pics.p_bag) { picture('p_bag', paper.art.p_bag(), [.05, .15, .5]); obj.kitbag.attach(pic.p_bag); pic.p_bag.rotateZ(PI); W.bagY = obj.kitbag.position.y }
   // clock hands
   let bar = (w, h, z) => { let g = quad(w, h); g.translate(0, h * .42, 0); let m = new Mesh(g, flatMat('void main(){o=vec4(grade(vec3(.004)),1.);}')); m.position.set(.2, 2.79, .0445 + z); scene.add(m); return m }; clockH = bar(.010, .058, 0); clockM = bar(.007, .086, .0006)
   // locker doors carry their notes, the room door carries its bolt
@@ -46,7 +46,8 @@ export function build() {
   let board = new Mesh(boxGeo(book.w * 1.04, .012, book.h * 1.03), mat({ tex: paper.tex(paper.edge()), pic: true, live: 1, probe: [.1, .02, .5] })); board.position.set(book.x, book.y + .0002, book.z); scene.add(board); book.board = board
   pencil = new Group(); let pm = new Mesh(pencilGeo(), mat({ vcol: true, live: 1 })); pencil.add(pm); pencil.visible = false; scene.add(pencil)
   let g = hand.mesh.geometry.clone(), src = hand.gripPose(), p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] = -src.p[i]; p[i + 1] = src.p[i + 1]; p[i + 2] = src.p[i + 2]; n[i] = -src.n[i]; n[i + 1] = src.n[i + 1]; n[i + 2] = src.n[i + 2] }
-  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.05, .03, .12] })); left.frustumCulled = false; left.visible = false; scene.add(left)
+  let ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { let a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a }   // a mirrored hand must have its triangles turned round too
+  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.frustumCulled = false; left.visible = false; scene.add(left)
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
   for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
 }
@@ -81,7 +82,7 @@ export function update(dt, t) {
   U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.gap.value = L.corr * .95 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
   // the eye opens up away from the lamp
   let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * .7, W.torch && W.torchOn ? .55 : 0)
-  let want = W.expo * mix(4.1, 1.0, see); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))
+  let want = W.expo * mix(4.1, 1.0, see) * (!W.torch && ['lockRavi', 'lockLee', 'low'].includes(rig.at) ? 1.7 : 1); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))
   // doors and hardware
   W.door += (W.doorTo - W.door) * (1 - exp(-dt * 3.4)); W.rattle *= exp(-dt * 7); obj.door.rotation.y = W.door + W.rattle * .012 * sin(time * 58); obj.bolt.position.x = W.boltX + W.bolt * .083 + W.rattle * .002 * sin(time * 77); obj.bolt.rotation.x = -W.boltTurn || 0; obj.handle.rotation.z = -W.handle * .62 - W.rattle * .03 * sin(time * 49)
   for (let k of ['lockRavi', 'lockLee']) { W[k] += (W[k + 'To'] - W[k]) * (1 - exp(-dt * 5)); obj[k].rotation.y = W[k] }

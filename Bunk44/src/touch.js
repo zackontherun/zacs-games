@@ -56,13 +56,14 @@ export const boxAt = i => ({ x: 650, y: paper.row(i) - 12 })
 export const bookPoint = r => { let p = onPlane(r, 1, book.y + .015); return p && { u: (p.x - book.x) / book.w + .5, v: (p.z - book.z) / book.h + .5, p } }
 export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0, eight: 0 }
 const copy = c => { let d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d }
-export function newRoll(ticks) { let r = rollPage; r.base = paper.roll([]); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = r.eight = 0; drawRoll(); return r.page }
+export function newRoll(ticks) { let r = rollPage; r.base = paper.roll([]); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = r.eight = 0; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
   r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1) } })
   if (r.smudge && !r.ticks[5]) { let b = boxAt(5); paper.tick(g, b.x, b.y, 1, `rgba(27,36,80,${.75 * (1 - r.smudge) + .05})`); g.fillStyle = `rgba(196,186,160,${.55 * r.smudge})`; for (let i = 0; i < 16; i++) { g.save(); g.translate(b.x + (i * 37 % 60) - 30, b.y + (i * 23 % 44) - 22); g.rotate(-.5); g.fillRect(-18, -3, 36, 5); g.restore() } g.fillStyle = `rgba(70,60,60,${.16 * r.smudge})`; for (let i = 0; i < 9; i++) { g.save(); g.translate(b.x + (i * 29 % 70) - 35, b.y + (i * 31 % 50) - 25); g.rotate(-.6); g.fillRect(-22, -2, 44, 3); g.restore() } if (r.ticks[5]) paper.tick(g, b.x, b.y) }
-  if (r.seven) { paper.scribble(g, 200, 886, 44, '#3a3836', 5); paper.write(g, '7', 254, 904, 54, 'lee', '#3a3836') }
-  if (r.eight) { paper.scribble(g, 250, 888, 34, '#1b2450', 5); paper.write(g, '8', 296, 850, 58, 'lee', '#1b2450') }
+  if (r.total) { paper.write(g, '8', 440, 904, 54, 'lee', '#1b2450'); if (!r.seven) paper.write(g, '0', 655, 904, 50, 'lee', '#1b2450') }
+  if (r.seven) { paper.scribble(g, 432, 886, 44, '#3a3836', 5); paper.write(g, '7', 486, 904, 54, 'lee', '#3a3836'); if (!r.eight) paper.write(g, '1', 658, 904, 50, 'lee', '#3a3836') }
+  if (r.eight) { paper.scribble(g, 480, 888, 34, '#1b2450', 5); paper.write(g, '8', 500, 856, 58, 'lee', '#1b2450'); paper.write(g, '0', 655, 904, 50, 'lee', '#1b2450') }
   let sheet = book.sheets.find(s => s.canvas === r.page); if (sheet) sheet.tex.needsUpdate = true
 }
 const LEAN = V(.80, .46, .60).normalize()
@@ -146,7 +147,9 @@ function handle() { touch(V(-.33, .995, .05), 'grip', 'm', .7, V(0, .5, 1)); W.h
 // ---- beds ---------------------------------------------------------------
 let pulled = null
 export const FOOT = .98
-export function coverAt(o, k) { let px = o.userData.x ??= o.position.x; o.scale.x = 1 - .74 * k; o.position.x = FOOT + (px - FOOT) * o.scale.x; o.scale.y = 1 + .10 * Math.sin(k * PI) }
+export function coverAt(o, k) { let px = o.userData.x ??= o.position.x; o.scale.x = 1 - .74 * k; o.position.x = FOOT + (px - FOOT) * o.scale.x; o.scale.y = 1 + .10 * Math.sin(k * PI); if (o === obj.ravicover) bagUnder(o.visible, k) }
+/** The stuffed bag stays low until the blanket has moved off it, so it never shows through. */
+function bagUnder(covered, k) { let b = obj.kitbag; b.position.y = W.bagY - (covered ? .10 * (1 - smooth(clamp(k * 1.3))) : 0); if (covered) b.visible = k > .08 }
 function blanketPull(p) {
   let cover = obj.ravishape.visible ? obj.ravishape : obj.ravicover, k = 0, done = false; reach(() => ({ at: V(2.38 - 1.2 * k, .90 - .12 * k, 2.42), up: V(0, 1, 0) }), 'grip', 'm'); handOff = Infinity; let last = 0
   return {
@@ -169,7 +172,7 @@ const TARGETS = [
   { id: 'tick', when: () => G.phase === 'roll' || G.phase === 'last' && rig.at === 'book', at: ['book'], hit: r => { let q = bookPoint(r); if (!q || q.u < -.02 || q.u > 1.04) return null; let i = Math.round((q.v * PH + 12 - paper.row(0)) / 62); if (i < 0 || i > 7 || q.v < .26) return null; TARGETS.row = i; return .01 }, tap: () => on.tick(TARGETS.row) },
   { id: 'rub', when: () => G.phase === 'night' && free() && !G.corrected && book.sheets[book.top]?.canvas === rollPage.page && book.sheets[book.top].f < .05, at: ['book'], hit: r => { let q = bookPoint(r), b = boxAt(5); return q && abs(q.u - b.x / PW) < .12 && abs(q.v - b.y / PH) < .052 ? .01 : null }, grab: rubbing },
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },
-  { id: 'book', when: free, hit: box(1.40, .78, .475, .26, .05, .36), go: 'book' },
+  { id: 'book', when: () => free() && rig.at !== 'book', hit: box(1.40, .78, .475, .26, .05, .36), go: 'book' },
   { id: 'dial', when: () => free() && W.held && !spin, at: ['dial'], hit: r => { TARGETS.ray = r; return hitBox(r, [1.708, .832, .337, .14, .12, .14]) }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; return dialing(i, q.a) } },
   { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; await walk(r ? 'desk' : 'dial'); if (r || G.ringing) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial') await walk('desk'); W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },

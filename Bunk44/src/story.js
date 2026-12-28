@@ -48,9 +48,11 @@ function stage() {   // everything back where it belongs
   silence(); clearScenes(); clearUi(); resetTouch(); leave(); voiceEnd = 0; heard = []
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0 })
   Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false })
-  beds('cover'); U.sat.value = 1; U.shut.value = 0; pic.p_photo.material.uniforms.tCol.value = photos()[0]; G.breaths = []; dread(0); hush(1, .5)
+  beds('cover'); U.sat.value = 1; U.shut.value = 0; pic.p_photo.material.uniforms.tCol.value = photos()[0]; orders(0); G.breaths = []; dread(0); hush(1, .5)
 }
-let ph; const photos = () => ph ||= [pic.p_photo.material.uniforms.tCol.value, paper.tex(paper.photo(true))]
+let ph, od; const photos = () => ph ||= [pic.p_photo.material.uniforms.tCol.value, paper.tex(paper.photo(true))]
+/** Once it is at the door, rule 5 on the wall reads the other way round. Nobody points this out. */
+const orders = k => { od ||= [pic.p_orders.material.uniforms.tCol.value, paper.tex(paper.art.p_orders(true))]; pic.p_orders.material.uniforms.tCol.value = od[k] }
 function beds(k) { obj.ravicover.visible = k === 'cover'; obj.ravioff.visible = k === 'bare'; obj.kitbag.visible = k !== 'shape'; obj.ravishape.visible = k === 'shape'; coverAt(obj.ravicover, 0); coverAt(obj.ravishape, 0) }
 export function title() {
   stage(); let r = saved.resume; newNight(r?.real || (saved.nights === 0 ? 'range' : saved.nights === 1 ? 'door' : random() < .5 ? 'range' : 'door')); G.breaths = []; G.phase = 'title'; showMark(false)
@@ -88,7 +90,7 @@ async function roll() {
 
 // ---- 0158 ---------------------------------------------------------------
 async function night() {
-  G.phase = 'night'; saved.resume = { real: G.real }; save(); W.minutes = 118; W.tubeF = 1; U.hut.value = G.real === 'range' ? 1 : 0; U.hutman.value = G.real === 'range' ? .6 : 0
+  G.phase = 'night'; saved.resume = { real: G.real }; save(); W.minutes = 118; W.tubeF = 1; U.sat.value = .9; U.hut.value = G.real === 'range' ? 1 : 0; U.hutman.value = G.real === 'range' ? .6 : 0
   pages([newRoll([1, 1, 1, 1, 1, 1, 1, 1]), paper.tonight(G.real), paper.faizal(), paper.yeo()]); let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1; for (let s of book.sheets) s.bend(); penRest(); resetRig('desk'); rig.oy = -.06
   hush(1, 1.6); SLEEPERS.forEach((s, i) => { if (i !== 1 && i !== 4) breathing(s.at, i % 3, () => G.breath) }); breathing(RBED, 1, () => G.breath && G.bedBreath); G.breath = true
   await wait(.8); await eyes(0, 2.4); await wait(1.5); G.ringing = true; G.call = firstCall
@@ -153,7 +155,7 @@ const siege = guard(async () => {
   G.siege = true; let it = G.real === 'range'; G.breath = false; holdBreath(); W.fan = 0; level('fan', 0, 1.2); level('night', .1, .8); level('rain', .55, 1); dread(.18, 3); G.still = true; await beat(2.2)
   arrive(it ? 'it' : 'ravi', it ? -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); await walkTo(it ? 3.4 : .03); if (over()) throw CUT
   if (it) { await beat(1.8); caption('(The boots come back.)', '', 2.4, 2); await walkTo(-.02, .95) }
-  flickerHall(); await beat(1.6); G.allowBolt = true; G.atDoor = true; saved.nights || setTimeout2(26, () => { if (!G.touchedDoor && !over()) tip('Knock. Or hold your hand against the door and listen.', 7) })
+  flickerHall(); if (rig.at !== 'orders') orders(1); await beat(1.6); G.allowBolt = true; G.atDoor = true; saved.nights || setTimeout2(26, () => { if (!G.touchedDoor && !over()) tip('Knock. Or hold your hand against the door and listen.', 7) })
   return it ? theThing() : ravi()
 })
 async function flickerHall() { for (let i = 0; i < 7; i++) { W.corrF = .25 + random() * .6; await wait(.05 + random() * .09) } W.corrF = .82 }
@@ -241,7 +243,7 @@ async function raviComesIn() {
 // ---- putting it right -----------------------------------------------------
 async function confess() { let t = clock.now; until(() => { G.rubMax = clamp(.3 + (clock.now - t) / 9, 0, .96); return G.rubMax >= .96 }); await tell('scared', .25); await tell('present', .4); G.rubMax = 1 }
 on.rubbed = async () => {
-  G.corrected = true; W.creep = 0; pen.rub = false; await wait(.25); play('write', { at: [1.44, .78, .52], g: .9 }); pen.tu = 270 / 768; pen.tv = 890 / 1040; pen.tup = .001; await wait(.45); rollPage.seven = 1; drawRoll(); buzz(18); await wait(.6); penRest()
+  G.corrected = true; W.creep = 0; pen.rub = false; orders(0); await wait(.25); play('write', { at: [1.44, .78, .52], g: .9 }); pen.tu = 502 / 768; pen.tv = 890 / 1040; pen.tup = .001; await wait(.45); rollPage.seven = 1; drawRoll(); buzz(18); await wait(.6); penRest()
   G.ringing = false; G.still = false; if (G.real === 'range') { hush(0, .05); dread(0, .2); caption('(Everything stops.)', '', 2.4, 2); W.corrF = 1; V.creep = 0 } await wait(2); await tell('nobody', .5)
   if (G.real === 'range') { hush(1, 1.4); W.fan = 1; G.breath = true; if (V.on) { V.away = true; walkTo(15, 1).then(leave); caption('(The boots go away.)', '', 3, 2) } await wait(7); if (!G.called) { ask(pleadCall); await until(() => G.called, 75) } if (!G.called) { dawnBreak('nobody', ['nobody']); return } }
 }
@@ -268,7 +270,7 @@ async function lastParade(say_) {
   G.expect = -1; penRest(); await sergeant('s_seven', at); await wait(2.2); hush(.05, .1); V.x = 0; await knock([.62, .62], { g: 1.1 }); await wait(.8); await tell('beside', .6); await eyes(1, 1.2); finish('seven', [])
 }
 async function eight() {
-  await until(() => rollPage.ticks[5]); await wait(.4); pen.tu = 300 / 768; pen.tv = 850 / 1040; pen.tup = .001; play('write', { at: [1.44, .78, .52], g: .8 }); await wait(.4); rollPage.eight = 1; drawRoll(); await wait(1); penRest(); await wait(1.2)
+  await until(() => rollPage.ticks[5]); await wait(.4); pen.tu = 512 / 768; pen.tv = 850 / 1040; pen.tup = .001; play('write', { at: [1.44, .78, .52], g: .8 }); await wait(.4); rollPage.eight = 1; drawRoll(); await wait(1); penRest(); await wait(1.2)
   for (let i = 0; i < 3; i++) { play('tap', { at: [1.3, .77, .5], g: 1.1, rate: .7 }); buzz(12); await wait(.42) } caption('(You knock three times on the desk.)', '', 2, 2); await wait(1.5); for (let i = 0; i < 2; i++) { play('knock2', { at: [1.3, .6, 2.4], g: .55, rate: 1.15 }); await wait(.4) } caption('(From Ravi’s bed, two.)', '', 3.4, 2); await wait(3.4); await eyes(1, 1.4); finish('eight', ['truth'])
 }
 const LOG = {
