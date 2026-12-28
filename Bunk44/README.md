@@ -2,7 +2,7 @@
 
 Pulau Tekong, 1996. You are the duty recruit, it is 2 am, and the phone is ringing.
 
-A first-person horror game for phones. Drag to look. Touch what you want to reach: lift the receiver, slide the bolt, knock on the door, put your ear to it, look under it, turn the pages of the strength book. Two different nights, eight endings, about eight minutes each. Best alone, with headphones.
+A first-person horror game for phones. Drag to look. Touch what you want to reach: lift the receiver, slide the bolt, knock on the door, put your ear to it, look under it, turn the pages of the strength book. Two different nights, eight endings, three to five minutes a night. Best alone, with headphones.
 
 The game is plain static files (`index.html`, `night.js`, `assets/`) and runs on GitHub Pages.
 

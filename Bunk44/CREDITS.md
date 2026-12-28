@@ -10,4 +10,4 @@
 | Special Elite, Homemade Apple | Google Fonts | Apache-2.0 |
 | Nothing You Could Do, Covered By Your Grace, Reenie Beanie, Stardos Stencil | Google Fonts | SIL OFL 1.1 |
 
-Everything else (room, light, handwriting, other sound effects) is made by the scripts in `tools/`. All voices are AI-generated, and the settings page says so.
+Everything else (room, light, the snapshot, handwriting, other sound effects) is made by the scripts in `tools/`. All voices are AI-generated, and the settings page says so.
