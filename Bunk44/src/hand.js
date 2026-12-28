@@ -1,0 +1,37 @@
+// One right hand that reaches for whatever the player touches.
+import { Mesh, Vector3, Matrix4, Quaternion } from 'three'
+import { gunzipSync } from 'fflate'
+import { scene, cam, geometry, mat, obj } from './gfx'
+import { rig } from './rig'
+export const hand = { mesh: null, on: false, k: 0, pose: 'relax', from: 'relax', blend: 1, target: null, pos: new Vector3(0, .4, 1), q: new Quaternion(), tips: {}, tap: 0 }
+let P, N, head
+export async function loadHand() {
+  let b = new Uint8Array(await (await fetch('assets/hand.bin.gz')).arrayBuffer()); if (b[0] === 31) b = gunzipSync(b); let buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), l = new DataView(buf).getUint32(0, true); head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, l)))
+  let n = head.n, o = 4 + l, tri = new Uint16Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4 + n * 4, head.tri * 3); P = {}; N = {}
+  head.poses.forEach((k, i) => {
+    let q = new Int16Array(buf, o + i * n * 6, n * 3), p = new Float32Array(n * 3), m = new Float32Array(n * 3); for (let j = 0; j < n * 3; j++) p[j] = q[j] / 32767 * head.scale
+    for (let t = 0; t < tri.length; t += 3) { let a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (let d of [a, b, c]) { m[d] += x; m[d + 1] += y; m[d + 2] += z } }
+    for (let j = 0; j < n * 3; j += 3) { let h = Math.hypot(m[j], m[j + 1], m[j + 2]) || 1; m[j] /= h; m[j + 1] /= h; m[j + 2] /= h } P[k] = p; N[k] = m
+  })
+  let col = new Uint8Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4, n * 4), g = geometry(P.relax.slice(), N.relax.slice(), new Float32Array(n * 2), col, tri)
+  hand.mesh = new Mesh(g, mat({ vcol: true, live: 1, probe: [.12, .08, .3] })); hand.mesh.frustumCulled = false; hand.mesh.visible = false; hand.tips = head.tips; scene.add(hand.mesh)
+}
+const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M = new Matrix4(), C = new Vector3(), T = new Vector3(), Q = new Quaternion(), S = new Vector3()
+/** target(): { at: Vector3 point to touch, pose, tip: which part of the hand touches it, up: back-of-hand direction, arm: direction the forearm comes from } */
+export function reach(target, pose, tip = 'i') { if (!hand.mesh) return; if (hand.pose !== pose) { snapshot(); hand.pose = pose; hand.blend = 0 } hand.target = target; hand.tip = tip; if (!hand.on && hand.k < .02) { hand.k = 0; hand.fresh = true } hand.on = true }
+hand.gripPose = () => ({ p: P.grip, n: N.grip })
+export const drop = () => { hand.on = false }
+let A, An
+function snapshot() { let g = hand.mesh.geometry; A = g.attributes.position.array.slice(); An = g.attributes.normal.array.slice() }
+export function moveHand(dt) {
+  let h = hand; if (!h.mesh) return; h.k += ((h.on ? 1 : 0) - h.k) * (1 - Math.exp(-dt * (h.on ? 11 : 8))); h.tap *= Math.exp(-dt * 14)
+  if (h.blend < 1 && A) { h.blend = Math.min(1, h.blend + dt * 6.5); let g = h.mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, b = P[h.pose], c = N[h.pose], k = h.blend * h.blend * (3 - 2 * h.blend); for (let i = 0; i < p.length; i++) { p[i] = A[i] + (b[i] - A[i]) * k; n[i] = An[i] + (c[i] - An[i]) * k } g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true }
+  h.mesh.visible = h.k > .015; if (!h.mesh.visible || !h.target) return
+  let t = h.target(); C.copy(t.at)
+  // the forearm always comes from the player's own right shoulder
+  S.set(t.sx ?? .17, t.sy ?? -.40, t.sz ?? .10).applyMatrix4(cam.matrixWorld); if (t.arm) Z.copy(t.arm); else Z.copy(S).sub(C); Z.normalize()
+  Y.copy(t.up || cam.up); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); Q.setFromRotationMatrix(M)
+  let tp = h.tips[h.pose][h.tip]; T.set(tp[0], tp[1], tp[2]).applyQuaternion(Q); C.sub(T)
+  let e = 1 - h.k; C.addScaledVector(Z, e * .34 + h.tap * .035); C.y -= e * .16
+  if (h.fresh) { h.pos.copy(C); h.q.copy(Q); h.fresh = false } let k = 1 - Math.exp(-dt * 26); h.pos.lerp(C, k); h.q.slerp(Q, k); h.mesh.position.copy(h.pos); h.mesh.quaternion.copy(h.q)
+}

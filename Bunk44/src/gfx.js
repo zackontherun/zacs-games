@@ -1,0 +1,188 @@
+// Rendering: one baked-light shader for the whole bunk, plus live light for things that move.
+import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, RawShaderMaterial, GLSL3, Texture, DataTexture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, NoColorSpace, DoubleSide, Vector3, Matrix4, ColorManagement, LinearSRGBColorSpace, UniformsUtils } from 'three'
+import { gunzipSync } from 'fflate'
+ColorManagement.enabled = false
+export const canvas = document.querySelector('canvas')
+export const gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false })
+gl.outputColorSpace = LinearSRGBColorSpace
+export const scene = new Scene(), cam = new PerspectiveCamera(66, .5, .012, 60)
+cam.rotation.order = 'YXZ'; scene.add(cam)
+const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
+// Every light is a colour the game can change at any moment. Baking did the hard part.
+export const U = {
+  lamp: { value: v3() }, corr: { value: v3() }, moon: { value: v3() }, tube: { value: v3() }, spill: { value: v3() }, amb: { value: v3() },
+  lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
+  feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 },
+  res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, tDet: { value: null }
+}
+const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
+uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat;
+`
+const POST = `
+vec3 grade(vec3 c){
+  c*=expo;vec2 q=gl_FragCoord.xy/res.xy-.5;c*=1.-.62*smoothstep(.22,.86,length(q*vec2(.92,1.)));
+  c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));
+  float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);
+  c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.052-.03*l);
+  float lid=smoothstep(shut*.56-.02,shut*.56+.10,.5-abs(q.y+.03*sin(q.x*3.1)));return c*mix(1.,lid,step(.001,shut));}
+`
+const VERT = `precision highp float;in vec3 position,normal;in vec2 uv;in vec4 prop;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;
+#ifdef MORPH
+in vec3 pos2,nor2;uniform float blend;
+#endif
+out vec3 P,N,O;out vec2 T;out vec4 S;
+void main(){vec3 p=position,n=normal;
+#ifdef MORPH
+p=mix(p,pos2,blend);n=normalize(mix(n,nor2,blend));
+#endif
+vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;O=p;N=mat3(modelMatrix)*n;T=uv;S=prop;gl_Position=projectionMatrix*viewMatrix*w;}`
+const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
+float box(vec2 p,vec2 c,vec2 h,float s){vec2 q=(abs(p-c)-h)/s;return smoothstep(1.,-1.,q.x)*smoothstep(1.,-1.,q.y);}
+void main(){
+  vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
+  vec3 V=eye-P;float dist=length(V);V/=dist;
+#ifdef VCOL
+  vec3 alb=S.rgb;float rough=.62,det=.12,kind=0.;
+#else
+  vec4 tx=texture(tCol,T);vec3 alb=tx.rgb*tx.rgb;float rough=S.r,det=S.g,kind=S.b*3.;
+#ifdef PIC
+  if(tx.a<.35)discard;rough=.75;det=0.;if(pic>.5&&!gl_FrontFacing)alb=pic>1.5?vec3(.05,.055,.045):vec3(.52,.47,.34);
+#endif
+#endif
+  // close-up grain that the baked colour is too coarse to hold
+  vec3 a=abs(normalize(cross(dFdx(O),dFdy(O))));vec2 uvd=a.x>a.y&&a.x>a.z?O.zy:a.y>a.z?O.xz:O.xy;
+  float scale=kind<.5?1.7:kind<1.5?11.:kind<2.5?2.6:1.5;if(kind>2.5&&a.y>a.x&&a.y>a.z)uvd=uvd.yx;vec4 dt=texture(tDet,uvd*scale);
+  float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;float near=smoothstep(7.,1.,dist);
+  if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near);
+  vec3 dx=dFdx(P),dy=dFdy(P);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,n),r2=cross(n,dx);float dd=dot(dx,r1);
+  vec3 bn=normalize(abs(dd)*n-(kind>2.5?.0008:kind>1.5?.0016:kind>.5?.0011:.0022)*det*near*sign(dd)*(hx*r1+hy*r2));
+  vec3 l1=vec3(0),l2=vec3(0);
+#ifndef VCOL
+#ifndef PIC
+  l1=texture(tL1,T).rgb;l1*=l1*vec3(6.,3.,3.);l2=texture(tL2,T).rgb;l2*=l2*vec3(2.,3.,1.);
+#endif
+#endif
+  // things that have moved, hands and paper are lit from where the lamps really are
+  vec3 toL=lampAt-P;float ld=dot(toL,toL);toL*=inversesqrt(ld);float cone=smoothstep(-.15,.45,toL.y);
+  float lv=max(0.,dot(bn,toL)*.8+.2)*cone*1.05/(ld+.035);
+  float up=.5+.5*n.y;
+  l1=mix(l1,vec3(lv*.38,probe.x*(.6+.4*max(0.,-n.z)),probe.y*(.55+.45*n.z)),live);l2=mix(l2,vec3(probe.z*(.5+.6*up),probe.x*.7*max(0.,-n.z),.75),live);
+  float ao=l2.z;
+  vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);
+#ifdef FLOOR
+  // light under the door, cut by whoever is standing there
+  if(gap>0.&&P.y<.02&&P.z>-.05&&P.z<2.2){
+    float sp=1.+1.5*max(P.z,0.),u=P.x/sp,b=smoothstep(.50,.40,abs(u))*exp(-P.z*1.7)*smoothstep(-.03,.03,P.z);
+    float pen=.018+.07*P.z;float s=1.-feet.z*max(smoothstep(.065+pen,.045,abs(u-feet.x+.02*P.z)),smoothstep(.062+pen,.042,abs(u-feet.y-.02*P.z)));
+    irr+=vec3(1.,.93,.70)*gap*b*s*(.9+.2*h);}
+#endif
+  vec3 L=torchAt-P;float d2=dot(L,L);L*=inversesqrt(d2);float c=dot(-L,torchTo);
+  float spot=(smoothstep(.885,.985,c)*(.93+.07*cos((1.-c)*230.))+.10*smoothstep(.6,.95,c))*torch;
+  irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
+  vec3 col=alb*irr;
+  // highlights
+  float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
+  float k=gl*gl*(pw+2.)*.05;
+  col+=lamp*min(l1.r,2.)*pow(max(0.,dot(bn,H)),pw)*k*mix(.5,1.,fr);
+  H=normalize(V+L);col+=vec3(1.,.86,.62)*spot*pow(max(0.,dot(bn,H)),pw)*k*.5/(d2*.6+.35);
+  // soft reflections of the lit windows and the door in polished surfaces
+  vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao);
+  if(R.z<-.02&&P.z>.02){float t=-P.z/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;
+    col+=rf*(glow*(box(q,vec2(1.6,1.78),vec2(.62,.48),s)*.9+box(q,vec2(0.,2.33),vec2(.46,.17),s))*corr*3.2+spill*4.*box(q,vec2(0.,1.04),vec2(.47,1.04),s));}
+  if(R.z>.02&&P.z<7.38){float t=(7.4-P.z)/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;q.x=abs(q.x);col+=rf*moon*2.6*box(q,vec2(1.3,1.65),vec2(.88,.63),s);}
+  col+=wet*vec3(0.);
+  col=mix(col,(amb*.35+moon*.02+tube*.03),1.-exp(-dist*.028));
+  o=vec4(grade(col*gain),1.);}`
+const GLASS = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
+float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  // frosted glass with the corridor light behind it; sil = x, strength, softness of whoever walks past
+  float lampx=min(abs(P.x-.62),abs(P.x+2.)),v=.34+.72*exp(-lampx*lampx*.55)*exp(-(P.y-2.75)*(P.y-2.75)*.42);
+  v*=.86+.2*ns(P.xy*vec2(7.,60.))+.06*ns(P.xy*400.);v*=1.-.45*smoothstep(.035,.055,abs(fract((P.y-1.307)/.105)-.5)*.105);
+  vec2 q=vec2((P.x-sil.x)/1.12,P.y-.06);float s=sil.z;
+  float head=length((q-vec2(0.,1.60))*vec2(1.25,1.))-.115,neck=max(abs(q.x)-.062,abs(q.y-1.44)-.1),body=length(max(abs(q-vec2(0.,1.0))-vec2(.17,.36),0.))-.07;
+  float d=min(min(head,neck),body);v*=1.-sil.y*smoothstep(s,-s*.4,d);
+  o=vec4(grade(glow*corr*v*1.5+vec3(.5,.62,1.)*flash*.35),1.);}`
+const SKY = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;uniform float side;out vec4 o;` + POST + `
+float h(float p){return fract(sin(p*127.1)*43758.5);}float n1(float p){float i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h(i.x+i.y*57.),b=h(i.x+1.+i.y*57.),c=h(i.x+i.y*57.+57.),d=h(i.x+i.y*57.+58.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+void main(){
+  vec3 d=normalize(P-eye);float az=atan(d.x,abs(d.z))*9.,el=d.y*9.;
+  float cl=ns(vec2(az*.5+time*.02,el*1.2))*.6+ns(vec2(az*1.3+time*.03,el*2.4))*.4;
+  vec3 c=mix(vec3(.035,.052,.082),vec3(.11,.145,.20),cl)*(1.+2.*exp(-abs(el-.7)*.8))*(moon.b*.45+.05);
+  c+=vec3(.55,.66,1.)*flash*(.35+cl*1.1);
+  float t1=.75+.55*n1(az*.9+3.)+.30*n1(az*3.1)+.14*n1(az*11.)+.05*n1(az*37.),t2=.18+.42*n1(az*1.4+9.)+.25*n1(az*4.7+2.)+.12*n1(az*17.)+.05*n1(az*51.);
+  if(side>0.){c=mix(c,vec3(.012,.018,.024)*(moon.b*.4+.05)+vec3(.05,.06,.09)*flash,smoothstep(t1+.03,t1-.03,el));
+    vec2 q=vec2(az-1.05,el-.30);float hutb=step(abs(q.x),.20)*step(abs(q.y),.11);c=mix(c,vec3(.02,.018,.014),hutb*.9);
+    float win=step(abs(q.x-.05),.075)*step(abs(q.y-.01),.052);float man=smoothstep(.022,.012,abs(q.x-.05-hutman*.05))*step(q.y,.035)*step(.01,abs(hutman));
+    c+=vec3(1.,.62,.24)*hut*(win*1.5*(1.-.92*man)+.085*exp(-dot(q,q)*16.));
+    c=mix(c,vec3(.004,.006,.008)*(moon.b*.4+.05)+vec3(.012,.014,.02)*flash,smoothstep(t2+.03,t2-.03,el));}
+  else c=mix(c*.5,vec3(.006,.009,.010),smoothstep(t1+.5,t1+.3,el))+corr*.004;
+  float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.7;vec2 r=vec2(az*k*7.+el*.35*k,el*.9*k+time*(9.+3.*float(i)));vec2 id=floor(vec2(r.x*2.4,r.y*.55+h(floor(r.x*2.4))*9.));float x=abs(fract(r.x*2.4)-.5);a+=step(.86,h(id.x*3.+id.y*17.+float(i)))*smoothstep(.10,.0,x)*(.5+.5*fract(r.y*.55));}
+  c+=a*(vec3(.02,.026,.034)*(moon.b*.4+.1)+corr*(side>0.?0.:.018)+vec3(.12,.15,.2)*flash);
+  o=vec4(grade(c),1.);}`
+const uni = extra => { let u = {}; for (let k in U) u[k] = U[k]; return Object.assign(u, extra) }
+export function mat({ atlas, tex, live = 0, floor, vcol, pic, morph, gain = 1, probe = [.1, .1, .3] }) {
+  let defines = {}; if (floor) defines.FLOOR = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1
+  let a = atlas ? tex_[atlas] : {}
+  return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
+}
+export const glassMat = () => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: GLASS, side: DoubleSide, uniforms: uni({}) })
+export const skyMat = side => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: SKY, side: DoubleSide, uniforms: uni({ side: { value: side } }) })
+export const flatMat = (body, extra = {}, opt = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: HEAD + 'in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;' + POST + body, side: DoubleSide, uniforms: uni(extra), ...opt })
+const tex_ = {}
+function image(url, tick) {
+  return fetch(url).then(r => { if (!r.ok) throw Error(url); return r.blob() }).then(b => createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { let i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b) }))).then(im => { tick(); let t = new Texture(im); t.flipY = false; t.colorSpace = NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t })
+}
+export function canvasTex(c) { let t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; return t }
+function detail() {   // plaster, cloth, metal, wood in r,g,b,a
+  const n = 512, d = new Uint8Array(n * n * 4), R = (() => { let s = 7; return () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296 })()
+  const lat = k => { let g = Float32Array.from({ length: k * k }, R); return (x, y, ky = k) => { x *= k; y *= ky; let i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const q = (u, v) => g[(u % k + k) % k + (v % ky + ky) % ky * k]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b } }
+  const A = lat(8), B = lat(31), C = lat(97), D = lat(211), E = lat(256)
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) {
+    let u = x / n, v = y / n, f = B(u, v) * .16 + C(u, v) * .40 + D(u, v) * .44
+    d[i] = 255 * Math.min(1, Math.max(0, .5 + (f - .5) * 1.5 + (A(u, v) - .5) * .1))
+    let w = Math.sin(x * Math.PI / 2 + (y >> 1) % 2 * 1.57) * .22 + Math.sin(y * Math.PI / 2) * .22; d[i + 1] = 255 * Math.min(1, Math.max(0, .5 + w + (C(u, v) - .5) * .5 + (B(u, v) - .5) * .3))
+    d[i + 2] = 255 * Math.min(1, Math.max(0, .5 + (D(u, v) - .5) * .5 + (E(u, v, 16) - .5) * .4 + (C(u, v) > .84 ? .3 : 0)))
+    d[i + 3] = 255 * Math.min(1, Math.max(0, .5 + (E(u, v, 8) - .5) * .9 + (D(u, v, 13) - .5) * .5))
+  }
+  let t = new DataTexture(d, n, n, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t
+}
+export const obj = {}, pics = {}
+export function geometry(pos, nor, uv, prop, idx) {
+  let g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', nor instanceof Int8Array ? new BufferAttribute(nor, 4, true) : new BufferAttribute(nor, 3)); g.setAttribute('uv', uv instanceof Uint16Array ? new BufferAttribute(uv, 2, true) : new BufferAttribute(uv, 2)); if (prop) g.setAttribute('prop', new BufferAttribute(prop, 4, true)); g.setIndex(new BufferAttribute(idx, 1)); return g
+}
+export async function load(progress) {
+  let n = 0, all = 8, tick = () => progress(++n / all), A = 'assets/'
+  U.tDet.value = detail()
+  let bin = fetch(A + 'bunk.bin.gz').then(r => { if (!r.ok) throw Error('bunk'); return r.arrayBuffer() }).then(b => { let u = new Uint8Array(b); tick(); return u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u })
+  let names = [['A', 'col', 'colA.webp'], ['A', 'l1', 'lightA1.jpg'], ['A', 'l2', 'lightA2.jpg'], ['B', 'col', 'colB.webp'], ['B', 'l1', 'lightB1.jpg'], ['B', 'l2', 'lightB2.jpg'], ['P', 'col', 'colP.webp']]
+  await Promise.all(names.map(async ([a, k, f]) => { let t = await image(A + f, tick); (tex_[a] ||= {})[k] = t }))
+  let u8 = await bin, buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o0 = 4 + hl
+  for (let m of head.meshes) {
+    let q = new Uint16Array(buf, o0 + m.pos, m.nv * 4), pos = new Float32Array(m.nv * 3)
+    for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.min[k] + q[i * 4 + k] / 65535 * m.ext[k]
+    let g = geometry(pos, new Int8Array(buf, o0 + m.nor, m.nv * 4), new Uint16Array(buf, o0 + m.uv, m.nv * 2), new Uint8Array(buf, o0 + m.prop, m.nv * 4), m.big ? new Uint32Array(buf, o0 + m.idx, m.ni) : new Uint16Array(buf, o0 + m.idx, m.ni))
+    let mt = m.atlas === 'N' ? (m.name === 'bulb' ? flatMat('void main(){float f=pow(max(0.,dot(normalize(N),normalize(eye-P))),.6);o=vec4(grade(lamp*vec3(1.,.9,.72)*(1.2+5.*f)+vec3(.012)),1.);}') : glassMat()) : mat({ atlas: m.atlas, live: m.atlas === 'P' ? 1 : 0, floor: m.name === 'staticA' })
+    let o = new Mesh(g, mt); o.name = m.name; o.position.set(...m.pivot); o.matrixAutoUpdate = true; scene.add(o); obj[m.name] = o
+  }
+  for (let k in head.pics) pics[k] = head.pics[k]
+}
+export function quad(w, h, nx = 1, ny = 1) {   // xy plane facing +z, uv 0..1 with v down so canvases read upright
+  let n = (nx + 1) * (ny + 1), p = new Float32Array(n * 3), N = new Float32Array(n * 3), u = new Float32Array(n * 2), pr = new Uint8Array(n * 4).fill(255), I = []
+  for (let j = 0, i = 0; j <= ny; j++) for (let k = 0; k <= nx; k++, i++) { p.set([(k / nx - .5) * w, (.5 - j / ny) * h, 0], i * 3); N.set([0, 0, 1], i * 3); u.set([k / nx, 1 - j / ny], i * 2); if (j < ny && k < nx) I.push(i, i + nx + 1, i + 1, i + 1, i + nx + 1, i + nx + 2) }
+  return geometry(p, N, u, pr, new Uint16Array(I))
+}
+export function place(o, pic) { let r = pic.rot, m = new Matrix4().set(r[0], r[3], r[6], 0, r[1], r[4], r[7], 0, r[2], r[5], r[8], 0, 0, 0, 0, 1); o.quaternion.setFromRotationMatrix(m); o.position.set(...pic.at); return o }
+// Resolution follows the phone: full sharpness when it keeps up, softer when it does not, steady 30 as the last resort.
+export const perf = { scale: Math.min(devicePixelRatio || 1, 2), max: Math.min(devicePixelRatio || 1, 2), ms: 16, fps: 60, half: false, bad: 0, good: 0, lock: false }
+export function resize() {
+  let w = innerWidth, h = innerHeight; gl.setPixelRatio(perf.scale); gl.setSize(w, h, false); cam.aspect = w / h; cam.userData.wide = w > h; U.res.value.set(gl.domElement.width, gl.domElement.height, 1); cam.updateProjectionMatrix()
+}
+export function pace(dt) {
+  if (dt > .2 || perf.lock) return; perf.ms += (dt * 1000 - perf.ms) * .06; perf.fps = 1000 / perf.ms
+  let slow = perf.half ? 36 : 21.5
+  if (perf.ms > slow) { perf.good = 0; if (++perf.bad > 45) { perf.bad = 0; if (perf.scale > .95) { perf.scale = Math.max(.9, perf.scale * .84); resize() } else if (!perf.half) { perf.half = true; perf.ms = 33 } } }
+  else { perf.bad = 0; if (!perf.half && perf.ms < 17.4 && perf.scale < perf.max && ++perf.good > 600) { perf.good = 0; perf.scale = Math.min(perf.max, perf.scale * 1.1); resize() } }
+}

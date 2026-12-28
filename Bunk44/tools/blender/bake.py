@@ -1,0 +1,131 @@
+"""Unwraps, bakes colour and separate light layers, and writes the compact mesh file the game loads.
+Light layers: light1.rgb = desk lamp, corridor, moon. light2.rgb = ceiling tubes, open-door spill, ambient occlusion."""
+import bpy, numpy as np, json, time, os, math
+from kit import OBJ, b2
+import mats, room
+SIZE = int(os.environ.get('B44_SIZE', 2048)); SPP = int(os.environ.get('B44_SPP', 64)); T0 = time.time()
+STAT = {'A': ['room', 'corridor', 'backwin', 'lockers', 'beds', 'sleepers', 'fittings'], 'B': ['front', 'frames', 'desk', 'phone', 'lockfront', 'bunkRavi', 'frontbits'], 'P': []}
+DYN = {'A': ['fan0', 'fan1'], 'B': ['door', 'bolt', 'handle', 'receiver', 'torch', 'lockRavi', 'lockLee', 'cigs', 'kitbag', 'ravicover', 'ravishape', 'ravioff'], 'P': ['fig_it', 'fig_ravi']}
+DENS = dict(room=1.0, corridor=.45, backwin=.7, lockers=.75, beds=.7, sleepers=.8, fittings=.5, front=1.0, frames=1.1, desk=1.7, phone=2.6, lockfront=.8, bunkRavi=.6, frontbits=1.2, door=1.6, bolt=3.2, handle=2.6, receiver=2.8, torch=2.2, lockRavi=1.1, lockLee=1.1, cigs=2.5, kitbag=.9, ravicover=.8, ravishape=.7, ravioff=.8)
+log = lambda *a: print('[%5.0f]' % (time.time() - T0), *a, flush=True)
+def pick(obs):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.hide_set(False); o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+def run(sc, out, mm, L, dst):
+    P = {}
+    for n, o in out.items():   # per-face surface properties, written before joining
+        me = o.data; at = me.attributes.new('props', 'FLOAT_COLOR', 'FACE'); v = np.zeros((len(me.polygons), 4), 'f')
+        names = [m.name for m in me.materials]; k = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', k)
+        pr = np.array([[*mats.props(x)[:2], mats.props(x)[2] / 3, 1] for x in names], 'f'); v[:] = pr[k]; at.data.foreach_set('color', v.ravel())
+        d = me.attributes.new('dens', 'FLOAT', 'FACE'); d.data.foreach_set('value', np.full(len(me.polygons), DENS.get(n, 1.), 'f'))
+    S = {}
+    for a in 'AB':
+        pick([out[n] for n in STAT[a]]); bpy.ops.object.join(); S[a] = bpy.context.view_layer.objects.active; S[a].name = 'static' + a
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    group = {a: ([S[a]] if a in S else []) + [out[n] for n in DYN[a]] for a in 'ABP'}
+    for a, obs in group.items():
+        for o in obs:
+            uv = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = uv
+        pick(obs); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0, area_weight=.2, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+        for o in obs:   # cloth was simulated on a grid, and that grid is its best unwrap
+            me = o.data; cl = [i for i, m in enumerate(me.materials) if m.name.startswith('blanket')]
+            if not cl: continue
+            n = len(me.loops); pu = np.zeros(n * 2, 'f'); au = pu.copy(); me.uv_layers['pic'].data.foreach_get('uv', pu); me.uv_layers['atlas'].data.foreach_get('uv', au); k = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', k); tot = np.zeros(len(me.polygons), int); me.polygons.foreach_get('loop_total', tot)
+            sel = np.repeat(np.repeat(np.isin(k, cl), tot), 2); au[sel] = pu[sel]; me.uv_layers['atlas'].data.foreach_set('uv', au)
+        pick(obs); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+        for o in obs:
+            me = o.data; n = len(me.loops); uv = np.zeros(n * 2, 'f'); me.uv_layers['atlas'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+            d = np.zeros(len(me.polygons), 'f'); me.attributes['dens'].data.foreach_get('value', d); tot = np.zeros(len(me.polygons), int); me.polygons.foreach_get('loop_total', tot)
+            uv *= np.repeat(d, tot)[:, None]; me.uv_layers['atlas'].data.foreach_set('uv', uv.ravel())
+        pick(obs); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0012, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); log('unwrapped', a)
+    R = {'P': SIZE // 2}
+    img = {a: bpy.data.images.new('col' + a, R.get(a, SIZE), R.get(a, SIZE), float_buffer=True, is_data=True) for a in 'ABP'}
+    out_names = {o.name for g in group.values() for o in g}
+    for o in bpy.context.scene.objects:   # signs, glass and bulbs are drawn by the game
+        if o.type == 'MESH' and o.name not in out_names: o.hide_render = True
+    def assign(a, image):
+        for m in {m for o in group[a] for m in o.data.materials}:
+            T = m.node_tree; n = T.nodes.get('bake') or T.nodes.new('ShaderNodeTexImage'); n.name = 'bake'; n.image = image; n.select = True; T.nodes.active = n
+    # each group gets its own copies so that one material can point at two atlases
+    for a, obs in group.items():
+        cp = {}
+        for o in obs:
+            for i, m in enumerate(o.data.materials):
+                if m.name not in cp: cp[m.name] = m.copy()
+                o.data.materials[i] = cp[m.name]
+    sc.render.bake.margin = 6; sc.render.bake.use_clear = True; sc.cycles.use_adaptive_sampling = False; sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 5
+    def bake(obs, image, a, filt, spp, clear=True, kind='DIFFUSE'):
+        assign(a, image); vis = [(o, o.hide_render) for o in obs]
+        for o in obs: o.hide_render = False
+        pick(obs); sc.cycles.samples = spp; sc.render.bake.use_clear = clear
+        if kind == 'DIFFUSE': bpy.ops.object.bake(type='DIFFUSE', pass_filter=filt, use_clear=clear, margin=6)
+        else: bpy.ops.object.bake(type=kind, use_clear=clear, margin=6)
+        for o, h in vis: o.hide_render = h
+    px = lambda im: np.array(im.pixels[:], 'f').reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
+    ghosts = ['ravishape', 'ravioff', 'kitbag', 'fig_it', 'fig_ravi']
+    for n in ghosts: out[n].hide_render = True
+    for a in 'ABP':
+        for i, o in enumerate(group[a]):   # one at a time: stacked states must not darken each other
+            others = [(q, q.hide_render) for q in group['P'] + [out[n] for n in ('ravicover', 'kitbag', 'ravishape', 'ravioff', 'lockRavi', 'lockLee')]]
+            for q, _ in others: q.hide_render = True
+            bake([o], img[a], a, {'COLOR'}, 12, clear=i == 0)
+            for q, h in others: q.hide_render = h
+        c = np.clip(px(img[a]), 0, 1); np.save(f'{dst}/col{a}.npy', c); log('colour', a, c.mean())
+    # from here on the baked picture is the material, which keeps the light passes fast
+    for a in 'ABP':
+        for m in {m for o in group[a] for m in o.data.materials}:
+            T = m.node_tree; t = T.nodes.new('ShaderNodeTexImage'); t.image = img[a]; u = T.nodes.new('ShaderNodeUVMap'); u.uv_map = 'atlas'; T.links.new(u.outputs[0], t.inputs[0]); B = next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED'); T.links.new(t.outputs[0], B.inputs['Base Color'])
+    from scene import light
+    win = [light('AREA', (1.6, 1.78, .012), (1.6, 1.3, 2.5), 7.5, 1.2, .95, group='w'), light('AREA', (0, 2.33, .012), (0, 1.8, 2.5), 1.6, .9, .3, group='w')]
+    sets = {'lamp': L['lamp'], 'corridor': L['corridor'] + win, 'moon': L['moon'], 'tube': L['tube'], 'spill': L['corridor']}
+    alll = {o for v in sets.values() for o in v}
+    for o in alll: o.data.color = (1, 1, 1)
+    base_hidden = ghosts + ['lockRavi', 'lockLee']
+    sc.world.light_settings.distance = .7
+    for layer in ('lamp', 'corridor', 'moon', 'tube', 'spill', 'ao'):
+        for o in alll: o.hide_render = not (layer in sets and o in sets[layer])
+        sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
+        for a in 'AB':
+            im = bpy.data.images.new(layer + a, SIZE, SIZE, float_buffer=True, is_data=True); kind = 'AO' if layer == 'ao' else 'DIFFUSE'; F = {'DIRECT', 'INDIRECT'}; spp = {'lamp': SPP, 'moon': SPP * 2, 'ao': 32, 'spill': SPP}.get(layer, SPP)
+            for n in base_hidden: out[n].hide_render = True
+            for n in ('door', 'bolt', 'handle'): out[n].hide_render = layer == 'spill'
+            out['ravicover'].hide_render = a == 'B'   # his mattress is only ever seen uncovered
+            bake([S[a]], im, a, F, spp, True, kind)
+            for n in ('door', 'bolt', 'handle', 'ravicover'): out[n].hide_render = False
+            for n in DYN[a]:
+                hid = {'lockRavi': ['ravishape'], 'lockLee': ['ravishape'], 'kitbag': ['ravicover'], 'ravioff': ['ravicover'], 'ravishape': ['ravicover'], 'ravicover': []}.get(n, [])
+                for h in hid: out[h].hide_render = True
+                bake([out[n]], im, a, F, spp, False, kind)
+                for h in hid: out[h].hide_render = h in base_hidden
+            v = px(im).mean(2); np.save(f'{dst}/{layer}{a}.npy', v); bpy.data.images.remove(im); log(layer, a, 'mean', round(float(v.mean()), 4), 'p99', round(float(np.percentile(v, 99)), 3))
+    export(group, out, dst); log('done')
+def export(group, out, dst):
+    head = {'meshes': [], 'pics': {}}; blob = bytearray()
+    def put(arr):
+        while len(blob) % 4: blob.append(0)
+        o = len(blob); blob.extend(arr.tobytes()); return o
+    for a, obs in list(group.items()) + [('N', [out[n] for n in ('jalousie', 'transom', 'bulb')])]:
+        for o in obs:
+            me = o.data; me.calc_loop_triangles(); nt = len(me.loop_triangles); tl = np.zeros(nt * 3, 'i'); me.loop_triangles.foreach_get('loops', tl)
+            n = len(me.loops); vi = np.zeros(n, 'i'); me.loops.foreach_get('vertex_index', vi); co = np.zeros(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[vi]
+            nr = np.zeros(n * 3, 'f'); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); pos = np.c_[co[:, 0], co[:, 2], -co[:, 1]]; nr = np.c_[nr[:, 0], nr[:, 2], -nr[:, 1]]
+            layer = 'atlas' if a != 'N' else 'pic'; uv = np.zeros(n * 2, 'f'); me.uv_layers[layer].data.foreach_get('uv', uv); uv = np.clip(uv.reshape(-1, 2), 0, 1); uv[:, 1] = 1 - uv[:, 1]
+            pr = np.ones((n, 4), 'f')
+            if 'props' in me.attributes:
+                f = np.zeros(len(me.polygons) * 4, 'f'); me.attributes['props'].data.foreach_get('color', f); tot = np.zeros(len(me.polygons), 'i'); me.polygons.foreach_get('loop_total', tot); pr = np.repeat(f.reshape(-1, 4), tot, 0)
+            lo, hi = pos.min(0), pos.max(0); ext = np.maximum(hi - lo, 1e-6); lo_ = lo
+            q = np.c_[np.round((pos - lo_) / ext * 65535), np.zeros(n)].astype('u2'); nq = np.c_[np.round(nr * 127), np.zeros(n)].astype('i1'); uq = np.round(uv * 65535).astype('u2'); pq = np.round(np.clip(pr, 0, 1) * 255).astype('u1')
+            raw = np.concatenate([q.view('u1').reshape(n, -1), nq.view('u1').reshape(n, -1), uq.view('u1').reshape(n, -1), pq.reshape(n, -1)], 1); _, first, inv = np.unique(raw, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+            order = np.argsort(first); rank = np.empty_like(order); rank[order] = np.arange(len(order)); ids = rank[inv][tl]; keep = first[order]
+            tri = ids.reshape(-1, 3); tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]; big = len(keep) > 65535
+            loc = o.location; piv = [loc[0], loc[2], -loc[1]]
+            head['meshes'].append(dict(name=o.name, atlas=a, pivot=[round(x, 5) for x in piv], min=lo.tolist(), ext=ext.tolist(), nv=len(keep), ni=int(tri.size), big=bool(big),
+                pos=put(q[keep]), nor=put(nq[keep]), uv=put(uq[keep]), prop=put(pq[keep]), idx=put(tri.ravel().astype('u4' if big else 'u2'))))
+    for n, (c, w, h, r) in room.PICS.items():
+        from kit import rotm
+        head['pics'][n] = dict(at=list(c), w=w, h=h, rot=rotm(r).T.ravel().round(6).tolist())
+    j = json.dumps(head).encode(); j += b' ' * (-len(j) % 4)
+    open(f'{dst}/bunk.bin', 'wb').write(len(j).to_bytes(4, 'little') + j + bytes(blob)); print('bunk.bin', len(blob), 'verts', sum(m['nv'] for m in head['meshes']), 'tris', sum(m['ni'] for m in head['meshes']) // 3)

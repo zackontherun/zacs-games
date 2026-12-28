@@ -1,0 +1,63 @@
+// The player's body: where he stands, how he turns his head, breathing, walking, leaning.
+import { Vector3 } from 'three'
+import { cam, U } from './gfx'
+const { sin, cos, PI, abs, min, max, exp, hypot, atan2, asin, sqrt } = Math
+export const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), smooth = x => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k
+// p: eye position, at: what he faces, look: how far the head turns [yaw, up, down], lean stations return to their parent
+export const ST = {
+  cover: { p: [1.41, 1.19, .82], at: [1.40, .77, .43], look: [.16, .3, .12], up: 'desk' },
+  book: { p: [1.40, 1.165, .545], at: [1.40, .765, .455], look: [.12, .5, .12], up: 'desk' },
+  desk: { p: [1.40, 1.235, .98], at: [1.44, .93, .16], look: [9, 1, 1] },
+  dial: { p: [1.68, 1.10, .60], at: [1.71, .835, .29], look: [.35, .9, .3], up: 'desk' },
+  door: { p: [-.10, 1.52, .98], at: [-.12, 1.22, 0], look: [9, 1.1, 1.2], stand: 1 },
+  press: { p: [-.05, 1.44, .40], at: [-.30, 1.24, 0], look: [.5, .5, .5], up: 'door', stand: 1 },
+  gap: { p: [-.03, .028, .20], at: [0, .034, -.6], look: [.35, .12, .05], up: 'door', fov: 38 },
+  lockRavi: { p: [-.98, 1.42, 1.24], at: [-.93, 1.17, .3], look: [9, 1, 1.3], stand: 1 },
+  lockLee: { p: [-1.52, 1.42, 1.24], at: [-1.50, 1.05, .3], look: [9, 1, 1.3], stand: 1 },
+  low: { p: [-1.50, .78, .98], at: [-1.47, .2, .32], look: [.6, .8, .3], up: 'lockLee' },
+  orders: { p: [.64, 1.52, .56], at: [.725, 1.53, 0], look: [.4, .4, .4], up: 'door' },
+  bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
+  aisle: { p: [0, 1.56, 3.75], at: [0, 1.2, 7.4], look: [9, 1.1, 1.1], stand: 1 },
+  window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
+}
+const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
+export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0 }
+const near = (a, b) => { let d = (a - b) % (2 * PI); return b + (d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d) }
+export function go(name, dur) {
+  if (rig.at === name && rig.t >= 1) { rig.ox *= .999; return Promise.resolve() }
+  let s = ST[name], a = rig.p.clone(), b = new Vector3(...s.p), d = hypot(a.x - b.x, a.z - b.z), yaw = rig.yaw + rig.ox, y1 = near(yawOf(s), yaw)
+  rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
+  if (d > 1.15) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
+  rig.dur = dur || clamp(.55 + d * .62, .6, 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
+  return new Promise(ok => rig.onArrive = ok)
+}
+export function look(dx, dy) { let k = 1.55 / innerHeight * 1.25; rig.vx = dx * k; rig.vy = dy * k; rig.ox += rig.vx; rig.oy += rig.vy }
+export function turnTo(x, y, z, k = 1) {   // a glance the player can always override
+  let yaw = near(atan2(-(x - rig.p.x), -(z - rig.p.z)), rig.yaw + rig.ox); rig.glance = { yaw: yaw - rig.yaw, pitch: asin(clamp((y - rig.p.y) / hypot(x - rig.p.x, y - rig.p.y, z - rig.p.z), -1, 1)) - rig.pitch, k }
+}
+export function step(dt) {
+  let s = ST[rig.at]; rig.phase += dt
+  if (rig.t < 1) {
+    let f = rig.from; rig.t = min(1, rig.t + dt / rig.dur); let k = smooth(rig.t)
+    if (f.mid) { let u = 1 - k; rig.p.set(0, 0, 0).addScaledVector(f.a, u * u).addScaledVector(f.mid, 2 * u * k).addScaledVector(f.b, k * k) } else rig.p.lerpVectors(f.a, f.b, k)
+    // look where he walks, then at the thing
+    let yk = smooth(rig.t * (f.mid ? 1.05 : 1.25)); rig.yaw = mix(f.yaw, f.y1, yk); rig.pitch = mix(f.pitch, f.p1, smooth(rig.t * 1.1 - .1)) - (f.d > 1 ? .10 * sin(PI * rig.t) : 0); rig.fov = mix(f.fov, f.f1, k)
+    if (f.d > .8) { let n = max(1, Math.round(f.d / .68)), q = rig.t * n; rig.bob = sin(PI * (q % 1)) * .026 * sin(PI * clamp(rig.t * 1.15)); if (Math.floor(q) > rig.stepped) { rig.stepped = Math.floor(q); rig.onStep?.() } }
+    if (rig.t === 1) { let g = rig.onArrive; rig.onArrive = null; rig.bob = 0; g?.() }
+  }
+  if (rig.glance && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
+  if (rig.grab) rig.glance = null; else { rig.ox += rig.vx * dt * 60 * .9; rig.oy += rig.vy * dt * 60 * .9; let k = exp(-dt * 5.2); rig.vx *= k; rig.vy *= k }
+  // soft stops: the neck resists instead of hitting a wall
+  let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), lo = lx < 5 ? -dn : -dn - rig.pitch, hi = lx < 5 ? up : up - rig.pitch
+  if (lx < 5 && abs(rig.ox) > lx) rig.ox = mix(rig.ox, Math.sign(rig.ox) * lx, stop); if (rig.oy > hi) rig.oy = mix(rig.oy, hi, stop); if (rig.oy < lo) rig.oy = mix(rig.oy, lo, stop)
+  if (lx < 5) { let k = exp(-dt * (rig.grab ? 0 : .9)); rig.ox *= k; rig.oy *= k }
+  let b = rig.breath, w = rig.phase, br = sin(w * 1.45) * b, sw = sin(w * .61 + 1) * .6 + sin(w * .37) * .4
+  rig.shake *= exp(-dt * 4.2); rig.jolt *= exp(-dt * 7); rig.roll += (rig.rollTo - rig.roll) * (1 - exp(-dt * 3))
+  let sh = rig.shake, yaw = rig.yaw + rig.ox + .0065 * sw + sh * .02 * sin(w * 47), pit = rig.pitch + rig.oy + .0042 * br + sh * .024 * sin(w * 53) - rig.jolt * .03
+  cam.position.copy(rig.p).add(rig.extra); cam.position.y += .0042 * br - rig.bob + sh * .006 * sin(w * 61); cam.position.x += .004 * sw + sin(PI * rig.stepped) * rig.bob
+  cam.rotation.set(pit, yaw, rig.roll + .004 * sw - rig.vx * .22, 'YXZ')
+  let wide = cam.aspect > 1, base = rig.fov || (wide ? 48 : clamp(66 + (.46 - cam.aspect) * 60, 60, 74)); if (wide && rig.fov) base = rig.fov * .8
+  if (abs(cam.fov - base) > .01) { cam.fov = base; cam.updateProjectionMatrix() }
+  cam.updateMatrixWorld(); U.eye.value.copy(cam.position)
+}
+export function reset(name) { let s = ST[name]; rig.at = name; rig.t = 1; rig.p.set(...s.p); rig.yaw = yawOf(s); rig.pitch = pitOf(s); rig.ox = rig.oy = rig.vx = rig.vy = rig.bob = 0; rig.fov = s.fov || 0; rig.roll = rig.rollTo = 0; rig.glance = null; rig.onArrive = null; rig.extra.set(0, 0, 0) }

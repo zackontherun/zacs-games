@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --outfile=night.js"
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2021,safari15 --outfile=night.js",
+    "dev": "esbuild src/main.js --bundle --sourcemap=inline --format=iife --outfile=night.js --watch"
   },
   "dependencies": {
+    "fflate": "0.8.2",
     "three": "0.188.0"
   },
   "devDependencies": {

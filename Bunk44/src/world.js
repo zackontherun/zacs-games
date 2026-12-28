@@ -1,0 +1,115 @@
+// Things in the bunk that move: book, dial, cord, doors, torch, sky, clock, visitors.
+import { Mesh, Group, Vector3, Quaternion, Matrix4, Raycaster, Vector2 } from 'three'
+import { scene, cam, U, obj, pics, mat, skyMat, flatMat, quad, geometry, place, canvas } from './gfx'
+import * as paper from './paper'
+import { clamp, smooth, mix } from './rig'
+import { hand } from './hand'
+const { sin, cos, PI, abs, min, max, exp, atan2, hypot } = Math
+export const V = (x, y, z) => new Vector3(x, y, z)
+export const W = { L: { lamp: 0, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }, T: { lamp: 0, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }, bolt: 0, door: 0, doorTo: 0, handle: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, fanV: 1, recv: 0, held: false, dial: 0, ring: 0, dawn: 0, torch: false, minutes: 118, rattle: 0, flicker: 0, expo: 1 }
+export const pic = {}
+const TINT = { lamp: [1, .64, .34], corr: [.80, 1, .76], moon: [.42, .60, 1], tube: [.88, 1, .90], spill: [.86, 1, .80] }
+export const book = { x: 1.40, z: .475, w: .236, h: .32, y: .766, sheets: [], top: 0 }
+function picture(name, tex, probe, live = 1) { let p = pics[name], m = new Mesh(quad(p.w, p.h), mat({ tex: paper.tex(tex), pic: true, live, probe })); place(m, p); if (name === 'p_dial') m.translateZ(.0032); scene.add(m); pic[name] = m; return m }
+class Sheet {
+  constructor(tex, i, stiff) {
+    let n = stiff ? 2 : 22; this.n = n; this.stiff = stiff; this.i = i; this.f = 0; this.to = 0; this.canvas = tex; this.tex = paper.tex(tex); this.mesh = new Mesh(quad(book.w * (stiff ? 1.04 : 1), book.h * (stiff ? 1.03 : 1), 1, n), mat({ tex: this.tex, pic: true, live: 1, probe: [.10, .02, .5] })); this.mesh.material.uniforms.pic.value = stiff ? 2 : 1
+    this.mesh.position.set(book.x, book.y + .013 - i * .0012, book.z - book.h / 2); this.mesh.frustumCulled = false; scene.add(this.mesh); this.bend()
+  }
+  bend() {   // hinge at the far edge; the near edge lifts first and rolls over the top
+    let a = this.mesh.geometry.attributes, h = book.h * (this.stiff ? 1.03 : 1), y = 0, z = 0, n = this.n, ds = h / n, w = book.w / 2 * (this.stiff ? 1.04 : 1), lift = this.stiff ? 0 : .012
+    for (let j = 0; j <= n; j++) {
+      let s = j / n, ph = this.stiff ? this.f * PI * .985 : PI * .985 * smooth(clamp(this.f * 1.7 - .7 * (1 - s))) + (this.f < .02 && book.top === this.i ? lift * s * s * 3 : 0)
+      for (let k = 0; k < 2; k++) { a.position.setXYZ(j * 2 + k, k ? w : -w, y + this.f * (this.i * .0024), z); a.normal.setXYZ(j * 2 + k, 0, cos(ph), -sin(ph)) } y += sin(ph) * ds; z += cos(ph) * ds
+    } a.position.needsUpdate = a.normal.needsUpdate = true
+  }
+  step(dt) { if (this.f === this.to && !this.held) return; this.f = this.held ? this.f + (this.to - this.f) * (1 - exp(-dt * 30)) : abs(this.to - this.f) < .004 ? this.to : this.f + (this.to - this.f) * (1 - exp(-dt * 7.5)); this.bend() }
+}
+export const pagePoint = (u, v, up = .002) => V(book.x + (u - .5) * book.w, book.y + .013 + up, book.z - book.h / 2 + v * book.h)
+let wheel, cord, clockH, clockM, pencil, left, stop_
+export function build() {
+  let sky = new Mesh(quad(34, 14), skyMat(1)); sky.position.set(0, 3, 13); sky.rotation.y = PI; scene.add(sky); let s2 = new Mesh(quad(40, 12), skyMat(-1)); s2.position.set(0, 3, -7); scene.add(s2)
+  picture('p_orders', paper.art.p_orders(), [.35, .08, .4]); picture('p_card', paper.art.p_card(), [.25, .05, .4]); picture('p_calendar', paper.art.p_calendar(), [.3, .1, .4]); picture('p_44', paper.art.p_44(), [.05, .15, .4])
+  picture('p_nameRavi', paper.art.p_nameRavi(), [.12, .2, .4]); picture('p_nameLee', paper.art.p_nameLee(), [.12, .2, .4]); picture('p_bunk1', paper.art.p_bunk1(), [.05, .25, .4]); picture('p_bunk2', paper.art.p_bunk2(), [.05, .25, .4]); picture('p_torch', paper.art.p_torch(), [.2, .05, .4]); picture('p_cig', paper.art.p_cig(), [.02, .1, .2])
+  picture('p_clock', paper.clockFace(), [.6, .2, .5]); picture('p_note', paper.art.p_note(), [.1, .1, .2]); picture('p_birthday', paper.art.p_birthday(), [.02, .08, .15]); picture('p_photo', paper.photo(), [.1, .1, .2])
+  // clock hands
+  let bar = (w, h, z) => { let g = quad(w, h); g.translate(0, h * .42, 0); let m = new Mesh(g, flatMat('void main(){o=vec4(grade(vec3(.004)),1.);}')); m.position.set(.2, 2.79, .0445 + z); scene.add(m); return m }; clockH = bar(.010, .058, 0); clockM = bar(.007, .086, .0006)
+  // locker doors carry their notes, the room door carries its bolt
+  let own = (m, d, x, y) => { obj[d].attach(m); m.position.set(x, y, -.0112); m.rotation.set(0, PI, 0) }; own(pic.p_note, 'lockRavi', -.155, .47); own(pic.p_photo, 'lockRavi', -.125, .28); obj.lockRavi.attach(pic.p_nameRavi) ; obj.lockLee.attach(pic.p_nameLee)
+  pic.p_nameRavi.position.set(-.138, .63, .0092); pic.p_nameLee.position.set(-.138, .63, .0092)
+  obj.door.attach(obj.bolt); obj.door.attach(obj.handle); obj.door.attach(pic.p_44); obj.torch.attach(pic.p_torch); W.boltX = obj.bolt.position.x
+  // phone dial
+  let d = picture('p_dial', paper.dialPlate(), [.2, .04, .4]); wheel = new Mesh(quad(.114, .114), mat({ tex: paper.tex(paper.dialWheel()), pic: true, live: 1, probe: [.2, .04, .4] })); wheel.position.z = .0022; d.add(wheel); stop_ = new Mesh(quad(.030, .006), mat({ tex: paper.tex(paper.metal()), pic: true, live: 1 })); stop_.position.set(cos(-.24) * .048, sin(-.24) * .048, .0034); stop_.rotation.z = -.24; d.add(stop_)
+  cord = new Mesh(coil(), flatMat('void main(){vec3 n=normalize(N),l=normalize(lampAt-P),v=normalize(eye-P);float d=max(0.,dot(n,l)),s=pow(max(0.,dot(n,normalize(l+v))),30.);float r=length(lampAt-P);o=vec4(grade(lamp*(d*.012+s*.12)/(r*r+.05)+corr*.006+tube*.02+vec3(.0015)),1.);}')); cord.frustumCulled = false; scene.add(cord)
+  // strength book: board, block of older sheets, cover
+  let board = new Mesh(boxGeo(book.w * 1.04, .012, book.h * 1.03), mat({ tex: paper.tex(paper.edge()), pic: true, live: 1, probe: [.1, .02, .5] })); board.position.set(book.x, book.y + .0045, book.z); scene.add(board); book.board = board
+  pencil = new Group(); let pm = new Mesh(pencilGeo(), mat({ vcol: true, live: 1 })); pencil.add(pm); pencil.visible = false; scene.add(pencil)
+  let g = hand.mesh.geometry.clone(), src = hand.gripPose(), p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] = -src.p[i]; p[i + 1] = src.p[i + 1]; p[i + 2] = src.p[i + 2]; n[i] = -src.n[i]; n[i + 1] = src.n[i + 1]; n[i + 2] = src.n[i + 2] }
+  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.05, .03, .12] })); left.frustumCulled = false; left.visible = false; scene.add(left)
+  W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
+  for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
+}
+export function pages(list) { for (let s of book.sheets) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.tex.dispose() } book.sheets = [new Sheet(paper.cover(), 0, true), ...list.map((c, i) => new Sheet(c, i + 1))]; book.top = 0 }
+export function flip(d) { let b = book, n = b.sheets.length - 1; if (d > 0 && b.top < n) { b.sheets[b.top].to = 1; b.top++; return true } if (d < 0 && b.top > 1) { b.top--; b.sheets[b.top].to = 0; return true } return false }
+export function closeBook() { for (let s of book.sheets) s.to = 0; book.top = 0 }
+function boxGeo(w, h, d) { let g = quad(1, 1), p = [], n = [], u = [], I = [], F = [[[0, 0, d / 2], [w, 0, 0], [0, h, 0], [0, 0, 1]], [[0, h / 2, 0], [w, 0, 0], [0, 0, -d], [0, 1, 0]], [[-w / 2, 0, 0], [0, 0, d], [0, h, 0], [-1, 0, 0]], [[w / 2, 0, 0], [0, 0, -d], [0, h, 0], [1, 0, 0]]]; F.forEach(([c, a, b, m], i) => { for (let [s, t] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(c[0] + a[0] * s + b[0] * t, c[1] + a[1] * s + b[1] * t, c[2] + a[2] * s + b[2] * t); n.push(...m); u.push(s + .5, t + .5) } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3) }); return geometry(new Float32Array(p), new Float32Array(n), new Float32Array(u), new Uint8Array(p.length / 3 * 4).fill(255), new Uint16Array(I)) }
+function pencilGeo() {   // tip at the origin, body along +y
+  let R = [[0, 0, [20, 18, 18]], [.0008, .003, [20, 18, 18]], [.0036, .017, [190, 140, 80]], [.0037, .0171, [170, 96, 14]], [.0037, .148, [170, 96, 14]], [.0040, .1481, [150, 140, 120]], [.0040, .158, [150, 140, 120]], [.0036, .1581, [170, 70, 66]], [.0034, .168, [180, 80, 74]], [0, .1695, [180, 80, 74]]], p = [], n = [], c = [], I = [], k = 8
+  R.forEach(([r, y, q], j) => { for (let i = 0; i < k; i++) { let a = i / k * 2 * PI; p.push(r * cos(a), y, r * sin(a)); n.push(cos(a), 0, sin(a)); c.push(...q.map(x => (x / 255) ** 2 * 255), 255); if (j) { let a0 = (j - 1) * k + i, b0 = (j - 1) * k + (i + 1) % k; I.push(a0, a0 + k, b0, b0, a0 + k, b0 + k) } } }); return geometry(new Float32Array(p), new Float32Array(n), new Float32Array(p.length / 3 * 2), new Uint8Array(c), new Uint16Array(I))
+}
+const CN = 300, CR = 5
+function coil() { let I = []; for (let i = 0; i < CN - 1; i++) for (let k = 0; k < CR; k++) { let a = i * CR + k, b = i * CR + (k + 1) % CR; I.push(a, a + CR, b, b, a + CR, b + CR) } return geometry(new Float32Array(CN * CR * 3), new Float32Array(CN * CR * 3), new Float32Array(CN * CR * 2), new Uint8Array(CN * CR * 4), new Uint16Array(I)) }
+const ca = V(), cb = V(), cm = V(), c0 = V(), c1 = V(), cc = V(), ct = V(), cu = V(), cv = V(), cn = V()
+function stretch() {
+  ca.set(1.625, .778, .19); cb.set(-.098, -.03, 0).applyQuaternion(obj.receiver.quaternion).add(obj.receiver.position); let d = ca.distanceTo(cb); cm.addVectors(ca, cb).multiplyScalar(.5); cm.y -= max(.02, .42 - d * .5); cm.z -= .02; cm.x -= .16 + .12 * W.recv
+  let p = cord.geometry.attributes.position, n = cord.geometry.attributes.normal, bez = (u, o) => o.set(0, 0, 0).addScaledVector(ca, (1 - u) * (1 - u)).addScaledVector(cm, 2 * u * (1 - u)).addScaledVector(cb, u * u), r = .0068, turns = 40
+  for (let i = 0; i < CN; i++) {
+    let u = i / (CN - 1); bez(u, c0); bez(min(1, u + .01), c1); ct.subVectors(c1, bez(max(0, u - .01), cc)).normalize(); cu.set(0, 0, 1).cross(ct).normalize(); cv.crossVectors(ct, cu); let a = u * turns * 2 * PI, q = r * smooth(u * 14) * smooth((1 - u) * 14); c0.y = max(c0.y, .7725)
+    cc.copy(c0).addScaledVector(cu, cos(a) * q).addScaledVector(cv, sin(a) * q); for (let k = 0; k < CR; k++) { let b = k / CR * 2 * PI; cn.set(0, 0, 0).addScaledVector(cu, cos(a) * cos(b)).addScaledVector(cv, sin(a) * cos(b)).addScaledVector(ct, sin(b)); p.setXYZ(i * CR + k, cc.x + cn.x * .0021, cc.y + cn.y * .0021, cc.z + cn.z * .0021); n.setXYZ(i * CR + k, cn.x, cn.y, cn.z) }
+  } p.needsUpdate = n.needsUpdate = true
+}
+const tq = new Quaternion(), tp = V(), m4 = new Matrix4(), bx = V(), by = V(), bz = V()
+const frame = (q, x, y, z) => { bx.copy(x).normalize(); by.copy(y).addScaledVector(bx, -y.dot(bx)).normalize(); bz.crossVectors(bx, by); return q.setFromRotationMatrix(m4.makeBasis(bx, by, bz)) }
+export const fig = { it: { on: false, x: 0, z: -1, yaw: 0 }, ravi: { on: false, x: 0, z: -1, yaw: 0 } }
+let time = 0
+export function update(dt, t) {
+  time += dt; U.time.value = time
+  for (let k in W.L) W.L[k] += (W.T[k] - W.L[k]) * (1 - exp(-dt * (k === 'spill' ? 9 : 5)))
+  let L = W.L, hum = 1 - .05 * (sin(time * 31) > .93 ? 1 : 0) - .02 * sin(time * 7.3), f = W.flicker > 0 ? (sin(time * 43) + sin(time * 71) > .1 ? 1 : .12) : 1; W.flicker = max(0, W.flicker - dt)
+  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).multiplyScalar(L.corr * hum * (W.corrF ?? 1)); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * 5); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
+  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.gap.value = L.corr * 1.5 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
+  // the eye opens up away from the lamp
+  let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * .7, W.torch && W.torchOn ? .55 : 0)
+  let want = W.expo * mix(2.9, 1.0, see); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))
+  // doors and hardware
+  W.door += (W.doorTo - W.door) * (1 - exp(-dt * 3.4)); W.rattle *= exp(-dt * 7); obj.door.rotation.y = W.door + W.rattle * .012 * sin(time * 58); obj.bolt.position.x = W.boltX + W.bolt * .083 + W.rattle * .002 * sin(time * 77); obj.bolt.rotation.x = -W.boltTurn || 0; obj.handle.rotation.z = -W.handle * .62 - W.rattle * .03 * sin(time * 49)
+  for (let k of ['lockRavi', 'lockLee']) { W[k] += (W[k + 'To'] - W[k]) * (1 - exp(-dt * 5)); obj[k].rotation.y = W[k] }
+  W.fanV += (W.fan - W.fanV) * (1 - exp(-dt * .7)); W.fanA = (W.fanA || 0) + dt * 4.4 * W.fanV; obj.fan0.rotation.y = W.fanA; obj.fan1.rotation.y = -W.fanA * .93 + 1
+  // receiver: cradle or ear
+  let h = W.home.recv, r = obj.receiver; W.recv += ((W.held ? 1 : 0) - W.recv) * (1 - exp(-dt * 7)); let k = smooth(W.recv), wide = cam.aspect > 1
+  tp.set(wide ? .15 : .088, -.075, -.215).applyMatrix4(cam.matrixWorld); frame(tq, bx.set(.22, -1, -.30).transformDirection(cam.matrixWorld).clone(), by.set(1, .22, .10).transformDirection(cam.matrixWorld).clone())
+  r.position.lerpVectors(h.p, tp, k); r.position.y += sin(k * PI) * .05; r.quaternion.slerpQuaternions(h.q, tq, k); if (W.ring && !W.held) { r.position.y += abs(sin(time * 95)) * .0016 * W.ring; r.rotation.z += sin(time * 88) * .006 * W.ring } r.material.uniforms.live.value = k; r.material.uniforms.probe.value.set(.15, .08, .3)
+  if (k > .002 || W.ring || !cord.done) { stretch(); cord.done = k <= .002 && !W.ring }
+  pic.p_dial.material.uniforms.live.value = 1; wheel.rotation.z = -W.dial
+  for (let s of book.sheets) s.step(dt)
+  clockM.rotation.z = -W.minutes / 60 * 2 * PI; clockH.rotation.z = -W.minutes / 720 * 2 * PI
+  // torch in the left hand
+  let o = obj.torch, th = W.home.torch; W.torchK = (W.torchK || 0) + ((W.torch ? 1 : 0) - (W.torchK || 0)) * (1 - exp(-dt * 6)); let tk = smooth(W.torchK); tp.set(wide ? -.21 : -.098, -.158 + .01 * sin(time * 1.4), -.335).applyMatrix4(cam.matrixWorld); let to = by.set(.02, .10, -1).transformDirection(cam.matrixWorld).clone(); W.aim ||= to.clone(); W.aim.lerp(to, 1 - exp(-dt * 9)).normalize()
+  bz.copy(W.aim); bx.set(0, 1, 0).cross(bz).normalize(); by.crossVectors(bz, bx); tq.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); if (tk > .001) { let q0 = W.torchFix ||= torchFix(); tq.multiply(q0); o.position.lerpVectors(th.p, tp, tk); o.quaternion.slerpQuaternions(th.q, tq, tk) } o.material.uniforms.live.value = tk; o.material.uniforms.probe.value.set(.04, .03, .12)
+  U.torch.value += ((W.torch && W.torchOn ? 1.25 : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld))
+  left.visible = tk > .5; if (left.visible) { left.position.set(wide ? -.245 : -.128, -.222 + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
+  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.z < -.1 ? 1.1 : .25 + .5 * W.door, .03, .5) } }
+}
+const q1 = new Quaternion().setFromAxisAngle(V(1, 0, 0), .38).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), .95)).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), -.22))
+function torchFix() { // its rest pose was baked lying down: undo that turn so the lens looks along +z
+  return new Quaternion().setFromAxisAngle(V(0, 1, 0), 34 * PI / 180).multiply(new Quaternion().setFromAxisAngle(V(1, 0, 0), PI / 2)).invert()
+}
+export function holdPencil(p, up, visible = true) { pencil.visible = visible; if (p) { pencil.position.copy(p); pencil.quaternion.setFromUnitVectors(tp.set(0, 1, 0), bx.copy(up).normalize()) } }
+// ---- picking -----------------------------------------------------------
+const ray = new Raycaster(), nd = new Vector2(), dir = V()
+export function rayAt(x, y) { nd.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(nd, cam); return ray.ray }
+export function onPlane(r, axis, v) { let k = 'xyz'[axis], t = (v - r.origin[k]) / r.direction[k]; return t > 0 ? r.at(t, V()) : null }
+export function hitBox(r, [x, y, z, w, h, d]) { let t0 = 0, t1 = 99; for (let [o, e, c, s] of [[r.origin.x, r.direction.x, x, w], [r.origin.y, r.direction.y, y, h], [r.origin.z, r.direction.z, z, d]]) { let i = 1 / (e || 1e-9), a = (c - s / 2 - o) * i, b = (c + s / 2 - o) * i; if (a > b) [a, b] = [b, a]; t0 = max(t0, a); t1 = min(t1, b); if (t0 > t1) return null } return t0 }
+export function screen(v) { let p = v.clone().project(cam); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, front: p.z < 1 } }
+export function dialAt(x, y) { let r = rayAt(x, y), d = pic.p_dial, n = V(0, 0, 1).applyQuaternion(d.quaternion), t = tp.copy(d.position).sub(r.origin).dot(n) / r.direction.dot(n), p = r.at(t, V()); let l = p.clone().sub(d.position).applyQuaternion(d.quaternion.clone().invert()); return { a: atan2(l.y, l.x), r: hypot(l.x, l.y), p } }
+export const dialPoint = (i, turn) => { let a = paper.dialAngle(i) - turn; return V(cos(a) * .0383, sin(a) * .0383, .004).applyQuaternion(pic.p_dial.quaternion).add(pic.p_dial.position) }
