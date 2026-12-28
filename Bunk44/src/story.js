@@ -67,6 +67,8 @@ on.title = async () => {
 function common() { rings(); clockwork(); weather() }
 hooks.again = () => { saved.resume = null; save(); title() }
 
+/** Why Ravi is not always in the same place: Lee has told this many times, and no longer knows which way it went. */
+const AGAIN = ['Each time I tell it, he is somewhere else.', 'I was awake. I heard everything.', 'Some nights I open the door.', 'Some nights I pick up the phone.', 'Eight beds. I still count.']
 // ---- last parade: the lie -----------------------------------------------
 const hover = i => { let b = boxAt(i); pen.tu = (b.x + 4) / 768; pen.tv = (b.y + 2) / 1040; pen.tup = .016 }
 async function marked(i, secs) {   // the pencil waits over the box
@@ -88,7 +90,7 @@ async function roll() {
   await wait(.55); await you('present', .5); level('fan', 1); lightning(.25); await wait(.8)
   sergeant('s_tan'); await wait(.55); await r('r_tan'); await marked(6, 9); await wait(.25); sergeant('s_wee'); await wait(.55); await r('r_wee'); await marked(7, 9)
   await wait(.4); penRest(); await sergeant('s_out'); play('clack', { at: [-.6, 1.3, .1], g: 1 }); W.T.tube = 0; W.tubeF = 0; for (let i = 0; i < 4; i++) { play('boot' + i % 3, { at: [.2, .1, 1.5 - i * .8], g: .7 - i * .12 }); await wait(.55) } play('door_open', { at: [0, 1, 0], g: .5, rate: 1.15 }); await wait(.5)
-  await eyes(1, 1.6); play('latch', { at: [0, 1, 0], g: .6 }); hush(.25, .8); await wait(.6); await titleCard('BUNK 44', 'Pulau Tekong, 1996'); night()
+  await eyes(1, 1.6); play('latch', { at: [0, 1, 0], g: .6 }); hush(.25, .8); await wait(.6); await titleCard('BUNK 44', saved.nights ? AGAIN[min(saved.nights, AGAIN.length) - 1] : 'Pulau Tekong, 1996'); night()
 }
 
 // ---- 0158 ---------------------------------------------------------------

@@ -76,7 +76,8 @@ const name = t => card(512, 116, '#a9a78a', g => { g.font = '66px bform'; g.fill
 export function clockFace() { let [c, g] = sheet(384, 384, '#cfcbb8', .7), r = 192; g.translate(r, r); g.fillStyle = '#1a1a1a'; g.font = '46px bform'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillRect(-1.5, -178, i % 5 ? 3 : 7, i % 5 ? 9 : 20); g.restore() } for (let i = 1; i < 13; i++) g.fillText(i, Math.sin(i * Math.PI / 6) * 132, -Math.cos(i * Math.PI / 6) * 132 + 3); return c }
 export function dialPlate() {   // fixed digits, seen through the finger wheel
   let [c, g] = sheet(512, 512, '#141312', .3); g.translate(256, 256); g.fillStyle = '#c9bf9f'; g.beginPath(); g.arc(0, 0, 226, 0, 7); g.fill(); g.fillStyle = '#17120e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '58px bform'
-  for (let i = 0; i < 10; i++) { let a = dialAngle(i); g.fillText((i + 1) % 10, Math.cos(a) * 172, -Math.sin(a) * 172 + 4) } return c
+  for (let i = 0; i < 10; i++) { let a = dialAngle(i); g.fillText((i + 1) % 10, Math.cos(a) * 172, -Math.sin(a) * 172 + 4) }
+  g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(0, 0, 231, 0, 7); g.fill(); return c   // a round plate: nothing outside it
 }
 export const dialAngle = i => (62 + i * 29.5) * Math.PI / 180   // 1 sits top right, 0 bottom right, stop at -8 degrees
 export function dialWheel() {

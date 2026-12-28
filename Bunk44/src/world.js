@@ -89,7 +89,8 @@ export function update(dt, t) {
   W.fanV += (W.fan - W.fanV) * (1 - exp(-dt * .7)); W.fanA = (W.fanA || 0) + dt * 4.4 * W.fanV; obj.fan0.rotation.y = W.fanA; obj.fan1.rotation.y = -W.fanA * .93 + 1
   // receiver: cradle or ear
   let h = W.home.recv, r = obj.receiver; W.recv += ((W.held ? 1 : 0) - W.recv) * (1 - exp(-dt * 7)); let k = smooth(W.recv), wide = cam.aspect > 1
-  tp.set(wide ? .15 : .088, -.075, -.215).applyMatrix4(cam.matrixWorld); frame(tq, bx.set(.22, -1, -.30).transformDirection(cam.matrixWorld).clone(), by.set(1, .22, .10).transformDirection(cam.matrixWorld).clone())
+  // held to the right ear: only the mouthpiece shows, low at the edge of what he can see
+  let aside = rig.at === 'dial' ? .022 : 0; tp.set((wide ? .125 : .070) + aside, -.047 - aside, -.128).applyMatrix4(cam.matrixWorld); frame(tq, bx.set(-.20, -.62, -.74).transformDirection(cam.matrixWorld).clone(), by.set(.85, -.42, .10).transformDirection(cam.matrixWorld).clone())
   r.position.lerpVectors(h.p, tp, k); r.position.y += sin(k * PI) * .05; r.quaternion.slerpQuaternions(h.q, tq, k); if (W.ring && !W.held) { r.position.y += abs(sin(time * 95)) * .0016 * W.ring; r.rotation.z += sin(time * 88) * .006 * W.ring } r.material.uniforms.live.value = k; r.material.uniforms.probe.value.set(.15, .08, .3)
   if (k > .002 || W.ring || !cord.done) { stretch(); cord.done = k <= .002 && !W.ring }
   pic.p_dial.material.uniforms.live.value = 1; wheel.rotation.z = -W.dial

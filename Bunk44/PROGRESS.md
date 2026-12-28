@@ -22,3 +22,16 @@ Branch `bunk44-next`. Never merge to `main` or deploy without Zachary's yes: `ma
 Build: `npm i && npm run build`. Add `?fps` to see the frame counter and `?test` for the test hooks (`window.B`).
 
 Bake: `python tools/blender/scene.py bake out` then `python tools/blender/pack.py out assets` (needs `bpy`, `numpy`, `pillow`, `oidn`, and the MakeHuman data in `MH_DATA`).
+
+## Reviews
+Round 1 (28 Dec 2026, two independent reviewers, build 6f1d810): critic 6.1 overall (immersion 7, horror 7, gameplay 5, story 7, controls 4, visuals 7, sound 6 not heard, reliability 3). Tester: reliability 4, controls 6.
+Fixed after it: second night never started; correcting the book during the first call locked "door" nights; handle opened only on a perfect bolt; leaning on the door did not hold it; first night could skip the knocking; the lie happened by itself; erasing took 30 s; calls overlapped; the view slid off the book; 30 Hz phones went blurry; late or missing files; sleepers' bodies; bolt that never met its keep; receiver and dial.
+
+## Rules worth keeping
+- Correcting the book is what ends it. Starting to erase before anything has knocked makes it come running (`G.hurry`).
+- One call at a time (`talk`). A number dialled over a voice is placed when the line clears (`G.wish`).
+- Lean views (`look[0] < 5`) never get a full head turn from the script.
+- `newNight` empties `G` completely. Anything that must survive a night belongs in `saved`.
+
+## Not tested
+A real phone (frame rate, heat, Safari), and nobody has listened to it by ear.

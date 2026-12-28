@@ -213,8 +213,9 @@ def beds():
                 for y in (.40, .80, 1.33, 1.72): tgt.cyl((x, y, zc), .011, .87, 'bedmetal', 'z', 8)
                 for dz in (-.22, 0, .22): tgt.cyl((x, .60, zc + dz), .007, .40, 'bedmetal', 'y', 6); tgt.cyl((x, 1.525, zc + dz), .007, .39, 'bedmetal', 'y', 6)
             for lv, y in enumerate((.36, 1.29)):
-                for z in (zc - .45, zc + .45): tgt.box(((x0 + x1) / 2, y, z), (1.9, .042, .03), 'bedmetal', .004)
-                for i in range(9): tgt.box((x0 + (x1 - x0) * (i + .5) / 9, y - .004, zc), (.03, .006, .88), 'bedmetal', 0)
+                rail = .418 if tgt is not b else .45   # simulated blankets hug the mattress, so this frame stays inside them
+                for z in (zc - rail, zc + rail): tgt.box(((x0 + x1) / 2, y, z), (1.9, .042, .03), 'bedmetal', .004)
+                for i in range(9): tgt.box((x0 + (x1 - x0) * (i + .5) / 9, y - .004, zc), (.03, .006, rail * 1.95), 'bedmetal', 0)
                 for i in range(4): tgt.box(((x0 + x1) / 2, y - .003, zc - .33 + i * .22), (1.9, .005, .025), 'bedmetal', 0)
                 cx = (x0 + x1) / 2; tgt.box((cx, y + .095, zc), (1.86, .15, .86), 'sheet', .035, None, 3)
                 top = y + .17; w = who[(sd, k, lv)]
