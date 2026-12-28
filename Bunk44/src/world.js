@@ -1,5 +1,5 @@
 // Things in the bunk that move: book, dial, cord, doors, torch, sky, clock, visitors.
-import { Mesh, Group, Vector3, Quaternion, Matrix4, Raycaster, Vector2 } from 'three'
+import { Mesh, MeshBasicMaterial, CanvasTexture, Group, Vector3, Quaternion, Matrix4, Raycaster, Vector2 } from 'three'
 import { scene, cam, U, obj, pics, mat, skyMat, flatMat, quad, geometry, place, canvas } from './gfx'
 import * as paper from './paper'
 import { clamp, smooth, mix, rig } from './rig'
@@ -26,7 +26,13 @@ class Sheet {
   step(dt) { let l = this.f < .02 && book.top === this.i ? 1 : 0; if (l !== (this.l || 0)) { this.l = abs(l - (this.l || 0)) < .02 ? l : (this.l || 0) + (l - (this.l || 0)) * (1 - exp(-dt * 9)); this.bend() } if (this.f === this.to && !this.held) return; this.f = this.held ? this.f + (this.to - this.f) * (1 - exp(-dt * 30)) : abs(this.to - this.f) < .004 ? this.to : this.f + (this.to - this.f) * (1 - exp(-dt * 7.5)); this.bend() }
 }
 export const pagePoint = (u, v, up = .002) => V(book.x + (u - .5) * book.w, book.y + .013 + up, book.z - book.h / 2 + v * book.h)
-let wheel, cord, clockH, clockM, pencil, left, stop_
+let wheel, cord, clockH, clockM, pencil, left, stop_, shade
+/** The corridor light is behind whoever stands there, so his shadow falls towards the door. */
+function shadow() {
+  let c = document.createElement('canvas'); c.width = c.height = 128; let g = c.getContext('2d'), blob = (x, y, r, a) => { let k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(0,0,0,${a})`); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128) }
+  blob(64, 78, 58, .55); blob(50, 38, 20, .8); blob(78, 38, 20, .8); blob(64, 56, 34, .45)
+  let m = new Mesh(quad(.78, 1.05), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false })); m.rotation.x = -PI / 2; m.visible = false; scene.add(m); return m
+}
 export function build() {
   let sky = new Mesh(quad(34, 14), skyMat(1)); sky.position.set(0, 3, 13); sky.rotation.y = PI; scene.add(sky); let s2 = new Mesh(quad(40, 12), skyMat(-1)); s2.position.set(0, 3, -7); scene.add(s2)
   picture('p_orders', paper.art.p_orders(), [.35, .08, .4]); picture('p_card', paper.art.p_card(), [.25, .05, .4]); picture('p_calendar', paper.art.p_calendar(), [.3, .1, .4]); picture('p_44', paper.art.p_44(), [.05, .15, .4])
@@ -50,6 +56,7 @@ export function build() {
   left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.frustumCulled = false; left.visible = false; scene.add(left)
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
   for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
+  shade = shadow()
 }
 export function pages(list) { for (let s of book.sheets) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.tex.dispose() } book.top = 0; book.sheets = [new Sheet(paper.cover(), 0, true), ...list.map((c, i) => new Sheet(c, i + 1))]; book.top = 0 }
 export function flip(d) { let b = book, n = b.sheets.length - 1; if (d > 0 && b.top < n) { b.sheets[b.top].to = 1; b.top++; return true } if (d < 0 && b.top > 1) { b.top--; b.sheets[b.top].to = 0; return true } return false }
@@ -102,7 +109,8 @@ export function update(dt, t) {
   U.torch.value += ((W.torch && W.torchOn ? 1.25 * (1 - .75 * W.low) : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); if (W.torchSelf && !W.torch) { U.torch.value += (.9 * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 30)); U.torchAt.value.set(1.93, .83, .60); U.torchTo.value.set(-.02, -.015, 1).normalize() }
   else { U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld)) }
   left.visible = tk > .5; if (left.visible) { left.position.set((wide ? -.245 : -.128) - .06 * W.low, -.222 - .17 * W.low + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
-  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = k === 'it' ? .16 : .55 } }
+  let who = fig.it.on ? fig.it : fig.ravi.on ? fig.ravi : null; shade.visible = !!who && who.z > -2; if (who) shade.position.set(who.x, .006, who.z + .27)
+  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = k === 'it' ? .07 : .50 } }
 }
 const q1 = new Quaternion().setFromAxisAngle(V(1, 0, 0), .38).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), .95)).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), -.22))
 function torchFix() { // its rest pose was baked lying down: undo that turn so the lens looks along +z

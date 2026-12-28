@@ -24,7 +24,10 @@ export function updateUi(dt) {
   if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }
 }
 export const clearUi = () => { cap.className = hint.className = card.className = ''; lid = null }
-export const showMark = v => { mark.hidden = !v }
+/** The pause mark is there when a night begins, then all but disappears. A touch near the top of the screen brings it back. */
+let rest = 0; const wake = ms => { clearTimeout(rest); mark.classList.remove('rest'); rest = setTimeout(() => mark.classList.add('rest'), ms) }
+export const showMark = v => { mark.hidden = !v; if (v) wake(9000) }
+addEventListener('pointerdown', e => { if (!mark.hidden && e.clientY < innerHeight * .16) wake(4000) }, true)
 export const paused = { on: false }
 export const hooks = { again() {} }
 const ROWS = [
