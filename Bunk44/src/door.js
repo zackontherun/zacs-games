@@ -105,7 +105,7 @@ async function afterwards() {
 /** Three taps on the receiver. Either of them can finish it. */
 async function tapTest() {
   for (let round = 0; round < 2; round++) {
-    G.taps = []; G.tapping = true; let t = clock.now; if (!round) wait(1).then(() => { if (G.tapping && !G.taps.length) tip('Tap the receiver, three times', 8) })
+    G.taps = []; G.tapping = true; let t = clock.now; if (!round) wait(1).then(() => { if (G.tapping && !G.taps.length) tip('Tap three times to send the signal', 8) })
     await until(() => !W.held || G.taps.length && clock.now - G.taps[G.taps.length - 1] > .95 || !G.taps.length && clock.now - t > 9, 14); G.tapping = false; untip(); if (!W.held) return false
     if (!G.taps.length) { for (let i = 0; i < 3; i++) { play('tap', { via: 'phone', g: 1.6, rate: .8 }); buzz(12); await wait(.42) } caption('(You tap it. One, two, three.)', '', 2.2, 2); G.taps.length = 3 }
     await wait(.8); if (!W.held) return false
@@ -122,8 +122,10 @@ on.knock = async t => {
   if (k.length === 3) { await knock([.42], { low, g: low ? .75 : 1, text: '(Two knocks back.)' }); G.doorKnows = true } else await knock([], { low, g: .6, text: '(One knock. Then he waits.)' })
 }
 async function tests() {
+  G.checkDoor = true
   let first = saved.nights < 2
   if (!G.doorKnows) { if (rig.at === 'desk') turnTo(0, 1.25, 0, .9); await until(() => over() || G.doorKnows, 6); if (over()) throw CUT; if (!G.doorKnows) { tip(['door', 'press'].includes(rig.at) ? 'Knock three times' : 'Knock on the door, three times', 9); await until(() => over() || G.doorKnows, 15); untip(); if (over()) throw CUT } }
+  G.checkDoor = false
   await beat(.9); if (G.doorKnows && G.phoneKnows) {
     await memory('Two back from the phone. Two back from the door.', 3.2)
     await tell('t_loud', .8)
@@ -132,9 +134,13 @@ async function tests() {
   }
   if (over()) throw CUT
   await tell('t_never', .3)
+  if (!G.result && G.match !== 'under') await memory('The match. Ravi kept the other one. We’d never said a word about it.', 4.6)
+  if (over()) throw CUT
   G.tested = true
-  if (G.match === 'desk') { W.flicker = .5; if (rig.at === 'desk') turnTo(1.585, .78, .55, 1.2); later(first ? 15 : 17, () => { if (!over() && G.match === 'desk') tip('The match, on the desk', 8) }) } else if (G.match === 'pocket') later(4, () => { if (!over() && G.match === 'pocket') tip('Push it under the door', 8) })
-  await until(() => over() || G.result, G.match === 'under' ? 8 : first ? 34 : 26); if (over()) throw CUT
+  if (G.match === 'desk') W.flicker = .5
+  await until(() => over() || G.result, G.match === 'under' ? 8 : first ? 48 : 36)
+  if (over()) throw CUT
+  if (G.result) await beat(4)
 }
 /** A little longer for whoever is on the way with it. */
 async function chance(s) { if (G.match === 'pocket' || G.match === 'under') { await until(() => over() || G.result, s); if (over()) throw CUT; await beat(8) } }
@@ -145,7 +151,7 @@ on.push = async () => {
   if (!there) { caption('(Nobody takes it.)', '', 2.4, 2); await wait(.8); for (let k = 0; k <= 1; k += .12) { slide(1, -.2, .20, k); await wait(.03) } G.match = 'pocket'; await wait(.6); lay(''); return }
   let two = G.real === 'door'; play('cloth', { at: [V.x, .2, -.3], via: 'out', g: 1.2 }); await wait(1.5); play('drag', { at: [0, .02, 0], g: .2, rate: 2.4 }); for (let k = 0; k <= 1; k += .07) { slide(two ? 2 : 1, -.32, .19, k, .5); await wait(.035) } buzz(two ? [12, 80, 12] : 12)
   G.match = 'back'; caption(two ? '(Two matches.)' : '(One match.)', '', 2.6, 2); await wait(1.5); G.result = two ? 'two' : 'one'; if (over()) return
-  if (two) { atDoor('d_kept', .9).catch(() => 0); await wait(2.4); if (!over()) await memory('I’d only pushed one.', 3) } else { dread(.4, .3); await memory('Mine. It gave me back what I’d given it.', 3.8); if (!over()) dread(.18, 2) }
+  if (two) { atDoor('d_kept', .9).catch(() => 0); await wait(2.4); if (!over()) await memory('I’d sent one. He’d added his. Ravi was outside.', 3) } else { dread(.4, .3); await memory('Just mine. Whatever was outside didn’t have Ravi’s match.', 3.8); if (!over()) dread(.18, 2) }
 }
 
 // ---- an ear, a palm --------------------------------------------------------------

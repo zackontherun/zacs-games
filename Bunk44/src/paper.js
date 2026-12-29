@@ -42,7 +42,7 @@ const lines = (g, L, y, font, size, step, col) => L.forEach(l => { if (l) { let 
 export function tonight() {   // the night log: things he wrote, then tried to unwrite
   let [c, g] = form('OCCURRENCES', '28 AUG 96    DUTY RECRUIT: LEE W. M.')
   for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
-  lines(g, ['2230  Last parade. 8 present.', '2240  Lights out.', ['2315  Phone rang. Ravi.', 'x'], ['          I put it down.', 'x'], '2315  Wrong number.', '0000  All asleep.', '0100  All asleep.'], 244, 'lee', 37, 62, INK); return c
+  lines(g, ['2230  Last parade. 8 present.', '2240  Lights out.', ['2245  Call for stretcher.', 'x'], '2245  Guardroom. No report.', '0000  All asleep.', '0100  All asleep.', '0200  Hafiz to relieve me.'], 244, 'lee', 37, 62, INK); return c
 }
 export function yeo() {
   let [c, g] = form('OCCURRENCES', '19 NOV 94    DUTY RECRUIT: YEO H. L.'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')

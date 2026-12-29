@@ -4,7 +4,7 @@
 
 ## Start here (handover, 29 Dec 2026, "The Missing Man")
 - **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It holds the five hidden rules, every line and what each night is testing. Older notes below describe earlier versions. Where they differ, the screenplay and the code win.
-- **Play order on a first visit:** cover, the range (`src/evening.js`, about two and a half minutes), roll call and the lie, first exploring at about 3:30, first call, the third door (`src/door.js`), the call that goes wrong (`src/reveal.js`), one of five endings (`src/endings.js`). About 10 to 12 minutes. Later nights skip the range and take about five.
+- **Play order on a first visit:** cover, the range (`src/evening.js`, about two and a half minutes), roll call and the lie, first exploring at about 3:30, first call, the third door (`src/door.js`), the call that goes wrong (`src/reveal.js`), one of five endings (`src/endings.js`). About 10 to 12 minutes. After an ending, choose an alternate replay from 0158 or the full story from the range. Refreshing with a checkpoint resumes at 0158.
 - **Edit `src/`, never `night.js`.** `npm i && npm run build` writes `night.js`; commit both. Plain static files, no server.
 - **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test`, and drive `window.B`: `B.saved.met = true` skips the range, `B.G.real = 'range'` or `'door'` picks the night, `await B.run(5)` steps five seconds, `B.endings.strengthSeven()` jumps to an ending. Never `await B.touch.walk()` from a page script: it needs frames and will hang. `B.touch` bypasses the page, so test the pause mark with a real tap.
 - **Zachary will record Ravi.** Today's voices are placeholders. Put each recording in the sprite's `vo/` folder as `<name>.wav` (mono, 44.1 kHz), run `tools/audio/sprite.py work_dir .`, rebuild. The names are in `src/lines.js`. No effects on living people: Zachary said the old whisper "sounds like a demon".
@@ -21,6 +21,9 @@ scene.add(mate)
 Position the new recruit and drive his gaze and expressions independently. Omitted settings come from Ravi. For a new identity, supply a frontal portrait via `texture` and set `eyes: [midX, midY, halfSeparation]` and `mouth: [midX, midY, halfWidth]` in normalised image coordinates from the top left.
 
 Chromium checks covered an independent second recruit sharing the portrait and Ravi’s five poses at 390×844, plus all five staged endings through replay at 844×390.
+
+## Story and navigation
+Use Pause for the current action. The opening establishes Lee’s duty, the promise and the risk to Sunday. The voice in the trees copies Ravi before the roll call. In the bunk, investigate the breathing, dial 5 for the range or answer the call, read March 1987, test the two voices and use the silent match. When Lee reports the lie, correct the roll or hold the door. Contextual cues follow the 3D objects. Keep the end of play explicit. Never reset the view to the duty desk after an ending. Only the two search-party outcomes revisit the range, at 0640. See SCREENPLAY.md for the current timeline.
 
 ## Corridor and ending checks
 From 0158 open the door and step out. Look back at 44 and tap the opening. After a completed return before the visitor reaches the door, Lee closes it. Slide the bolt left. The first call comes early on return and its answer window pauses in the corridor. Dial 5 if it was missed inside. Read the March 1987 entry by swiping up through the book. A premature erase attempt no longer skips both identity tests. After the guardroom call and the lights, tap the book and hold Ravi’s tick to correct the count. Check the roll page, then open up for Sergeant. Holding the door or doing nothing has consequences.

@@ -19,7 +19,7 @@ export async function memory(text, seconds = 4) {
   await wait(seconds)
 }
 export function tip(text, secs = 6) { hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
-export const untip = () => { hintEnd = 0 }
+export const untip = () => { hintEnd = 0; hint.className = '' }
 export async function titleCard(a, b, secs = 4.2) { card.innerHTML = ''; for (let [t, c] of [[a, 'h'], [b, 's']]) { let d = document.createElement('div'); d.className = c; d.textContent = t; card.append(d) } card.className = 'on'; await wait(secs); card.className = ''; await wait(1.1) }
 let lid = null
 /** Eyelids: 0 open, 1 shut. */
@@ -35,7 +35,7 @@ export function updateUi(dt) {
   if (clock.now > hintEnd) hint.className = ''
   if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }
 }
-export const clearUi = () => { cap.className = hint.className = card.className = ''; lid = null }
+export const clearUi = () => { $('#glint').hidden = true; cap.className = hint.className = card.className = ''; lid = null }
 /** The pause mark is there when a night begins, then all but disappears. A touch near the top of the screen brings it back. */
 let rest = 0; const wake = ms => { clearTimeout(rest); mark.classList.remove('rest'); rest = setTimeout(() => mark.classList.add('rest'), ms) }
 export const showMark = v => { mark.hidden = !v; if (v) wake(9000) }
@@ -49,6 +49,8 @@ const ROWS = [
   ['Head movement', () => saved.sway ? 'natural' : 'steady', () => { saved.sway = saved.sway ? 0 : 1 }],
 ]
 function fill() {
+  $('#task').textContent = hooks.task?.() || 'Listen to Ravi.'
+
   let list = form.querySelector('ul'); list.innerHTML = ''
   for (let [name, value, next] of ROWS) { let li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${name}</i><em>${value()}</em>`; b.onclick = () => { next(); save(); fill() }; li.append(b); list.append(li) }
   form.querySelector('#found').textContent = `Nights on record: ${saved.found.length} of ${ENDINGS.length}`

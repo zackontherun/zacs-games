@@ -2,6 +2,11 @@
 
 Pulau Tekong, 28 August 1996, the fifteenth night of the seventh month. About 12 minutes. Clip names are in `code`.
 
+## Direction
+Stay with Lee. From the time he leaves the drain the question is whether he will get help before it is too late. The false tick protects their Sunday book-out and stops anyone searching for Ravi. Lee tells himself he can wait until Hafiz relieves him at 0200. The phone proves what the delay costs. Both voices know the knock. Only his buddy has the other match. Recognising Ravi and correcting the count are different decisions.
+
+The only playable return to the range is a daylight search with Sergeant. No flashback at the climax. Sunday is a written coda once the ending is named. A replay requires a deliberate choice.
+
 ## What is true (the player is never told this)
 1. **It can only say what it has heard.** Every line it speaks is a line the player has already heard tonight, in the same recording. It has been listening since the range.
 2. **It hears. It does not see.** Anything Ravi shows without saying is safe from it.
@@ -28,11 +33,11 @@ Both were long. He sent Lee back first on purpose. That is the fair test (only R
 - Lee wonders how he’ll recognise Ravi outside after lights out. The signal: `h_knock`, `h_try`, *three knocks on the crate, two back*, `h_see`
 
 ## Act 2. The drain
-As built: `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, LEE: I'll come back. `h_prom`, the whistle, *let go*, `h_dont`.
+The patrol catches them. `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, LEE: I'll come back. `h_prom`, the whistle, *let go*, `h_dont`. From the trees ahead, the exact greeting from the hut, `h_lee`. Look back. Ravi is still below you looking at the trees.
 
 ## Act 3. The lie, 2230
 - SERGEANT: Lee. Why are you all wet? `s_wet` LEE: The toilet, Sergeant. `y_toilet` SERGEANT: The toilet got mud? `s_mud` Nobody laughs.
-- Roll call. Nobody answers for Ravi. *The player ticks his box.* LEE: Present, Sergeant. `present` SERGEANT: Eight. All present. Lights out. `s_out`
+- Lee is keeping count. If he reports the breach they’ll lose their first book-out and miss Ravi’s mum’s birthday. Roll call. Nobody answers for Ravi. *The player ticks his box.* LEE: Present, Sergeant. `present` SERGEANT: Eight. All present. Lights out. `s_out`
 - Alone with the phone. *The player lifts it and dials nine.* GUARDROOM: Guardroom. `g_1` Lee says nothing, and puts it down.
 - From Ravi's empty bed, the player’s three knocks with their own pauses, then the same words in the same voice: **Thank you, Lee.** `h_thank` The lamp dies. Title.
 
@@ -43,7 +48,7 @@ Somebody is breathing in Ravi's bed. The player goes where they like. Things cha
 - one more person stands behind the platoon in the photograph, in the sea
 - a sleeper asks: Why did you bring him back? `m_back` / Lee? You are already in bed. `m_bed`
 - wet prints stop at each door, and none go back
-- the log: at 2315 Ravi rang. Lee crossed it out and wrote "Wrong number"
+- the log shows Lee crossed out a call for a stretcher. Hafiz takes over at two.
 - the log of 1987: the same lie, and how it was stopped
 
 **Back from the corridor.** Lee pulls the door shut. The bolt is still his responsibility. A call left ringing outside waits for him. If he misses it inside he can ring the range on 5.
@@ -67,7 +72,7 @@ Two nights, never announced. **Range night:** Ravi is on the phone and it is at 
 - Opening the door is allowed at any time.
 
 ## Act 6. Who is standing in front of me
-It comes when the player dials nine, or starts to rub out the tick, or waits too long.
+Once the visitor arrives, dial nine or wait for the guardroom call. Trying to erase the tick earlier smears it and brings the encounter forward.
 - LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` Lee gives his name and bunk. SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
 - SERGEANT: **Then who the hell is standing in front of me?** `x_hell`
 - Rain on the line. Then, in Lee's voice: **Present, Sergeant.** `present`
@@ -76,9 +81,9 @@ It comes when the player dials nine, or starts to rub out the tick, or waits too
 - *Rub out the tick, or hold the door, or do nothing.*
 
 ## Endings
-1. **All present.** The door opens. Sergeant's torch goes over you and does not stop. Eight. All present. Lights out. `s_out` Then the range hut, the phone in your hand. *You ring the bunk.* Your voice answers: `y_hello` You: It's Lee. I'm at the range. `y_itsme` Your voice: **Wrong number.** `y_wrong`
-2. **The wrong Ravi.** You let it in. It gets into his bed. At dawn you find him under the hut phone, and open his hand. The match is as long as yours.
-3. **Nobody went looking.** You hold the door until morning. Then 1998, your last night in camp, 0158, and the duty phone rings. RAVI: You said you would come back. `p_said`
+1. **All present.** Stay in Bunk 44 or just outside if locked out. Sergeant calls Lee. From the top bunk comes Lee’s recorded answer. Lee answers too. Sergeant has moved on to Lim. Sunday, Lee hears himself answer from inside Ravi’s flat.
+2. **The wrong Ravi.** Morning reveals an empty uniform. Lee leads the search party from the drain to the hut at 0640. The medic checks Ravi’s wrist. His match was long too. The impostor goes home to his mother.
+3. **Nobody went looking.** Lee keeps the door shut until dawn. He finally tells Sergeant. At 0640 they reach Ravi too late. His mother asks whether he died alone.
 4. **Two of us.** You let the real Ravi in and never told anyone. At first parade Sergeant calls his name and two voices answer. The phone rings, and goes on ringing after you both go home.
 5. **Strength seven.** You rub it out and say his name. They bring him back. Two weeks' confinement each. He opens his fist. Both also long. You never check. `e_long` The count is seven at lights out and eight only after the rescue. No further ghost knock.
 

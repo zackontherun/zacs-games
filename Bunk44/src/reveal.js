@@ -34,8 +34,10 @@ export async function reveal(how) {
   await tell('t_answered', .3)
   if (rig.at === 'turn') await go('desk', 1.25)
   if (rig.at !== 'book') pageTurn(1)
-  await memory('Seven of us came back. I’d signed for eight.', 3.6)
-  await memory('If Sergeant counted that other Lee, there’d be no place left for me.', 4.6)
+  await memory('I’d put a man in the book who wasn’t in the room.', 3.6)
+  await memory('Now Sergeant had a Lee in front of him. Who would he count when he got here?', 4.6)
+  await memory(G.read.has('faizal') ? 'Faizal’s last entry. He rubbed out the false tick. The knocking stopped.' :
+    'I could keep that door shut. Or I could cross out Ravi’s tick and tell the truth.', 4.5)
   G.busy = false
   G.choiceReady = true
   boots()
@@ -50,7 +52,7 @@ async function standBy() {
 /** Two pairs, in step. They are bringing you to meet yourself. */
 async function boots() {
   G.allowBolt = true; G.atDoor = true; W.corrF = .7; caption('(Boots on the stairs. Two pairs.)', '', 3.4, 2); let n = 44, x0 = -17
-  later(5, () => { if (!G.corrected && !G.confessing) tip(rig.at === 'book' ? 'Hold Ravi’s tick to erase it' : 'Correct the roll call or hold the door shut', 9) })
+  later(5, () => { if (!G.corrected && !G.confessing && rig.at !== 'book') tip('Correct the roll call or hold the door shut', 6) })
   for (let i = 0; i < n && !G.corrected && !G.opened; i++) { let x = x0 + (0 - x0) * i / n; for (let k of [0, 1]) play('boot' + (i + k) % 3, { at: [x - k * .7, .1, -1.05], via: 'out', g: .75 + .5 * i / n, delay: k * .045 }); await until(() => G.corrected || G.opened, .6) }
   if (G.corrected || G.opened) return; G.arrived = true
   await atOurs(G.real === 'range' ? 'x_open' : 'x_here'); if (gone()) return; await pound(); creep(15); G.waiting = true; later(3, () => { if (!gone() && !G.confessing && rig.at !== 'book') tip('Hold it shut, or put it right', 7) })

@@ -29,15 +29,38 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 #form p{font-size:13px;line-height:1.45;color:#4b4a40;margin:14px 0 0}#form button:focus-visible,#mark:focus-visible{outline:2px solid #28346b}
 #load{inset:0;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;z-index:5;transition:opacity 1.1s}#load.gone{opacity:0}#load.gone>*{opacity:0;transition:opacity .22s}#load.gone{transition-delay:.2s}#load p{max-width:17em;line-height:1.5;font-size:16px;margin:0;color:#8f8872}#load span{width:116px;height:2px;background:#211f1a;display:block}#load i{display:block;height:100%;background:#a79d82;transform-origin:0 50%;transform:scaleX(0);transition:transform .3s}
 #fps{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));font:12px monospace;color:#8f8;pointer-events:none}
+
+#card{padding:0 7vw;text-wrap:balance}#card .s{max-width:35em;margin:0 auto;line-height:1.55;color:#d3c8aa}
+#mark.rest{opacity:.36}
+#form #task{margin:0 0 12px;color:#1d3454;font-size:15px;line-height:1.45}
+#outcome{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#1b201e,#050706 85%);color:#e3dbc5;font:16px/1.55 Form,monospace;overflow:auto;overscroll-behavior:contain;display:flex;padding:calc(24px + env(safe-area-inset-top)) 7vw calc(24px + env(safe-area-inset-bottom))}
+#outcome[hidden]{display:none}
+#outcome article{margin:auto;width:min(100%,32rem);animation:ink 1.1s ease-out}
+#outcome small{color:#b2b099;font-size:12px;letter-spacing:.13em}
+#outcome h1{font:normal clamp(29px,7vw,42px)/1.13 Georgia,serif;margin:.42em 0 .7em}
+#outcome p{margin:1em 0;text-wrap:pretty}
+#outcome aside{border-top:1px solid #666653;color:#c7bda4;padding:1em 0;margin:1em 0}
+#outcome button{border:none;background:none;color:#dfd6bb;text-align:left;font:inherit;min-height:46px;padding:8px 0;width:100%;border-top:1px solid #4f5046;cursor:pointer}
+#outcome button:first-of-type{color:#ffefbd}
+@keyframes ink{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#glint{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;pointer-events:none;border:1px solid #f4deb2;box-shadow:0 0 8px #100f08,inset 0 0 4px #141205;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.33;transform:scale(.65)}50%{opacity:.9;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#glint{animation:none}}
 </style>
 </head>
 <body>
 <canvas aria-label="Bunk 44, a first-person horror game. Drag to look, touch things to use them."></canvas>
 <div id="cap" role="status" aria-live="polite"></div>
+<i id="glint" hidden aria-hidden="true"></i>
 <div id="hint"></div>
 <div id="card"></div>
 <button id="mark" type="button" aria-label="Pause and settings" hidden></button>
-<div id="form" hidden><section role="dialog" aria-label="Paused"><h2>Duty recruit, at ease</h2><ul></ul><button id="back" type="button"><i>Back to the bunk</i></button><button id="again" type="button"><i>Start the night again</i></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
+<div id="form" hidden><section role="dialog" aria-label="Paused"><h2>Duty recruit, at ease</h2><p id="task"></p><ul></ul><button id="back" type="button"><i>Resume</i></button><button id="again" type="button"><i>Restart this playthrough</i></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
+<section id="outcome" hidden aria-label="Epilogue"><article>
+<small id="archive"></small><h1></h1><p></p><aside></aside>
+<button type="button" id="retry">Replay from 01:58 · Bunk 44</button>
+<button type="button" id="full">Start over · Firing range</button>
+</article></section>
 <div id="load"><p>Headphones on.<br>Lights off.</p><span><i></i></span></div>
 <div id="fps" hidden></div>
 <script src="night.js"></script>
