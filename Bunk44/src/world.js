@@ -10,7 +10,7 @@ export const W = { L: { lamp: 0, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 },
 export const pic = {}
 const TINT = { lamp: [1, .70, .42], corr: [.80, 1, .76], moon: [.42, .60, 1], tube: [.88, 1, .90], spill: [.86, 1, .80] }
 export const book = { x: 1.40, z: .475, w: .236, h: .32, y: .766, sheets: [], top: 0 }
-function picture(name, tex, probe, live = 1) { let p = pics[name], m = new Mesh(quad(p.w, p.h), mat({ tex: paper.tex(tex), pic: true, live, probe })); place(m, p); if (name === 'p_dial') m.translateZ(.0032); scene.add(m); pic[name] = m; return m }
+function picture(name, tex, probe, live = 1, out = false) { let p = pics[name], m = new Mesh(quad(p.w, p.h), mat({ tex: paper.tex(tex), pic: true, live, probe, out })); place(m, p); if (name === 'p_dial') m.translateZ(.0032); scene.add(m); pic[name] = m; return m }
 class Sheet {
   constructor(tex, i, stiff) {
     let n = stiff ? 2 : 22; this.n = n; this.stiff = stiff; this.i = i; this.f = 0; this.to = 0; this.canvas = tex; this.tex = paper.tex(tex); this.mesh = new Mesh(quad(book.w * (stiff ? 1.04 : 1), book.h * (stiff ? 1.03 : 1), 1, n), mat({ tex: this.tex, pic: true, live: 1, probe: [.10, .02, .5] })); this.mesh.material.uniforms.pic.value = stiff ? 2 : 1
@@ -26,7 +26,20 @@ class Sheet {
   step(dt) { let l = this.f < .02 && book.top === this.i ? 1 : 0; if (l !== (this.l || 0)) { this.l = abs(l - (this.l || 0)) < .02 ? l : (this.l || 0) + (l - (this.l || 0)) * (1 - exp(-dt * 9)); this.bend() } if (this.f === this.to && !this.held) return; this.f = this.held ? this.f + (this.to - this.f) * (1 - exp(-dt * 30)) : abs(this.to - this.f) < .004 ? this.to : this.f + (this.to - this.f) * (1 - exp(-dt * 7.5)); this.bend() }
 }
 export const pagePoint = (u, v, up = .002) => V(book.x + (u - .5) * book.w, book.y + .013 + up, book.z - book.h / 2 + v * book.h)
-let wheel, cord, clockH, clockM, pencil, left, stop_, shade
+let wheel, cord, clockH, clockM, pencil, left, stop_, shade, tracks
+/** Four marks in one row: left boot, right boot, bare foot, the smear of a leg that will not carry him. */
+function prints() {
+  let c = document.createElement('canvas'); c.width = 512; c.height = 256; let g = c.getContext('2d'), s = 5, R = () => (s = s * 16807 % 2147483647) / 2147483647, e = (x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill() }
+  g.fillStyle = 'rgba(8,6,4,.80)'; for (let k of [0, 1]) { let x = 64 + k * 128, m = k ? -1 : 1; e(x + 3 * m, 76, 31, 50, .06 * m); g.fillRect(x - 21, 104, 42, 44); e(x, 192, 25, 34) } g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.75)'; for (let k of [0, 1]) for (let y = 38; y < 222; y += 15) if (y < 126 || y > 164) g.fillRect(k * 128 + 26, y, 76, 5); g.clearRect(0, 146, 256, 14); g.globalCompositeOperation = 'source-over'
+  g.fillStyle = 'rgba(8,6,4,.66)'; e(322, 96, 25, 40, .1); e(316, 190, 20, 28); g.fillRect(304, 110, 18, 70); [[298, 44, 11], [318, 36, 8], [333, 40, 7], [345, 50, 6.5], [354, 62, 6]].forEach(([x, y, r]) => e(x, y, r, r * 1.2))
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(8,6,4,${.05 + R() * .14})`; g.fillRect(400 + R() * 78, R() * 60, 4 + R() * 16, 120 + R() * 130) }
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${R() * .6})`; e(R() * 512, R() * 256, 1 + R() * 3, 1 + R() * 3) } return c
+}
+/** marks: [kind, x, z, heading, length]. Heading 0 points at the bunks, PI/2 towards our end. */
+export function track(marks) {
+  let p = [], n = [], u = [], I = []; marks.forEach(([k, x, z, a, l = .30], i) => { let w = k === 3 ? .20 : .125, c = cos(a), s = sin(a); for (let [e, f] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { let ex = e * w, fz = f * l; p.push(x - ex * c + fz * s, .003 + i * .00002, z + ex * s + fz * c); n.push(0, 1, 0); u.push((k + .5 + e * .98) / 4, .5 + f) } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3) })
+  tracks.geometry.dispose(); tracks.geometry = geometry(new Float32Array(p), new Float32Array(n), new Float32Array(u), null, new Uint16Array(I)); tracks.visible = marks.length > 0
+}
 /** The corridor light is behind whoever stands there, so his shadow falls towards the door. */
 function shadow() {
   let c = document.createElement('canvas'); c.width = c.height = 128; let g = c.getContext('2d'), blob = (x, y, r, a) => { let k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(0,0,0,${a})`); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128) }
@@ -34,7 +47,7 @@ function shadow() {
   let m = new Mesh(quad(.78, 1.05), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false })); m.rotation.x = -PI / 2; m.visible = false; scene.add(m); return m
 }
 export function build() {
-  let sky = new Mesh(quad(34, 14), skyMat(1)); sky.position.set(0, 3, 13); sky.rotation.y = PI; scene.add(sky); let s2 = new Mesh(quad(40, 12), skyMat(-1)); s2.position.set(0, 3, -7); scene.add(s2)
+  let sky = new Mesh(quad(34, 14), skyMat(1)); sky.position.set(0, 3, 13); sky.rotation.y = PI; scene.add(sky); let s2 = new Mesh(quad(150, 40), skyMat(-1)); s2.position.set(0, 3, -7); scene.add(s2)
   picture('p_orders', paper.art.p_orders(), [.35, .08, .4]); picture('p_card', paper.art.p_card(), [.25, .05, .4]); picture('p_calendar', paper.art.p_calendar(), [.3, .1, .4]); picture('p_44', paper.art.p_44(), [.05, .15, .4])
   picture('p_nameRavi', paper.art.p_nameRavi(), [.12, .2, .4]); picture('p_nameLee', paper.art.p_nameLee(), [.12, .2, .4]); picture('p_bunk1', paper.art.p_bunk1(), [.05, .25, .4]); picture('p_bunk2', paper.art.p_bunk2(), [.05, .25, .4]); picture('p_torch', paper.art.p_torch(), [.2, .05, .4]); picture('p_cig', paper.art.p_cig(), [.02, .1, .2])
   picture('p_clock', paper.clockFace(), [.6, .2, .5]); picture('p_note', paper.art.p_note(), [.1, .1, .2]); picture('p_birthday', paper.art.p_birthday(), [.02, .08, .15]); picture('p_photo', paper.photo(), [.1, .1, .2])
@@ -54,6 +67,8 @@ export function build() {
   let g = hand.mesh.geometry.clone(), src = hand.gripPose(), p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] = -src.p[i]; p[i + 1] = src.p[i + 1]; p[i + 2] = src.p[i + 2]; n[i] = -src.n[i]; n[i + 1] = src.n[i + 1]; n[i + 2] = src.n[i + 2] }
   let ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { let a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a }   // a mirrored hand must have its triangles turned round too
   left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.frustumCulled = false; left.visible = false; scene.add(left)
+    for (let n of [42, 43, 44]) for (let k of ['p_out', 'p_str']) { let m = picture(k + n, paper.art[k + n](), n === 44 ? [.30, .01, 0] : n === 43 ? [.01, .34, .01] : [0, .01, .34], 1, true); if (k + n === 'p_out44') obj.door.attach(m) }
+  tracks = new Mesh(quad(.01, .01), new MeshBasicMaterial({ map: new CanvasTexture(prints()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); tracks.frustumCulled = false; tracks.visible = false; scene.add(tracks); obj.strayboot.visible = false
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
   for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
   shade = shadow()
@@ -85,13 +100,14 @@ export function update(dt, t) {
   time += dt; U.time.value = time
   for (let k in W.L) W.L[k] += (W.T[k] - W.L[k]) * (1 - exp(-dt * (k === 'spill' ? 9 : 5)))
   let L = W.L, hum = 1 - .05 * (sin(time * 31) > .93 ? 1 : 0) - .02 * sin(time * 7.3), f = W.flicker > 0 ? (sin(time * 43) + sin(time * 71) > .1 ? 1 : .12) : 1; W.flicker = max(0, W.flicker - dt)
-  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).lerp(tp.set(1, .80, .58), W.dawn).multiplyScalar(L.corr * hum * (W.corrF ?? 1)); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * 5); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
-  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.gap.value = L.corr * .95 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
+  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).lerp(tp.set(1, .80, .58), W.dawn).multiplyScalar(L.corr * hum * (W.corrF ?? 1) * (W.dip > 0 ? .03 : 1)); W.dip = max(0, (W.dip || 0) - dt); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * 5); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
+  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.away.value.set(max(0, L.corr) * hum * (W.midF ?? 1) * (W.dip > 0 ? .03 : 1), max(0, L.corr) * hum * (W.farF ?? 1) * (W.dip > 0 ? .03 : 1), smooth(abs(W.door) / 1.2)); U.gap.value = L.corr * .95 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
   // the eye opens up away from the lamp
-  let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * .7, W.torch && W.torchOn ? .55 : 0)
+  let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * (rig.at === 'open' ? .85 : .7), W.torch && W.torchOn ? .55 : 0)
+  if (cam.position.z < -.1) see = .30 + .55 * min(1, cam.position.x > -3.6 ? W.corrF ?? 1 : cam.position.x > -9 ? W.midF ?? 1 : W.farF ?? 1)   // outside, the tubes set the eye
   let want = W.expo * mix(4.1, 1.0, see) * (!W.torch && ['lockRavi', 'lockLee', 'low'].includes(rig.at) ? 1.7 : 1); U.expo.value += (want - U.expo.value) * (1 - exp(-dt * (want < U.expo.value ? 4 : 1.3)))
   // doors and hardware
-  W.door += (W.doorTo - W.door) * (1 - exp(-dt * 3.4)); W.rattle *= exp(-dt * 7); obj.door.rotation.y = W.door + W.rattle * .012 * sin(time * 58); obj.bolt.position.x = W.boltX + W.bolt * .083 + W.rattle * .002 * sin(time * 77); obj.bolt.rotation.x = -W.boltTurn || 0; obj.handle.rotation.z = -W.handle * .62 - W.rattle * .03 * sin(time * 49)
+  W.door += (W.doorTo - W.door) * (1 - exp(-dt * 3.4)); W.rattle *= exp(-dt * 7); if (obj.door.material?.uniforms) obj.door.material.uniforms.gain.value = mix(1, .26, smooth(abs(W.door) / 1.2)); obj.door.rotation.y = W.door + W.rattle * .012 * sin(time * 58); obj.bolt.position.x = W.boltX + W.bolt * .083 + W.rattle * .002 * sin(time * 77); obj.bolt.rotation.x = -W.boltTurn || 0; obj.handle.rotation.z = -W.handle * .62 - W.rattle * .03 * sin(time * 49)
   for (let k of ['lockRavi', 'lockLee']) { W[k] += (W[k + 'To'] - W[k]) * (1 - exp(-dt * 5)); obj[k].rotation.y = W[k] }
   W.fanV += (W.fan - W.fanV) * (1 - exp(-dt * .7)); W.fanA = (W.fanA || 0) + dt * 4.4 * W.fanV; obj.fan0.rotation.y = W.fanA; obj.fan1.rotation.y = -W.fanA * .93 + 1
   // receiver: cradle or ear

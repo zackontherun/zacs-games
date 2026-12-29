@@ -17,6 +17,7 @@ import { caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from '
 import { on, walk, newRoll, drawRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, hangUp, putBack, buzz } from './touch'
 import { V, arrive, leave, walkTo, knock, shove } from './visitor'
 import LINES from './lines'
+import { isOut, ajar, trail, dim, clean, neighbour, DOOR, rewrite, reboard } from './outside'
 const { random, abs, max, min, sin, floor, PI } = Math
 const RBED = [1.95, .75, 2.55], PHONE = [1.72, .88, .24], any = a => a[floor(random() * a.length)]
 
@@ -47,7 +48,7 @@ const setTimeout2 = async (s, f) => { await wait(s); f() }
 function stage() {   // everything back where it belongs
   silence(); clearScenes(); clearUi(); resetTouch(); leave(); voiceEnd = 0; heard = []
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0 })
-  Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false }); fig.ravi.warm = 0
+  clean(); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false }); fig.ravi.warm = 0
   beds('cover'); U.sat.value = 1; U.shut.value = 0; pic.p_photo.material.uniforms.tCol.value = photos()[0]; orders(0); G.breaths = []; dread(0); hush(1, .5)
 }
 let ph, od; const photos = () => ph ||= [pic.p_photo.material.uniforms.tCol.value, paper.tex(paper.photo(true))]
@@ -134,12 +135,14 @@ on.switch = async () => { W.T.tube = .35; W.tubeF = 1; play('buzz', { at: [0, 3,
 on.page = top => { if (top === 'end') { if (G.turnable) { G.turnable = false; again() } return } let n = ['', 'roll', 'tonight', 'faizal', 'yeo'][top]; if (n) G.read.add(n); if (top === 1 && !saved.nights && G.read.has('faizal') && !G.rubTip) { G.rubTip = true; setTimeout2(5, () => { if (rig.at === 'book' && book.top === 1 && !G.confessing) tip('Rub it out', 6) }) } }
 on.any = () => { G.lastTouch = clock.now }
 async function explore() {
-  if (G.t0) return; G.t0 = clock.now; G.lastTouch = clock.now; G.allowBolt = true; let first = !saved.nights, t = () => clock.now - G.t0, ready = () => G.siege || G.found.size >= (first ? 5 : 4) && t() > (first ? 60 : 32) || G.corrected && t() > 30
+  if (G.t0) return; G.t0 = clock.now; G.lastTouch = clock.now; G.allowBolt = true; let first = !saved.nights, t = () => clock.now - G.t0, ready = () => G.siege || G.found.size >= (first ? 9 : 6) && t() > (first ? 110 : 45) || G.corrected && t() > 30
   // an ear at the door hears the next thing sooner than a man who waits for it
-  let lull = secs => { let from = clock.now; return until(() => ready() || G.ear > from + 6 && clock.now - G.ear > 1.6 && G.pressing, first ? secs : secs * .64) }
+  let lull = async secs => {
+    let from = clock.now, cut = () => ready() || G.ear > from + 6 && clock.now - G.ear > 1.6 && G.pressing; await until(cut, first ? secs : secs * .64); await until(() => cut() || clock.now - (G.foundAt || 0) > 11, first ? 26 : 12)   // nobody is hurried away from something he has just found
+  }
   nudges(); if (G.real === 'range') setTimeout2(16 + random() * 10, watcher)
-  await lull(34); if (!G.corrected && !G.siege) await tryDoor(-12.5, ['twoam', 'first'])
-  await lull(34); if (!G.corrected && !G.siege) { await tryDoor(-6.4, ['second']); await wait(2.5); if (!G.siege && !W.held) await remember() }   // whoever never found the wet boots still has to know what he did
+  await lull(34); if (!G.corrected && !G.siege) await tryDoor(42, ['twoam', 'first'])
+  await lull(34); if (!G.corrected && !G.siege) { await tryDoor(43, ['second']); await wait(2.5); if (!G.siege && !W.held) await remember() }   // whoever never found the wet boots still has to know what he did
   await lull(first ? 24 : 28); await until(() => !G.peek); if (G.corrected && G.real === 'range') return
   siege()
 }
@@ -147,14 +150,23 @@ async function explore() {
 async function nudges() {
   let mark = clock.now, n = 0, done = new Set(), glance = (x, y, z) => { if (clock.now - G.lastTouch > 3 && !G.lifted && rig.at === 'desk') turnTo(x, y, z, .7) }
   while (!G.siege && !G.corrected && G.phase === 'night') {
-    await wait(1.5); if (G.found.size !== n) { n = G.found.size; mark = clock.now } if (clock.now - mark < 15 || clock.now < voiceEnd || W.held) continue; mark = clock.now
+    await wait(1.5); if (G.found.size !== n) { n = G.found.size; mark = G.foundAt = clock.now } if (clock.now - mark < 15 || clock.now < voiceEnd || W.held) continue; mark = clock.now
     if (!G.found.has('bed') && !done.has('bed')) { done.add('bed'); play('bed2', { at: RBED, g: .9 }); caption('(Ravi’s bed creaks.)', '', 2.6, 2); glance(1.95, .7, 2.55) }
     else if (!G.found.has('lockRavi') && !done.has('r')) { done.add('r'); play('locker_open', { at: [-1, 1.2, .5], g: .5, rate: .85 }); if (!W.lockRaviTo) W.lockRaviTo = .42; caption('(A locker door swings.)', '', 2.6, 2); glance(-.95, 1.2, .5) }
     else if (!G.found.has('boots') && !done.has('l')) { done.add('l'); if (!W.lockLeeTo) W.lockLeeTo = .38; caption('(Dripping, inside your own locker.)', '', 3, 2); glance(-1.55, .9, .5); for (let i = 0; i < 4; i++) { play('drip', { at: [-1.5, .3, .4], g: 1.1 }); await wait(.9) } }
+    else if (!G.found.has('hall') && !done.has('o')) { done.add('o'); caption('(Water dripping, out in the corridor.)', '', 3, 2); for (let i = 0; i < 4; i++) { play('drip', { at: [-.4, .1, -1], via: 'out', g: 2 }); await wait(.8) } }
     else if (!done.has('p')) { done.add('p'); if (rig.at !== 'book') pageTurn() }
   }
 }
-async function tryDoor(x, says) { play('rattle', { at: [x, 1, -.8], via: 'out', g: 1.6, ref: 2.4 }); caption('(Far down the corridor, a door handle.)', '', 2.6, 2); await wait(1.4); play('knock1', { at: [x, 1.2, -.8], via: 'out', g: 1.2, ref: 2.4 }); await wait(.5); play('knock1', { at: [x, 1.2, -.8], via: 'out', g: 1.2, ref: 2.4 }); await wait(1.1); for (let s of says) await tell(s) }
+async function tryDoor(n, says) {
+  let x = DOOR[n], k = n === 42 ? 'farF' : 'midF', near = () => rig.at === 'd42' || n === 43 && rig.at === 'd43', it = G.real === 'range'
+  if (near()) {   // he is standing where it is about to stand. It lets him hear it on the stairs first
+    play('buzz', { at: [x, 2.7, -1.7], g: .8 }); W[k] = .4; caption(it ? '(Boots, on the stairs behind you.)' : '(Something on the stairs. Dragging.)', '', 3.4, 2); for (let i = 0; i < 9 && near(); i++) { play(it || i % 2 ? 'boot' + i % 3 : 'drag', { at: [-15.8 - (9 - i) * .25, -.6, -1.1], g: .5 + i * .09 }); await until(() => !near(), it ? .62 : .95) }
+    if (near() && it) { V.on = true; V.x = V.tx = rig.p.x - 1; caught(); return }
+    if (near()) { G.siege = true; W[k] = .85; arrive('ravi', rig.p.x - 1); V.tx = V.x; raviComesIn(); return }
+  }
+  await dim(k); play('rattle', { at: [x, 1, -.8], via: 'out', g: 1.6, ref: 2.4 }); caption('(Far down the corridor, a door handle.)', '', 2.6, 2); await wait(1.4); play('knock1', { at: [x, 1.2, -.8], via: 'out', g: 1.2, ref: 2.4 }); await wait(.5); play('knock1', { at: [x, 1.2, -.8], via: 'out', g: 1.2, ref: 2.4 }); await wait(1.1); trail(it ? 'it' : 'ravi', n - 41); for (let s of says) await tell(s); W[k] = .3; await wait(.12); W[k] = .02; await wait(.2); W[k] = .5
+}
 async function watcher() {   // for one flash of lightning somebody is standing outside, facing in
   if (G.phase !== 'night' || V.on) return; fig.it.on = true; Object.assign(fig.it, { x: -.95, z: 8.6, y: -.12, yaw: PI, lit: 0 }); lightning(1); await wait(.42); if (!V.on) fig.it.on = false; fig.it.y = 0; delete fig.it.lit
 }
@@ -166,12 +178,26 @@ async function atDoor(n, g = 1, gap = .3) { if (over()) throw CUT; let h = await
 const guard = f => (...a) => f(...a).catch(e => { if (e !== CUT) throw e })
 const siege = guard(async () => {
   if (G.siege) return; G.siege = true; G.allowBolt = false; let it = G.real === 'range'; G.breath = false; holdBreath(); W.fan = 0; level('fan', 0, 1.2); level('night', .1, .8); level('rain', .55, 1); dread(.18, 3); G.still = true; await beat(G.hurry ? .8 : 2.2)
-  arrive(it ? 'it' : 'ravi', it ? G.hurry ? -4.4 : -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); await walkTo(it && !G.hurry ? 3.4 : it ? -.02 : .03, G.hurry && it ? 1.35 : 0); if (over()) throw CUT
+  if (it && G.board[42] && !G.hurry) { await firstDoor(); return }
+  let open = isOut() || ajar(); if (open) { if (!isOut() || !it) dim('farF'); caption(it ? '(Boots on the stairs.)' : '(Something on the stairs. Dragging.)', '', 3, 2); for (let i = 0; i < 5; i++) { play(it || i % 2 ? 'boot' + i % 3 : 'drag', { at: [-16.4 + i * .2, -.5, -1.1], via: 'out', g: .7 + i * .12 }); await beat(it ? .62 : .9) } if (!isOut() || !it) dim('midF'); await beat(.6); open = isOut() || ajar() } else W.farF = W.midF = 0
+  arrive(it ? 'it' : 'ravi', open ? it ? -13.6 : -7.6 : it ? G.hurry ? -4.4 : -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); trail(it ? 'it' : 'ravi', 2); await walkTo(it && !G.hurry && !open ? 3.4 : it ? -.02 : .03, it && (G.hurry || open) ? 1.35 : 0); if (over()) throw CUT; trail(it ? 'it' : 'ravi', 3)
+  if (it && G.board[44] && !G.hurry) {   // it heard him say eight. It puts the board right first
+    V.quiet = true; await beat(1.2); for (let i = 0; i < 4; i++) { play('write', { at: [-.84, 1.4, -.25], via: ajar() ? undefined : 'out', g: 2.2, rate: .6 + i * .03 }); if (i === 1) caption('(Chalk, on the board outside.)', '', 3, 2); await beat(.55) } reboard(44); await beat(1)
+  }
+  if (ajar()) { G.atDoor = true; await beat(.5); if (ajar()) { it ? itComesIn() : raviComesIn(); return } }
   if (it && V.x > .5) { if (!G.hurry) await beat(1.8); caption('(The boots come back.)', '', 2.4, 2); await walkTo(-.02, G.hurry ? 1.5 : .95) }
   if (it && W.bolt > .5) { await beat(1.4); W.handle = 1; play('rattle', { at: [-.35, 1, -.05], via: 'out', g: .9 }); caption('(The handle. The bolt is open.)', '', 3, 2); await beat(G.hurry ? 4.5 : 3.2); if (W.bolt > .5) { W.bolt = 1; itComesIn(); return } }
   flickerHall(); if (rig.at !== 'orders') orders(1); await beat(G.hurry ? .5 : 1.6); G.allowBolt = true; G.atDoor = true; saved.nights || setTimeout2(26, () => { if (!G.touchedDoor && !over()) tip('Knock. Or hold your hand against the door and listen.', 7) })
   return it ? theThing() : ravi()
 })
+/** Bunk 42 says eight and has seven in bed, because he made it say so. It does not need to come any further. */
+async function firstDoor() {
+  let see = isOut() || ajar(), x = DOOR[42]; caption('(Boots on the stairs.)', '', 3, 2); for (let i = 0; i < 6; i++) { play('boot' + i % 3, { at: [-16.4 + i * .3, -.5 + i * .08, -1.1], via: 'out', g: .8 + i * .14 }); await beat(.62) }
+  if (see) { arrive('it', -14.4); await walkTo(x - .05, 1.1); await beat(2.6) } else { dim('farF'); await beat(1.4) }
+  G.busy = G.opened = true; showMark(false); untip(); W.creep = 0; G.ringing = false; if (W.held) hangUp(); play('rattle', { at: [x, 1, -.2], via: 'out', g: 1.6, ref: 3 }); caption('(The first door. The handle.)', '', 2.8, 2); await wait(1.7); play('door_open', { at: [x, 1, -.2], via: 'out', g: 2, ref: 3 }); caption('(It opens.)', '', 2.2, 2); await wait(1.2)
+  if (see) { W.farF = .02; W.dip = .3; await wait(.3); W.dip = 0; leave(); W.farF = .5 } trail('it', 1); await wait(1); await speak('present', 'Bunk 42', { at: [x, 1.5, .4], via: 'out', g: 2.4, ref: 3 }, .3).then(h => wait(h.len + .6)); play('bed', { at: [x + 1, .7, 2], via: 'out', g: 2.4, ref: 3 }); caption('(Somebody gets into bed.)', '', 2.6, 2); await wait(2.6); play('door_open', { at: [x, 1, -.2], via: 'out', g: 1.4, rate: 1.25, ref: 3 }); await wait(1); hush(1, 2); W.fan = 1; G.breath = true; caption('(Quiet. Eight of them, breathing.)', '', 3, 2); await wait(3.4)
+  await tell('first', .6); play('ring', { at: PHONE, g: .8 }); await wait(1.4); await eyes(1, 2.4); play('ring', { at: PHONE, g: .45 }); await wait(1.6); finish('first', ['nobody'])
+}
 async function flickerHall() { for (let i = 0; i < 7; i++) { W.corrF = .25 + random() * .6; await wait(.05 + random() * .09) } W.corrF = .82 }
 const ask = (lines, calls = 9) => { if (!W.held) { G.ringing = true; G.call = lines } else G.recall = () => setTimeout2(2, () => { if (G.called || G.busy) return; G.ringing = true; G.call = lines }) }
 /** The bolt starts to move on its own, and has about `secs` seconds to go from wherever it is. */
@@ -213,6 +239,7 @@ async function copyCall() {   // the same three lines as before, in the same bre
 /** It gives back exactly the knock it was given. Ravi finishes it. */
 let answering = 0
 on.knock = async t => {
+  if (G.shutOut) { G.outs = (G.outs || 0) + 1; return }
   G.knocks.push(t); G.touchedDoor = true; let id = ++answering; await wait(1.05); if (id !== answering) return; let k = G.knocks; G.knocks = []; if (!V.on || !G.atDoor || over() || abs(V.x) > .6) return
   let gaps = k.slice(1).map((x, i) => clamp(x - k[i], .12, 1.2)); if (clock.now < voiceEnd) await until(() => clock.now >= voiceEnd)
   if (G.real === 'range') { await knock(gaps, { sound: 'knock_me', g: 1.15, text: k.length === 3 ? '(The same three knocks.)' : '(The same knock.)' }); G.echoed = (G.echoed || 0) + 1; if (G.echoed === 3) { await wait(2.4); if (!over()) shove(.9) } }
@@ -228,7 +255,7 @@ async function nearness() {
   if (it) { h = play('sleep1', { at, via: 'out', g: 1.5, rate: .8 }); caption('(Slow breathing, right against the wood.)', '', 3, 2) } else { h = play('gasp', { at, via: 'out', g: 1.2 }); caption('(Short, shaking breaths.)', '', 3, 2) }
   await until(() => !G.pressing || over(), 4.2); h.stop(.2); if (!G.pressing || over() || !it) return; await wait(1.6); if (G.pressing && !over() && clock.now > voiceEnd) atDoor(G.pressed && n > 1 ? 'holding' : 'leeq', .7).catch(() => 0)
 }
-on.look = s => { if (s === 'gap') { G.looks++; if (V.on && G.real === 'range') { V.away = G.looks === 2; V.back = G.looks === 1 ? 0 : G.looks === 2 ? .25 : -.42 } if (V.on && G.looks === 3) play('heart', { via: 'head', g: .5 }) } }
+on.look = s => { if (ST[s].out) { G.found.add(s === 'd44' ? 'hall' : s) } if (s === 'gap') { G.looks++; if (V.on && G.real === 'range') { V.away = G.looks === 2; V.back = G.looks === 1 ? 0 : G.looks === 2 ? .25 : -.42 } if (V.on && G.looks === 3) play('heart', { via: 'head', g: .5 }) } }
 /** The log opens itself at the page that explains it. */
 function pageTurn(force) { if (W.held) { until(() => !W.held).then(() => pageTurn(force)); return } if (G.corrected || rig.at === 'book' || (!force && G.read.has('faizal'))) return; let to = force ? 1 : 3; W.flicker = .7; play('page', { at: [1.4, .8, .45], g: .9 }); caption('(A page turns on the desk.)', '', 2.6, 2); while (book.top < to && flip(1)); while (book.top > to && flip(-1)); if (rig.at === 'desk') turnTo(1.4, .78, .45) }
 /** Asleep, in the dark, they call the roll. The empty bed answers too. */
@@ -239,15 +266,26 @@ async function roster() {
 
 // ---- answering the door ---------------------------------------------------
 on.unbolt = async () => { if (!G.atDoor) return; buzz(30); if (G.real === 'door' && !G.corrected || G.real === 'door' && V.on) { W.handle = 1; play('drag', { at: [0, .5, -.2], via: 'out', g: .9 }); caption('(He pulls himself up by the handle.)', '', 2.6, 2) } if (G.corrected && G.real === 'range') return; if (G.real === 'range') { await wait(1.3); if (W.bolt > .9 && !over()) itComesIn() } else { await wait(2.6); if (W.bolt > .9 && !over()) raviComesIn() } }
-on.open = () => { if (G.opened) return; if (!G.siege || G.corrected && G.real === 'range') { emptyHall(); return } G.real === 'range' ? itComesIn() : raviComesIn() }
-/** Nobody is there. He looks at the rain for a moment, and bolts it again. */
-async function emptyHall() { if (G.peek) return; G.peek = G.busy = true; if (W.held) hangUp(); if (G.lifted) putBack(); play('door_open', { at: [0, 1, 0], g: .8 }); W.doorTo = 1.35; W.T.spill = .9; await wait(1.6); caption('(Rain. Nobody.)', '', 2.6, 2); await wait(3); W.doorTo = 0; W.T.spill = 0; await wait(.9); play('latch', { at: [0, 1, 0], g: .9 }); await wait(.5); W.bolt = 0; play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); buzz(18); G.peek = G.busy = false }
+on.open = () => { if (G.opened) return; if (!G.siege || G.corrected && G.real === 'range') { openUp(); return } G.real === 'range' ? itComesIn() : raviComesIn() }
+/** Nobody is there yet. The door stays open until he shuts it, and the bolt stays back until he pushes it. */
+async function openUp() {
+  if (ajar() || G.busy) return; if (W.held) hangUp(); play('latch', { at: [-.3, 1, 0], g: .8 }); play('door_open', { at: [0, 1, 0], g: .8 }); W.doorTo = 1.5; W.T.spill = .9; go('open', 1); await wait(1.7); if (ajar() && !V.on) caption('(Rain. Nobody.)', '', 2.4, 2)
+}
+on.shut = async () => { if (!ajar()) return; W.doorTo = 0; W.T.spill = 0; play('door_open', { at: [0, 1, 0], g: .6, rate: 1.25 }); await wait(.75); play('latch', { at: [0, 1, 0], g: 1 }); buzz(18); if (!isOut() && !G.opened && rig.at === 'open') go('door', .7); await wait(2.2); if (W.bolt > .5 && !ajar() && !G.opened && !G.boltTold) { G.boltTold = true; caption('(The bolt is still back.)', '', 2.6, 2) } }
+on.other = n => { G.found.add('d' + n); neighbour(n) }
+/** The boards are copied from the books. Nobody checks them again until morning. */
+const DUST = { 42: '(Chalk. It comes off on your finger.)', 43: '(Eight. All in.)', 44: '(Your own handwriting. It comes off on your finger.)' }
+on.dust = n => caption(DUST[n], '', 2.8, 2)
+on.chalk = async n => {
+  let [p, a] = n === 42 ? ['8', '-'] : ['7', '1']; await wait(.5); for (let i = 0; i < 2; i++) { play('write', { at: [DOOR[n] - .84, 1.45, -.2], g: 1, rate: .72 }); await wait(.32) } rewrite(n, p, a); G.found.add('chalk' + n); G.foundAt = clock.now
+  caption(n === 42 ? '(Bunk 42. Present, eight.)' : '(Bunk 44. Present, seven.)', '', 3, 2); await wait(1.6); if (G.real !== 'range' || G.siege) return; hush(.3, .3, 2.5); dread(.25, .5); setTimeout2(4, () => G.siege || dread(.1))
+}
 on.lever = () => caption('(Rusted open.)', '', 2, 2)
 on.dab = () => { if (!G.confessing) tip('Rub it out', 4) }
 on.locked = () => { caption(W.bolt > .5 ? '(Your hand will not turn it.)' : '(The bolt is across.)', '', 2, 2) }
-function swing() { G.opened = true; showMark(false); if (G.lifted) putBack(); G.busy = true; G.ringing = false; W.creep = 0; untip(); if (W.held) hangUp(); play('latch', { at: [-.3, 1, 0], g: 1 }); play('door_open', { at: [0, 1, 0], g: 1 }); hush(.25, .2) }
+function swing() { G.opened = true; showMark(false); if (G.lifted) putBack(); G.busy = true; G.ringing = false; W.creep = 0; untip(); if (W.held) hangUp(); if (!ajar()) { play('latch', { at: [-.3, 1, 0], g: 1 }); play('door_open', { at: [0, 1, 0], g: 1 }) } hush(.25, .2) }
 async function itComesIn() {
-  if (G.opened || G.busy) return; swing(); if (rig.at !== 'door') go('door', .9); await wait(.35); V.inside = true; W.doorTo = 1.5; W.T.spill = .7; W.T.lamp = .35; W.corrF = .7; dread(.4, .8); await wait(1.5); play('drip', { at: [0, .1, -.6], g: .8 }); caption('(Nobody.)', '', 1.6, 2); await wait(1.7); await appear(); await wait(.5)
+  if (G.opened || G.busy) return; swing(); if (!['door', 'open'].includes(rig.at)) go('open', 1.1); await wait(.35); V.inside = true; W.doorTo = 1.5; W.T.spill = .7; W.T.lamp = .35; W.corrF = .7; dread(.4, .8); await wait(1.5); play('drip', { at: [0, .1, -.6], g: .8 }); caption('(Nobody.)', '', 1.6, 2); await wait(1.7); await appear(); await wait(.5)
   play('present', { at: [0, 1.5, -.5], g: 1.35, wet: .6 }); caption('Present, Sergeant.', 'You', 2.6); await wait(1.7); await enter(); finish('present', ['morning'])
 }
 /** One blink of the corridor light, and he is standing where nobody was. */
@@ -260,9 +298,23 @@ async function itSlidesIn() {   // the door opens on a dark corridor. The light 
   V.inside = true; dread(.4, .5); W.corrF = .5; await tell('slidback', .8); await appear(); await tell('myown', .1); await enter(); finish('comein', [])
 }
 async function raviComesIn() {
-  if (G.opened || G.busy) return; swing(); if (rig.at !== 'door') go('door', .9); await wait(.4); V.down = 0; fig.ravi.warm = .34; W.corrF = .5; W.doorTo = 1.5; W.T.spill = .6; await wait(.7); turnTo(-.12, .42, -.72, 1.7); await wait(1.5); turnTo(.10, 1.32, -.72, 1.5); await wait(.8); await tell('wasravi', .1); eyes(1, 1.1); await wait(.7); play('blanket', { at: [0, .6, .2], g: .8 }); play('drag', { at: [0, .1, .3], g: .8 }); tell('pulled', .5); await wait(1.4); play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); leave(); W.doorTo = 0; W.T.spill = 0; await wait(1.8); play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); W.bolt = 0; W.T.lamp = 1.5; await wait(1)
+  if (G.opened || G.busy) return; swing(); let out = isOut(); if (!out && !['door', 'open'].includes(rig.at)) go('open', 1.1); await wait(.4); V.down = 0; fig.ravi.warm = .34; W.corrF = .5; W.doorTo = 1.5; W.T.spill = .6; if (out) { V.tx = V.x; V.face = 1.4; if (abs(rig.p.x - V.x) > 3) { go('d44', clamp(abs(rig.p.x) * .28, 1, 3.4)); await until(() => rig.t >= 1, 4) } V.face = rig.p.x > V.x ? 1.4 : -1.4 } let near_ = out && abs(rig.p.x - V.x) < 1.3, [x, z] = out ? [V.x, -1.15] : [0, -.72]; await wait(.7); turnTo(x - .12, .42, near_ ? z + .2 : z, 1.7); await wait(1.5); turnTo(x + (out ? 0 : .10), near_ ? 1.42 : 1.32, near_ ? z + .26 : z, 1.5); await wait(.8); await tell('wasravi', .1); eyes(1, 1.1); await wait(.7); play('blanket', { at: [0, .6, .2], g: .8 }); play('drag', { at: [0, .1, .3], g: .8 }); tell('pulled', .5); await wait(1.4); play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); leave(); W.doorTo = 0; W.T.spill = 0; await wait(1.8); play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); W.bolt = 0; W.T.lamp = 1.5; await wait(1)
   if (G.corrected) { G.busy = false; lastParade(); return }
   play('ring', { at: PHONE, g: .6 }); await tell('secondlater', .6); finish('two', [])
+}
+
+// ---- the wrong side of the door -------------------------------------------
+/** He was still outside when it came. It goes in, it bolts the door, and it has his voice. */
+async function caught() {
+  if (G.opened || G.busy) return; G.opened = G.busy = G.siege = true; showMark(false); untip(); W.creep = 0; G.ringing = false; if (W.held) hangUp(); let x = V.x
+  play('buzz', { at: [x, 2.7, -1.7], g: .9 }); W.corrF = W.midF = W.farF = .02; V.inside = true; hush(.3, .1); buzz([20, 30, 60]); dread(.7, .2); rig.shake = .5; await wait(.5)
+  caption('(Boots. Past you, and in.)', '', 2.4, 2); for (let i = 0, a = min(x, rig.p.x - .6); i < 5; i++) { play('boot' + i % 3, { at: [a + (0 - a) * i / 4, .1, i < 4 ? -.95 : .5], g: 1.15 }); await wait(.5) }
+  W.doorTo = 0; W.T.spill = 0; play('door_open', { at: [0, 1, -.1], g: 1, rate: 1.3 }); await wait(.55); play('latch', { at: [0, 1, -.1], g: 1.3 }); rig.shake = .4; leave(); go('shut', max(1, min(3.2, abs(rig.p.x) * .3))); await wait(.7); play('bolt_move', { at: [-.38, 1.15, 0], via: 'out', g: 1.6 }); await wait(.35); play('bolt_clack', { at: [-.38, 1.15, 0], via: 'out', g: 2 }); caption('(The bolt, from the inside.)', '', 2.8, 2); W.bolt = 0; buzz(30); dread(.15, 1)
+  await until(() => rig.t >= 1, 4); for (let v of [.3, .05, .5, .1, .62]) { W.corrF = v; await wait(.09) } hush(1, 2); G.knocks = []; G.shutOut = true
+  const mine = async secs => { let n = G.outs || 0; await until(() => (G.outs || 0) > n, secs); if ((G.outs || 0) === n) { caption('(Your hand does it anyway.)', '', 2.2, 2); for (let i = 0; i < 3; i++) { play('knock_me', { at: [0, 1.3, -.1], g: 1 }); W.rattle = .12; buzz(14); await wait(.42) } } await wait(1.5) }
+  const inside = async (n, z, who = 'Inside') => { let h = await speak(n, who, { at: [.1, 1.5, z], via: 'out', g: 2.1 }, .3); await wait(h.len + .4) }
+  await mine(7); await inside('raviA', .4, 'Your voice, inside'); await mine(6); await inside('present', .5, 'Your voice, inside'); await wait(.9)
+  for (let i = 0; i < 4; i++) { play('boot' + i % 3, { at: [.4 + i * .4, .1, .8 + i * .5], via: 'out', g: 1.2 }); await wait(.5) } play('bed', { at: RBED, via: 'out', g: 2 }); caption('(Somebody gets into bed.)', '', 2.6, 2); await wait(2.2); W.corrF = .05; await wait(.1); W.corrF = .4; await wait(.12); G.shutOut = false; await eyes(1, .5); W.corrF = 1; await tell('ours', .8); finish('outside', ['nobody'])
 }
 
 // ---- putting it right -----------------------------------------------------
@@ -311,6 +363,8 @@ const LOG = {
   knuckles: ['Split knuckles', ['0600  Opened the door.', 'He had knocked for three hours.', 'I wrote “All asleep”.']],
   heard: ['Did you hear me knock?', ['0410  Party found him. Our door.', 'He asked if I heard him knock.', 'I said no.']],
   seven: ['Strength seven', ['0600  Strength 7. Beds 8.', '0601  Knocking. Third door only.', 'I never wrote him back in.']],
+  outside: ['Third door', ['0249  Bolted, from inside.', '0600  Strength 8. Present 8.', 'I heard myself answer.']],
+  first: ['First door', ['0249  Bunk 42. Their door, not ours.', '0600  Bunk 42. Present 8.', 'Theirs is still in hospital.']],
   eight: ['Eight', ['0600  Strength 8. Present 8.', 'Confined two weeks. Both of us.', 'He finished the knock.']]
 }
 async function finish(id, says) {
@@ -319,13 +373,13 @@ async function finish(id, says) {
   if (id !== 'eight') play('koel', { at: [2, 4, 14], g: .4, ref: 5, delay: 1.5 }); await wait(.6); eyes(0, 2.4); await wait(1.4); let [name, rows] = LOG[id], talk = (async () => { for (let s of says) await tell(s, .5) })()
   for (let i = 0; i < rows.length; i++) { let x = 60; for (let w of rows[i].split(/(?<=\S)\s+(?=\S)/)) { g.font = '40px blee'; paper.write(g, w, x, 306 + i * 62, 40, 'lee', '#1b2450'); x += g.measureText(w + (/^\d{4}$/.test(w) ? '  ' : ' ')).width; sh.tex.needsUpdate = true; play('write', { at: [1.4, .78, .45], g: .35, rate: .9 + random() * .3 }); await wait(.2 + w.length * .025) } await wait(.5) }
   await talk; await wait(.5); play('clack', { at: [1.4, .78, .5], g: .5 }); buzz(14); g.textAlign = 'center'; paper.write(g, name, 384, 660, name.length > 18 ? 48 : 60, 'form', '#7a2320'); g.textAlign = 'left'; paper.write(g, 'NIGHTS ON RECORD', 56, 800, 24, 'form', '#3b3f45')
-  ENDINGS.forEach((e, i) => { let x = 80 + i * 87; g.strokeStyle = 'rgba(40,50,60,.7)'; g.lineWidth = 2.5; g.strokeRect(x - 20, 830, 40, 40); if (saved.found.includes(e)) paper.tick(g, x, 850) }); sh.tex.needsUpdate = true
+  ENDINGS.forEach((e, i) => { let x = 78 + i * 68; g.strokeStyle = 'rgba(40,50,60,.7)'; g.lineWidth = 2.5; g.strokeRect(x - 20, 830, 40, 40); if (saved.found.includes(e)) paper.tick(g, x, 850) }); sh.tex.needsUpdate = true
   paper.write(g, 'P.T.O.', 640, 985, 30, 'form', '#3b3f45'); sh.tex.needsUpdate = true; await wait(1); G.turnable = true; setTimeout2(7, () => { if (G.turnable) tip('Turn the page', 9999) })
 }
 async function again() { play('page', { g: .7 }); untip(); await eyes(1, .8); title(); U.shut.value = 1; eyes(0, 1.2) }
 
 // ---- every frame -----------------------------------------------------------
-let creepSnd = 0
+let creepSnd = 0, wasOut = false
 export function stepStory(dt) {
   if (W.creep && !G.opened) {
     if (G.bolting) { if (W.bolt < .02) { W.creep = 0 } }
@@ -335,6 +389,10 @@ export function stepStory(dt) {
   }
   // his whole weight on the wood walks the bolt home again
   if (G.siege && G.pressing && !G.bolting && !G.opened && W.bolt > 0 && W.bolt < 1) { W.bolt = max(0, W.bolt - .15 * dt); if (!W.bolt) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .9, ref: 1.8 }); buzz(22) } }
+  let o = isOut() && rig.t > .5; if (o !== wasOut) { wasOut = o; level('rainOut', o ? 3 : 1, .5) }
+  if (o && V.on && G.siege && !G.opened && !G.busy && !(G.corrected && G.real === 'range') && V.x > rig.p.x - (G.real === 'range' ? 1.1 : 1.6) && V.x < rig.p.x + 1.2) G.real === 'range' ? caught() : raviComesIn()
+  // each tube dies as he passes under it
+  if (V.on && G.siege && G.real === 'range' && !G.busy && !G.corrected) { if (V.x > -10.4 && V.x < -6 && W.farF > .9) dim('farF'); if (V.x > -5 && V.x < 0 && W.midF > .9) dim('midF') }
   if (G.phase === 'night' || G.phase === 'siege') W.T.amb = ['low', 'lockLee', 'lockRavi'].includes(rig.at) ? rig.at === 'low' ? 3.4 : 2.2 : 1   // eyes get used to the inside of a locker
   rig.breath += ((G.pressing ? .35 : G.siege ? 1.9 : 1) * (saved.sway ? 1 : .15) - rig.breath) * .02
 }

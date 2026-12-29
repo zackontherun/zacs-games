@@ -17,6 +17,11 @@ export const ST = {
   low: { p: [-1.50, .78, .98], at: [-1.47, .2, .32], look: [.6, .8, .3], up: 'lockLee' },
   orders: { p: [.64, 1.52, .56], at: [.725, 1.53, 0], look: [.4, .4, .4], up: 'door' },
   away: { p: [.06, 1.50, 2.35], at: [0, 1.30, -.6], look: [.4, .3, .3], up: 'door' },   // backing off from an open door
+  open: { p: [-.25, 1.53, 1.75], at: [.08, 1.12, 0], look: [9, 1.1, 1.2], stand: 1 },   // a step back, so the door can swing in
+  hall: { p: [.30, 1.54, -1.25], at: [-6.4, 1.20, -1.02], look: [9, 1, 1.2], out: 1 },
+  // past each door and half turned back, so that the way home is always in reach
+  d44: { p: [-1.35, 1.54, -1.72], at: [-.68, 1.10, -.15], look: [9, 1, 1.2], out: 1 }, d43: { p: [-7.75, 1.54, -1.72], at: [-7.08, 1.10, -.15], look: [9, 1, 1.2], out: 1 }, d42: { p: [-13.85, 1.54, -1.72], at: [-13.18, 1.10, -.15], look: [9, 1, 1.2], out: 1 },
+  shut: { p: [.02, 1.52, -1.30], at: [-.07, 1.43, -.15], look: [.6, .5, .5], out: 1 },   // the wrong side of the third door
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
   aisle: { p: [.42, 1.54, 3.35], at: [-1.35, 1.02, 5.75], look: [9, 1.1, 1.1], stand: 1 },
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
@@ -29,8 +34,9 @@ export function go(name, dur) {
   if (rig.at === name && rig.t >= 1) { rig.ox *= .999; return Promise.resolve(true) }
   rig.glance = null; let s = ST[name], a = rig.p.clone(), b = new Vector3(...s.p), d = hypot(a.x - b.x, a.z - b.z), yaw = rig.yaw + rig.ox, y1 = near(yawOf(s), yaw)
   rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
-  if (d > 1.15) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
-  rig.dur = dur || clamp(.55 + d * .62, .6, 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
+  if ((a.z < -.3) !== (b.z < -.3)) rig.from.mid = new Vector3(.15, 1.52, -.2)   // through the doorway, not through the wall
+  else if (d > 1.15 && a.z > -.3) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
+  rig.dur = dur || clamp(.55 + d * .62, .6, s.out ? 3.6 : 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
   rig.onArrive?.(false); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever
 }
 export function look(dx, dy) { let k = 1.55 / innerHeight * 1.25; rig.vx = dx * k; rig.vy = dy * k; rig.ox += rig.vx; rig.oy += rig.vy }

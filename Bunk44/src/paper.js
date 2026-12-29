@@ -70,11 +70,18 @@ export const art = {
   p_nameRavi: () => name('REC RAVI'), p_nameLee: () => name('REC LEE W M'), p_bunk1: () => name('LEE'), p_bunk2: () => name('RAVI'),
   p_torch: () => card(384, 82, '#b9ae8c', g => write(g, 'RAVI C.  4 PLT', 40, 56, 44, 'ravi', '#15151a')),
   p_bag: () => card(380, 96, '#b7b19a', g => { g.font = '700 58px bstencil'; g.fillStyle = '#1c1e1a'; g.textAlign = 'center'; g.fillText('RAVI  4 PLT', 190, 68) }, .6),
-  p_44: () => card(256, 128, '#1c231e', (g, w, h) => { g.fillStyle = '#b9ad86'; g.font = '700 92px bstencil'; g.textAlign = 'center'; g.fillText('44', w / 2, 97) }, .5),
+  p_44: () => number(44), p_out42: () => number(42), p_out43: () => number(43), p_out44: () => number(44),
+  p_str42: () => strength(42, '7', '1'), p_str43: () => strength(43, '8', '-'), p_str44: () => strength(44, '8', '-'),
   p_note: () => card(512, 512, '#d9cf6f', (g, w) => { ['Lee', 'Knock 3 times, I will', 'always finish it with 2.', 'If I don’t finish, it is', 'not me, it’s Sergeant.', 'HIDE THE MAGGI.'].forEach((t, i) => write(g, t, 40, 78 + i * 74, i ? 53 : 62, 'ravi', '#1c2a5c')); write(g, 'Ravi', 350, 494, 46, 'ravi', '#1c2a5c') }, .5),
   p_birthday: () => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 462, 34, 'ravi', '#1c2a5c') }, .5),
   p_cig: () => card(200, 326, '#d9d6cc', (g, w, h) => { g.fillStyle = '#9b1f1f'; g.fillRect(0, 0, w, 118); g.fillStyle = '#eee7d3'; g.font = '700 46px bstencil'; g.textAlign = 'center'; g.fillText('SINGA', w / 2, 76); g.fillStyle = '#22262c'; g.font = '26px bform'; g.fillText('20 filter', w / 2, 180); g.fillText('2 left', w / 2, 290) }, .5)
 }
+const number = n => card(256, 128, '#1c231e', (g, w, h) => { g.fillStyle = '#b9ad86'; g.font = '700 92px bstencil'; g.textAlign = 'center'; g.fillText(n, w / 2, 97) }, .5)
+/** Beside every door: painted once, chalked every night. Two of the three are true. */
+const strength = (n, present, absent) => card(360, 460, '#171c19', (g, w) => {
+  g.fillStyle = '#c9c2a4'; g.font = '700 50px bstencil'; g.textAlign = 'center'; g.fillText('BUNK ' + n, w / 2, 70); g.textAlign = 'left'; g.font = '30px bform'; [['STRENGTH', '8'], ['PRESENT', present], ['ABSENT', absent]].forEach(([t, v], i) => { let y = 168 + i * 104; g.fillStyle = '#b8b296'; g.fillText(t, 34, y); g.fillRect(34, y + 26, w - 68, 2); write(g, v, 262, y + 8, 78, 'lee', '#e9e6da') }); if (absent === '1') write(g, 'M.C.', 40, 424, 30, 'lee', '#d8d5c8')
+  g.fillStyle = 'rgba(225,225,215,.05)'; for (let i = 0; i < 26; i++) { g.save(); g.translate(R() * w, 100 + R() * 340); g.rotate(-.4 + R() * .3); g.fillRect(-60, -8, 120, 16); g.restore() }
+}, .3)
 const name = t => card(512, 116, '#a9a78a', g => { g.font = '66px bform'; g.fillStyle = '#17191a'; g.textAlign = 'center'; g.fillText(t, 256, 82) }, .5)
 export function clockFace() { let [c, g] = sheet(384, 384, '#cfcbb8', .7), r = 192; g.translate(r, r); g.fillStyle = '#1a1a1a'; g.font = '46px bform'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillRect(-1.5, -178, i % 5 ? 3 : 7, i % 5 ? 9 : 20); g.restore() } for (let i = 1; i < 13; i++) g.fillText(i, Math.sin(i * Math.PI / 6) * 132, -Math.cos(i * Math.PI / 6) * 132 + 3); return c }
 export function dialPlate() {   // fixed digits, seen through the finger wheel

@@ -2,7 +2,7 @@
 import sys, numpy as np, gzip, os
 from PIL import Image
 src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True); size = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; LIGHT = 1536 if size > 1536 else size; FIG = 1024   # light is soft, so it can be coarser than colour
-RANGE = dict(lamp=6., corridor=3., moon=3., tube=2., spill=3., ao=1.)
+RANGE = dict(lamp=6., corridor=3., moon=3., tube=2., spill=3., ao=1., near=3., mid=3., far=3., sky=3., room=3.)
 DEV = None
 def denoise(v):
     global DEV
@@ -16,13 +16,16 @@ def denoise(v):
 def fit(a, size=size):
     im = Image.fromarray(a); return im if im.size[0] <= size else im.resize((size, size), Image.LANCZOS)
 rng = np.random.default_rng(1); gz = 0
-for a in 'AB':
+OUT = os.path.exists(f'{src}/colC.npy')   # a corridor bake holds atlas C alone
+if OUT: LIGHT = 1024
+for a in 'C' if OUT else 'AB':
     c = np.sqrt(np.load(f'{src}/col{a}.npy')); fit((c * 255 + .5).astype('u1')).save(f'{dst}/col{a}.webp', quality=82, method=5)
-    for i, ls in enumerate((('lamp', 'corridor', 'moon'), ('tube', 'spill', 'ao'))):
+    for i, ls in enumerate((('near', 'mid', 'far'), ('sky', 'room', 'ao')) if OUT else (('lamp', 'corridor', 'moon'), ('tube', 'spill', 'ao'))):
         ch = []
         for l in ls:
             v = np.load(f'{src}/{l}{a}.npy'); v = v if l == 'ao' else denoise(v); ch.append(np.sqrt(np.clip(v / RANGE[l], 0, 1)))
         v = np.stack(ch, 2) * 255; v = np.clip(v + rng.random(v.shape), 0, 255).astype('u1'); fit(v, LIGHT).save(f'{dst}/light{a}{i + 1}.jpg', quality=86, subsampling=0, optimize=True)
+if OUT: sys.exit()   # graft.py puts its meshes into bunk.bin
 c = np.sqrt(np.load(f'{src}/colP.npy')); fit((c * 255 + .5).astype('u1'), FIG).save(f'{dst}/colP.webp', quality=80, method=5)
 open(f'{dst}/bunk.bin.gz', 'wb').write(gzip.compress(open(f'{src}/bunk.bin', 'rb').read(), 9))
 for f in sorted(os.listdir(dst)): print(f, os.path.getsize(f'{dst}/{f}') // 1024, 'KB')

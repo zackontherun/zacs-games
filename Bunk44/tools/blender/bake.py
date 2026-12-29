@@ -111,12 +111,51 @@ def run(sc, out, mm, L, dst):
                 for h in hid: out[h].hide_render = h in base_hidden
             bleed(im); v = px(im).mean(2); np.save(f'{dst}/{layer}{a}.npy', v); bpy.data.images.remove(im); log(layer, a, 'mean', round(float(v.mean()), 4), 'p99', round(float(np.percentile(v, 99)), 3))
     export(group, out, dst); log('done')
-def export(group, out, dst):
+def outside(sc, out, L, dst, log, pics, size=int(os.environ.get('B44_SIZE', 1536)), spp=int(os.environ.get('B44_SPP', 64))):
+    """The corridor, atlas C. One static mesh and Ravi's other boot."""
+    pick([out[n] for n in ('outside', 'outside_ceil', 'outside_boots')])
+    dens = {'outside': 1., 'outside_ceil': .42, 'outside_boots': 1.15, 'strayboot': 2.2}
+    for n, d in dens.items():
+        me = out[n].data; at = me.attributes.new('props', 'FLOAT_COLOR', 'FACE'); k = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', k)
+        at.data.foreach_set('color', np.array([[*mats.props(m.name)[:2], mats.props(m.name)[2] / 3, 1] for m in me.materials], 'f')[k].ravel()); q = me.attributes.new('dens', 'FLOAT', 'FACE'); q.data.foreach_set('value', np.full(len(me.polygons), d, 'f'))
+    bpy.ops.object.join(); s = bpy.context.view_layer.objects.active; s.name = 'staticC'; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); obs = [s, out['strayboot']]
+    for o in obs: o.data.uv_layers.active = o.data.uv_layers.new(name='atlas')
+    edit = lambda: (pick(obs), bpy.ops.object.mode_set(mode='EDIT'), bpy.ops.mesh.select_all(action='SELECT'), bpy.ops.uv.select_all(action='SELECT')); done = lambda: bpy.ops.object.mode_set(mode='OBJECT')
+    edit(); bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=0, area_weight=.2, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); done()
+    for o in obs:
+        me = o.data; uv = np.zeros(len(me.loops) * 2, 'f'); me.uv_layers['atlas'].data.foreach_get('uv', uv); d = np.zeros(len(me.polygons), 'f'); me.attributes['dens'].data.foreach_get('value', d); tot = np.zeros(len(me.polygons), int); me.polygons.foreach_get('loop_total', tot); me.uv_layers['atlas'].data.foreach_set('uv', (uv.reshape(-1, 2) * np.repeat(d, tot)[:, None]).ravel())
+    edit(); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0016, shape_method='AABB'); done(); log('unwrapped')
+    M = {}
+    for o in obs:
+        for i, m in enumerate(o.data.materials): M[m.name] = M.get(m.name) or m.copy(); o.data.materials[i] = M[m.name]
+    for o in sc.objects:
+        if o.type == 'MESH' and o.name.startswith(('p_', 'jalousie', 'transom')): o.hide_render = True
+    sc.cycles.use_adaptive_sampling = False; sc.cycles.max_bounces = sc.cycles.diffuse_bounces = 4; sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world.light_settings.distance = .7
+    def bake(layer, kind='DIFFUSE', filt={'DIRECT', 'INDIRECT'}, n=spp):
+        im = bpy.data.images.new(layer, size, size, float_buffer=True, is_data=True, alpha=True); sc.cycles.samples = n
+        for m in M.values(): T = m.node_tree; t = T.nodes.get('bake') or T.nodes.new('ShaderNodeTexImage'); t.name = 'bake'; t.image = im; t.select = True; T.nodes.active = t
+        for i, o in enumerate(obs):   # the boot is not there every night, so the floor must not keep its shadow
+            obs[1].hide_render = i == 0; pick([o]); bpy.ops.object.bake(type=kind, use_clear=i == 0, margin=0, **({'pass_filter': filt} if kind == 'DIFFUSE' else {}))
+        p = np.array(im.pixels[:], 'f').reshape(size, size, 4); has = p[..., 3] > .5; first = has.mean()
+        for _ in range(6):   # bleed over the gaps between islands
+            a = np.zeros((size, size, 3), 'f'); w = np.zeros((size, size), 'f')
+            for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): h = np.roll(has, sh, (0, 1)); a += np.roll(p[..., :3], sh, (0, 1)) * h[..., None]; w += h
+            new = ~has & (w > 0); p[new, :3] = a[new] / w[new, None]; has |= new
+        log(layer, 'covered', round(float(first), 3), 'mean', round(float(p[..., :3].mean()), 4)); return im, p[::-1, :, :3]
+    alll = [l for v in L.values() for l in v]
+    im, c = bake('colour', filt={'COLOR'}, n=12); np.save(f'{dst}/colC.npy', np.clip(c, 0, 1)); im.pixels.foreach_set(np.c_[c[::-1].reshape(-1, 3), np.ones(size * size, 'f')].ravel().astype('f')); im.update()
+    for m in M.values():   # the baked picture becomes the material, which keeps the light passes fast
+        T = m.node_tree; t = T.nodes.new('ShaderNodeTexImage'); t.image = im; u = T.nodes.new('ShaderNodeUVMap'); u.uv_map = 'atlas'; T.links.new(u.outputs[0], t.inputs[0]); T.links.new(t.outputs[0], next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    for layer in ('near', 'mid', 'far', 'sky', 'room', 'ao'):
+        for l in alll: l.hide_render = l not in L.get(layer, [])
+        _, v = bake(layer + 'C', 'AO' if layer == 'ao' else 'DIFFUSE', n=32 if layer == 'ao' else spp); np.save(f'{dst}/{layer}C.npy', v.mean(2))
+    export({'C': obs}, out, dst, ('tubeN', 'tubeM', 'tubeF'), pics); log('done')
+def export(group, out, dst, plain=('jalousie', 'transom', 'bulb'), pics=None):
     head = {'meshes': [], 'pics': {}}; blob = bytearray()
     def put(arr):
         while len(blob) % 4: blob.append(0)
         o = len(blob); blob.extend(arr.tobytes()); return o
-    for a, obs in list(group.items()) + [('N', [out[n] for n in ('jalousie', 'transom', 'bulb')])]:
+    for a, obs in list(group.items()) + [('N', [out[n] for n in plain])]:
         for o in obs:
             me = o.data; me.calc_loop_triangles(); nt = len(me.loop_triangles); tl = np.zeros(nt * 3, 'i'); me.loop_triangles.foreach_get('loops', tl)
             n = len(me.loops); vi = np.zeros(n, 'i'); me.loops.foreach_get('vertex_index', vi); co = np.zeros(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[vi]
@@ -133,7 +172,7 @@ def export(group, out, dst):
             loc = o.location; piv = [loc[0], loc[2], -loc[1]]
             head['meshes'].append(dict(name=o.name, atlas=a, pivot=[round(x, 5) for x in piv], min=lo.tolist(), ext=ext.tolist(), nv=len(keep), ni=int(tri.size), big=bool(big),
                 pos=put(q[keep]), nor=put(nq[keep]), uv=put(uq[keep]), prop=put(pq[keep]), idx=put(tri.ravel().astype('u4' if big else 'u2'))))
-    for n, (c, w, h, r) in room.PICS.items():
+    for n, (c, w, h, r) in (room.PICS if pics is None else pics).items():
         from kit import rotm
         head['pics'][n] = dict(at=list(c), w=w, h=h, rot=rotm(r).T.ravel().round(6).tolist())
     j = json.dumps(head).encode(); j += b' ' * (-len(j) % 4)

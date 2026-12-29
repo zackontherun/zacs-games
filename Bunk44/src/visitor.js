@@ -6,12 +6,12 @@ import { caption } from './ui'
 import { clock, wait, until } from './clock'
 import { buzz } from './touch'
 import { G } from './state'
-import { rig, clamp, smooth } from './rig'
+import { rig, clamp, smooth, ST } from './rig'
 const { abs, sign, max, min, exp, random, sin } = Math
 export const V = { on: false, kind: 'it', x: -14, tx: -14, speed: 1.05, stride: 0, foot: 0, down: 0, away: false, near: 0 }
 export const isRavi = () => V.kind === 'ravi'
 const LEN = { it: .70, ravi: .46 }
-export function arrive(kind, x) { Object.assign(V, { on: true, kind, x, tx: x, stride: 0, foot: 0, down: 0, away: false, near: 0 }); V.speed = kind === 'it' ? 1.12 : .52 }
+export function arrive(kind, x) { Object.assign(V, { on: true, kind, x, tx: x, stride: 0, foot: 0, down: 0, away: false, near: 0, face: undefined, z: undefined, inside: false }); V.speed = kind === 'it' ? 1.12 : .52 }
 export const leave = () => { V.on = false; fig.it.on = fig.ravi.on = false; U.sil.value.y = 0; U.feet.value.z = 0 }
 export const walkTo = async (x, speed) => { V.tx = x; if (speed) V.speed = speed; await until(() => abs(V.x - V.tx) < .02) }
 function footfall() {
@@ -26,7 +26,7 @@ export function stepVisitor(dt) {
     let walking = abs(d) > .02, sway = isRavi() ? sin(v.stride / LEN.ravi * 6.28) * .05 : 0
     s.set(v.x + sway, (v.down ? 0 : .92) * smooth((9 - abs(v.x)) / 4), .16)
     let lift = walking ? .06 : 0, w = v.down ? .26 : .11; f.set(v.x - w + lift, v.x + w - lift, abs(v.x) < 1.3 ? 1 : 0)
-    let g = fig[v.kind], o = fig[v.kind === 'it' ? 'ravi' : 'it']; o.on = false; g.on = abs(v.x) < 2 && !v.inside && !(v.down && v.kind === 'ravi' && rig.at !== 'gap'); g.x = v.x + .02; g.z = v.z ?? -.78 - (v.back || 0) - (isRavi() && rig.at === 'gap' ? .16 : 0); g.yaw = walking ? sign(d) * 1.57 : v.away ? 3.14 : 0; g.y = isRavi() ? -.03 : 0; g.rz = isRavi() ? (rig.at === 'gap' ? .28 : .12) : 0
+    let g = fig[v.kind], o = fig[v.kind === 'it' ? 'ravi' : 'it']; o.on = false; g.lit = v.kind === 'it' && ST[rig.at].out ? .4 : undefined; g.on = abs(v.x) < (ST[rig.at].out ? 15 : 2) && !v.inside && !(v.down && v.kind === 'ravi' && rig.at !== 'gap'); if (ST[rig.at].out && !isRavi() && walking) { let q = Math.floor(v.x / .8) * .8; if (q !== v.q) { v.q = q; W.dip = .13 } } else v.q = v.x; g.x = v.q + .02; g.z = v.z ?? (ST[rig.at].out ? -1.15 : -.78) - (v.back || 0) - (isRavi() && rig.at === 'gap' ? .16 : 0); g.yaw = walking ? sign(d) * 1.57 : v.face ?? (v.away ? 3.14 : 0); g.y = isRavi() ? -.03 : 0; g.rz = isRavi() ? (rig.at === 'gap' ? .28 : .12) : 0
   } else { s.y *= exp(-dt * 6); f.z *= exp(-dt * 8) }
 }
 /** Knuckles on our door. gaps: seconds between knocks. */
