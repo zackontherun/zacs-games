@@ -178,7 +178,21 @@ async function guardroomFirst(report) {
   }
   G.watch = 'lift'; later(3, () => { if (G.watch === 'lift') tip('Lift the receiver', 7) }); await until(() => W.held, 13); untip(); if (!W.held) lift()
   G.watch = 'dial'; G.dialled = null; go('dial', .9); await wait(1.1); later(3.2, () => { if (G.watch === 'dial' && G.dialled == null) tip('Nine for the guardroom', 7) })
-  await until(() => G.dialled === 9, 17); untip(); G.watch = ''; line('ring'); caption('(It rings.)', '', 2, 2); await wait(2.6); line('open'); await wait(.4); await phone('g_1', .9)
+  await until(() => G.dialled === 9 || G.dialled === 4, 17)
+  untip()
+  G.watch = ''
+  if (G.dialled === 4) {
+    line('ring')
+    caption('(Medical centre. Two rings.)', '', 2.4, 2)
+    await wait(2.6)
+    play('clack',{via:'phone', g:.7})
+    await memory('After lights out, the guardroom took the medical calls.', 3.2)
+  } else if (G.dialled !== 9) {
+    line(null)
+    await memory('I tried the guardroom. Nine.', 2.5)
+    play('ratchet',{via:'phone',g:.55})
+  }
+  line('ring'); caption('(It rings.)', '', 2, 2); await wait(2.6); line('open'); await wait(.4); await phone('g_1', .9)
   if (report) {
     await you('y_missing', .4)
     await memory('I gave him the location. Then he asked me to count the men again.', 4)
@@ -356,7 +370,7 @@ on.dust = n => { caption({ 42: '(Eight beds. One in hospital. Present, seven.)',
 on.lever = () => caption('(Rusted open.)', '', 2, 2)
 on.tug = () => tip('Pull it off', 4)
 on.dab = () => { if (!G.confessing) tip('Rub it out', 4) }
-on.look = s => { if (ST[s].out) { G.found.add(s === 'd44' ? 'hall' : s) } if (s === 'gap' && G.siege) { G.looks++; if (V.on && G.real === 'range') { V.away = G.looks === 2; V.back = G.looks === 1 ? 0 : G.looks === 2 ? .25 : -.42 } if (V.on && G.looks === 3) play('heart', { via: 'head', g: .5 }) } }
+on.look = s => { if (G.phase==='night' && !G.hunt) untip(); if (ST[s].out) { G.found.add(s === 'd44' ? 'hall' : s) } if (s === 'gap' && G.siege) { G.looks++; if (V.on && G.real === 'range') { V.away = G.looks === 2; V.back = G.looks === 1 ? 0 : G.looks === 2 ? .25 : -.42 } if (V.on && G.looks === 3) play('heart', { via: 'head', g: .5 }) } }
 on.take = async () => { G.match = 'pocket'; lay(''); play('tap', { at: [1.6, .78, .5], g: .4, rate: 1.8 }); G.found.add('match'); if (!G.siege) { await wait(.3); if (quiet()) memory('The match. I’d kept it.', 2.8) } else if (rig.at !== 'gap') { await wait(.6); tip('Push it under the door', 7) } }
 
 // ---- what changes while nobody is looking -----------------------------------
@@ -415,6 +429,8 @@ function nextStep() {
   if (ST[rig.at].up && rig.at !== 'book' && rig.at !== 'gap' && (G.choiceReady || G.tested)) return ['Tap beside the object to step back']
   if (G.reveal && G.choiceReady && G.allowBolt && !G.confessing) {
     if (rig.at === 'gap') return ['Swipe sideways to stand up']
+    if (rig.at === 'choice') return ['Tap the door to brace it or the book to correct the count']
+    if (rig.at === 'door') return ['Hold the wood to keep them out. Release to go back to the book.']
     if (rig.at !== 'book') return ['Tap the strength book on the desk', [1.4,.78,.48]]
     const tick = boxAt(5)
     return book.top > 1 ? ['Swipe down to the roll call'] :
@@ -422,12 +438,12 @@ function nextStep() {
   }
   if (G.checkDoor && !G.doorKnows && !G.reveal) {
     if (ST[rig.at].up && rig.at !== 'press') return ['Tap away from the close-up to step back']
-    return rig.at === 'door' ? ['Tap the wood three times'] : ['Tap the door to get closer', [0,1,0]]
+    return rig.at === 'door' ? ['Tap the wood three times'] : [G.askedForHelp ? 'Dial 9 for help or tap the door to test the signal' : 'Tap the door to get closer', [0,1,0]]
   }
   if (G.tested && !G.result && !G.reveal) {
     if (rig.at === 'gap' && G.match === 'desk') return ['Swipe sideways to stand up']
     if (rig.at === 'book') return ['Tap beside the book to step back to the desk']
-    if (G.match === 'desk') return ['Take the match beside the book', [1.585,.78,.55]]
+    if (G.match === 'desk') return [G.askedForHelp ? 'Tap the phone for help or take the match to test him' : 'Take the match beside the book', [1.585,.78,.55]]
     if (G.match === 'pocket') return rig.at === 'gap' ? ['Slide the match under the door'] :
       rig.at !== 'door' ? ['Tap the door to get closer', [0,1,0]] :
       ['Tap the gap at the foot of the door', [0,.12,.1]]
@@ -464,12 +480,20 @@ function nextStep() {
 
 // A short, interruptible glance. Never take control during a drag or a call.
 async function guide() {
-  let shown, last = 0, point
+  let shown, last = 0, point, pending
   const glint = document.querySelector('#glint')
   while (G.phase === 'night' && !G.ended && !G.opened) {
     await wait(.35)
     const cue = nextStep()
     glint.hidden = true
+    if (pending) {
+      if (cue?.[0]!==pending || rig.grab || rig.t<1) pending=null
+      else if (!rig.glance && quiet()) {
+        tip(pending,7)
+        pending=null
+        last=clock.now
+      }
+    }
     if (point && cue?.[0] === shown && !rig.grab && rig.t === 1 && clock.now - last > 1.1 &&
         clock.now - last < 6.7 && document.querySelector('#hint.on')?.textContent === shown) {
       const {x,y,front} = screen(point)
@@ -491,8 +515,10 @@ async function guide() {
     const firstLook = shown !== message
     shown = message
     last = clock.now
-    tip(message, 7)
-    if (firstLook && target && rig.at!=='open' && !ST[rig.at].up && !G.lifted && !W.held && !G.pressing) turnTo(...target, .86)
+    if (firstLook && target && rig.at!=='open' && !ST[rig.at].up && !G.lifted && !W.held && !G.pressing) {
+      turnTo(...target, 1.18)
+      pending=message
+    } else tip(message,7)
   }
   glint.hidden = true
 }
@@ -582,7 +608,7 @@ export function pageTurn(to = 3) { if (rig.at === 'book') return; W.flicker = .7
 // ---- the telephone, the other way ------------------------------------------
 on.tapped = t => { G.taps?.push(t) }
 on.digit = async n => {
-  if (!W.held) return; G.dialDone = true; if (G.watch === 'dial') { G.dialled = n; if (n !== 9) { line('busy'); caption('(Engaged.)', '', 2, 2) } return } if (G.reveal) return
+  if (!W.held) return; G.dialDone = true; if (G.watch === 'dial') { G.dialled = n; if (n !== 9 && n !== 4) { line('busy'); caption('(Engaged.)', '', 2, 2); tip('Tap 9 for the guardroom or 4 for Medical', 9) } return } if (G.reveal) return
   if (G.talking) { G.wish = n; return } line(null); G.out = true
   talk(async () => { await wait(.35); if (!W.held) return; if (n === 9) return guardroom(); if (n === 5) return hut(); if (n === 2 || n === 4) { line('ring'); caption('(It rings. Nobody picks up.)', '', 3, 2); return } line('busy'); caption('(Engaged.)', '', 2, 2) })
 }

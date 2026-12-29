@@ -25,9 +25,9 @@ export const siege = guard(async () => {
   if (G.siege || G.reveal) return; G.siege = true; G.allowBolt = false; let it = G.real === 'range'; G.breath = false; holdBreath(); W.fan = 0; level('fan', 0, 1.2); level('night', .1, .8); level('rain', .55, 1); dread(.18, 3); G.still = true; await beat(G.hurry ? .8 : 2.2)
   let open = isOut() || ajar(); if (open) { if (!isOut() || !it) dim('farF'); caption(it ? '(Boots on the stairs.)' : '(Something on the stairs. Dragging.)', '', 3, 2); for (let i = 0; i < 5; i++) { play(it || i % 2 ? 'boot' + i % 3 : 'drag', { at: [-16.4 + i * .2, -.5, -1.1], via: 'out', g: .7 + i * .12 }); await beat(it ? .62 : .9) } if (!isOut() || !it) dim('midF'); await beat(.6); open = isOut() || ajar() } else W.farF = W.midF = 0
   arrive(it ? 'it' : 'ravi', open ? it ? -13.6 : -7.6 : it ? G.hurry ? -4.4 : -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); trail(it ? 'it' : 'ravi', 2); await walkTo(it && !G.hurry && !open ? 3.4 : it ? -.02 : .03, it && (G.hurry || open) ? 1.35 : 0); if (over()) throw CUT; trail(it ? 'it' : 'ravi', 3)
-  if (ajar()) { G.atDoor = true; await beat(.5); if (ajar()) { it ? itComesIn() : raviComesIn(); return } }
+  if (ajar()) { G.atDoor = true; await beat(.5); if (ajar()) { it ? itComesIn('ajar') : raviComesIn(); return } }
   if (it && V.x > .5) { if (!G.hurry) await beat(1.6); caption('(The boots come back.)', '', 2.4, 2); await walkTo(-.02, G.hurry ? 1.5 : .95) }
-  if (it && W.bolt > .5) { await beat(1.4); W.handle = 1; play('rattle', { at: [-.35, 1, -.05], via: 'out', g: .9 }); caption('(The handle. The bolt is open.)', '', 3, 2); await beat(G.hurry ? 4.5 : 3.2); if (W.bolt > .5) { W.bolt = 1; itComesIn(); return } }
+  if (it && W.bolt > .5) { await beat(1.4); W.handle = 1; play('rattle', { at: [-.35, 1, -.05], via: 'out', g: .9 }); caption('(The handle. The bolt is open.)', '', 3, 2); await beat(G.hurry ? 4.5 : 3.2); if (W.bolt > .5) { W.bolt = 1; itComesIn('unlocked'); return } }
   flickerHall(); if (rig.at !== 'orders') face('p_orders', 1); await beat(G.hurry ? .5 : 1.4); G.allowBolt = true; G.atDoor = true
   return it ? copyOutside() : raviOutside()
 })
@@ -48,7 +48,7 @@ async function copyOutside() {
   if (G.hurry) { await atDoor('h_dont', 1.1); await beat(2.4); reveal('ring'); return }
   await atDoor('h_come'); await beat(4); await call(realCall); await beat(2.5)
   await tests()
-  await beat(G.result ? 4 : 1.5); await atDoor('h_dont', 1.05); await beat(3); creep(12, saved.nights ? 1 : .9); await beat(G.result ? 13 : 10); shove(.9); await beat(2.5)
+  await beat(G.result ? 4 : 1.5); await atDoor('h_dont', 1.05); await beat(3); creep(12, .86); await beat(G.result ? 13 : 10); shove(.9); await beat(2.5)
   if (!G.result && G.tested) await chance(18)
   reveal('ring')
 }
@@ -61,7 +61,7 @@ async function realCall() {   // Ravi, at the range: he says things nobody has s
     const echo = await speak('y_door', 'Outside, in your voice', {at:[0,1.45,-.2], via:'out', g:2.2}, .2)
     if (await until(over, echo.len + .75)) { echo.stop(.05); return }
   }
-  if (!await phone('p_nine', .4)) return; await crackle(.7); tone()
+  if (!await phone('p_nine', .4)) return; G.askedForHelp=true; await crackle(.7); tone()
 }
 
 // ---- the door nights: Ravi is at the door, it is on the phone ------------------
@@ -128,6 +128,10 @@ on.knock = async t => {
   if (k.length === 3) { await knock([.42], { low, g: low ? .75 : 1, text: '(Two knocks back.)' }); G.doorKnows = true } else await knock([], { low, g: .6, text: '(One knock. Then he waits.)' })
 }
 async function tests() {
+  if (G.askedForHelp) {
+    await memory('Nine would get Sergeant. But if I walked away and that was Ravi outside…', 4)
+    if (over()) throw CUT
+  }
   G.checkDoor = true
   let first = saved.nights < 2
   if (!G.doorKnows) { if (rig.at === 'desk') turnTo(0, 1.25, 0, .9); await until(() => over() || G.doorKnows, 6); if (over()) throw CUT; if (!G.doorKnows) { tip(['door', 'press'].includes(rig.at) ? 'Knock three times' : 'Knock on the door, three times', 9); await until(() => over() || G.doorKnows, 15); untip(); if (over()) throw CUT } }
@@ -244,7 +248,7 @@ export function stepDoor(dt) {
     if (G.bolting) { if (W.bolt < .02) { W.creep = 0 } }
     else if (G.pressing) { G.held = (G.held || 0) + dt; if (G.held > 2.4) { G.held = 0; W.creep = 0; shove(.9) } }
     else { let slip = sin(clock.now * 5.1) + sin(clock.now * 8.3) > -.5 ? 1.45 : .1; if (['book', 'gap'].includes(rig.at)) slip *= .5   // it waits for him to finish, a little
-      W.bolt = min(1, W.bolt + W.creep * slip * dt); if (W.bolt > W.creepWarn) { W.creepWarn = 2; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); G.reveal ? comeUp(true) : itComesIn(true) } }
+      W.bolt = min(W.creepCap, W.bolt + W.creep * slip * dt); if (W.bolt > W.creepWarn) { W.creepWarn = 2; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); G.reveal ? comeUp(true) : itComesIn(true) } }
   }
   // his whole weight on the wood walks the bolt home again
   if (G.siege && G.pressing && !G.bolting && !G.opened && W.bolt > 0 && W.bolt < 1) { W.bolt = max(0, W.bolt - .15 * dt); if (!W.bolt) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .9, ref: 1.8 }); buzz(22) } }

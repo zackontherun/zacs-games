@@ -258,6 +258,10 @@ async function finish(id) {
   sheet.querySelector('h1').textContent = name
   sheet.querySelector('p').textContent = id === 'present' && G.lockedOutside ? 'I was locked outside. When Sergeant called my name, someone inside answered in my voice.' : id === 'seven' && G.real === 'door' ?
     'I corrected the count and told Sergeant what happened. He found Ravi against our door and called the medic. Two weeks’ confinement for both of us.' : account
+  if (id==='wrong' && G.slid) {
+    const why=G.slid==='ajar' ? 'I left the door open.' : G.slid==='unlocked' ? 'I shut the door but left it unlocked.' : 'I watched the bolt slide back on its own.'
+    sheet.querySelector('p').textContent=why+' It walked in. The real Ravi died waiting for help at the range.'
+  }
   if (G.rescue) sheet.querySelector('p').textContent = G.rescue === 'honest' ?
     'I left Ravi’s box empty. Sergeant got to him before he had to crawl out. We both got two weeks’ confinement.' :
     G.byCount ? 'Eight listed on the door. Seven in the room. I corrected the roll and sent the jeep for Ravi. We both lost book-out.' :

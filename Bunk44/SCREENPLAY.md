@@ -100,3 +100,6 @@ Once the visitor arrives, dial nine or wait for the guardroom call. Without evid
 
 ### Optional beat before the first call · outside 44
 A voice calls “Lee. Hey, Lee.” from beyond 43, words already heard at the hut. The figure has two good legs. Leave it alone and it walks away. Follow and a scrape makes it turn. It follows sound, so looking around is safe. Stay still and it stops within breathing distance. Knock on a neighbour's door and it runs straight to the sound. Run back through 44 in time or hear your own voice bolting you out. This is the same false eighth man. On a night when Ravi later reaches the door, the difference is his dragging leg. The incoming call cannot be lost while outside.
+
+### Direction after the first blind pass
+Extension 4 rings twice and is transferred to the guardroom on night duty. When the real Ravi asks for nine, Lee may call immediately or test the voice at the door. The bolt strains but cannot admit an impostor by timeout during the test, even on replay. A door already open or left unlocked has its own account. After Sergeant speaks to the second Lee, frame the book and the door in one shot. The player can cross the room to either. Keeping the door shut still leaves Ravi alone.

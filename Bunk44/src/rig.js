@@ -25,6 +25,7 @@ export const ST = {
   shut: { p: [.02, 1.52, -1.30], at: [-.07, 1.43, -.15], look: [.6, .5, .5], out: 1 },   // the wrong side of the third door
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
   aisle: { p: [.42, 1.54, 3.35], at: [-1.35, 1.02, 5.75], look: [9, 1.1, 1.1], stand: 1 },
+  choice: { p:[.32,1.56,3.5], at:[.75,1.04,.2], look:[9,1,1], stand:1 },
   turn: { p: [.42, 1.50, .92], at: [-.10, 1.20, 5.2], look: [9, 1, 1], up: 'desk' },   // away from the desk, with the whole room in front of him
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
   // the range hut: on the bench, out through the front, over the plank, on his knees at the edge of the drain
@@ -86,7 +87,7 @@ export function step(dt) {
   cam.rotation.set(pit, yaw, rig.roll + .004 * sw - rig.vx * .22, 'YXZ')
   let wide = cam.aspect > 1, base = rig.fov || (wide ? 48 : clamp(66 + (.46 - cam.aspect) * 60, 60, 74)); if (wide && rig.fov) base = rig.fov * .8
   // Fit both ends of the line of targets on narrow screens, including the extra figure.
-  rig.scanZoom = (rig.scanZoom || 0) + ((rig.at === 'field' ? 1 : 0) - (rig.scanZoom || 0)) * (1 - exp(-dt * 5))
+  rig.scanZoom = (rig.scanZoom || 0) + ((rig.at === 'field' || rig.at==='choice' ? 1 : 0) - (rig.scanZoom || 0)) * (1 - exp(-dt * 5))
   const fieldFov = 360 / PI * Math.atan(.405 / cam.aspect)
   base += max(0, fieldFov - base) * rig.scanZoom
   if (abs(cam.fov - base) > .01) { cam.fov = base; cam.updateProjectionMatrix() }
