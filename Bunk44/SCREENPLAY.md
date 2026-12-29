@@ -5,7 +5,7 @@ Pulau Tekong, 28 August 1996, the fifteenth night of the seventh month. About 12
 ## Direction
 Stay with Lee. From the time he leaves the drain the question is whether he will get help before it is too late. The false tick protects their Sunday book-out and stops anyone searching for Ravi. Lee tells himself he can wait until Hafiz relieves him at 0200. The phone proves what the delay costs. Both voices know the knock. Only his buddy has the other match. Recognising Ravi and correcting the count are different decisions.
 
-The only playable return to the range is a daylight search with Sergeant. No flashback at the climax. Sunday is a written coda once the ending is named. A replay requires a deliberate choice.
+Return to the range only with a search party. The honest route goes back with the medic at 2255. The late searches arrive at dawn. No flashback at the climax. Sunday is a written coda once the ending is named. A replay requires a deliberate choice.
 
 ## What is true (the player is never told this)
 1. **It can only say what it has heard.** Every line it speaks is a line the player has already heard tonight, in the same recording. It has been listening since the range.
@@ -27,7 +27,7 @@ Both were long. He sent Lee back first on purpose. That is the fair test (only R
 - RAVI: Sergeant made me paint all seven targets today. Then he made me paint them again. `h_paint` LEE: What did you do? `y_what` RAVI: Nothing! I smiled only. `h_smile`
 - RAVI: You see that phone? It rings in our bunk. Last week I called at three in the morning. Hafiz stood at attention to answer. `h_prank`
 - RAVI: This Sunday I'm going home. My mother's birthday. I promised already. `h_sunday` You're coming, right? She's cooking for you also. `h_cook` LEE: Of course I'm coming. `y_come`
-- He stops. He is looking past Lee's shoulder. RAVI: Eh, Lee. Who came with you just now? `h_who` LEE: Nobody. `y_nobody` *Lightning. Seven boards and a man. Catch him in the beam and the next flash puts him halfway across the grass. Miss him and a wet step draws attention to the end of the row.* RAVI: Okay. Maybe it's the rain. `h_rain`
+- Lee remembers opening his first parcel in camp. Six pineapple tarts in a Milo tin, sent by a woman he’d never met. Ravi had told his mum that Lee never got any mail. Ravi stops. He is looking past Lee's shoulder. RAVI: Eh, Lee. Who came with you just now? `h_who` LEE: Nobody. `y_nobody` *Lightning. Seven boards and a man. Catch him in the beam and the next flash puts him halfway across the grass. Miss him and a wet step draws attention to the end of the row.* RAVI: Okay. Maybe it's the rain. `h_rain`
 - A torch crosses the gate. Ravi puts his own out. Neither speaks. **The match.** *The player pulls one from his fist.*
 - RAVI: If I'm late for the count, you say present for me. Can? `h_ans` LEE: Can. `h_can` RAVI: Thank you, Lee. `h_thank`
 - Lee wonders how he’ll recognise Ravi outside after lights out. The signal: `h_knock`, `h_try`, *three knocks on the crate, two back*, `h_see`
@@ -37,8 +37,8 @@ The patrol catches them. `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_g
 
 ## Act 3. The count, 2230
 - Lee says he got wet in the toilet. Sergeant asks how he picked up mud. Then he gets to Ravi’s name. No answer. He comes closer. The book waits indefinitely.
-- *Tap Ravi’s name.* Lee reports the accident. Sergeant heads for the drain and leaves Lee to get a stretcher. Dial nine. The guardroom asks Lee to count again. From Ravi’s bunk comes Lee’s own “Present, Sergeant.” Lee insists on seven. The jeep goes out. Cut to the recovered match at first parade (Strength seven). The voice has heard Lee answer his own name, but there is no false entry to take.
-- *Tick Ravi’s box.* Lee answers for him so they can still book out for his mum’s birthday. Sergeant accepts eight. At 2245 Lee dials nine to get help. Behind him the latch lifts, wet boots cross the floor, Ravi’s bed creaks. The player’s three knocks come back with their own pauses, then “Thank you, Lee.” He hangs up, convinced Ravi made it back.
+- *Tap Ravi’s name.* Lee reports the accident. Sergeant heads for the drain and leaves Lee to get a stretcher. Dial nine. The guardroom asks Lee to count again. From Ravi’s bunk comes Lee’s own “Present, Sergeant.” Lee insists on seven. The jeep goes out. At 2255 Lee rides out with the medic. Sergeant has followed a voice into the trees. Lee taps three times on the plank. Two knocks from the trees, then two beneath his knees. He holds Ravi’s hand while the medic gets the stretcher into place. Behind him the trees beg him to stay. As the party leaves, Lee hears his own promise from the drain. At 0600, open Ravi’s fist to find the other match (Strength seven). The voice has heard Lee answer his own name, but there is no false entry to take.
+- *Tick Ravi’s box.* Lee plans to call the medic privately after Sergeant leaves so they can still book out for the birthday. Sergeant accepts eight. At 2245 Lee dials nine to get help. Behind him the latch lifts, wet boots cross the floor, Ravi’s bed creaks. The player’s three knocks come back with their own pauses, then “Thank you, Lee.” He hangs up, convinced Ravi made it back.
 
 ## Act 4. 2258
 Somebody is breathing in Ravi's bed. The player goes where they like. Things change only while nobody is looking at them, and not the same ones every night:
@@ -55,7 +55,9 @@ Somebody is breathing in Ravi's bed. The player goes where they like. Things cha
 **The phone.** `y_hello`, `p_lee`, `y_where`, `p_hut`, `p_said`, `y_count`, RAVI: Eight? But I'm here. So who is number eight? `p_who` If nobody comes, I'll crawl back myself. `p_crawl`
 Lee remembers the sound of someone climbing into bed. If he already pulled back the blanket he remembers finding it empty.
 
-After the call or Hafiz’s message, reading Faizal’s 1987 entry lets Lee act before the visitor arrives. Swipe down to the roll and hold the tick. The breathing stops. Dial nine and insist on seven. Searchers find Ravi on the track. Otherwise the footsteps keep coming.
+If Lee uncovers a kitbag and turns away, the blanket can come back while he’s on the line. Pull it off again. This time the thank-you comes from above. Open tonight’s log. Lee signs duty over to himself as you watch.
+
+After the call or Hafiz’s message, comparing the count outside 44 with Ravi’s empty bunk or reading Faizal’s 1987 entry lets Lee act before the visitor arrives. Swipe down to the roll and hold the tick. The breathing stops. Dial nine and insist on seven. Searchers find Ravi on the track. Otherwise the footsteps keep coming.
 
 Bunk 42's handle. Bunk 43's handle.
 
@@ -73,7 +75,7 @@ Two nights, never announced. **Range night:** Ravi is on the phone and it is at 
 - Opening the door is allowed at any time.
 
 ## Act 6. Who is standing in front of me
-Once the visitor arrives, dial nine or wait for the guardroom call. Trying to erase the tick earlier smears it and brings the encounter forward.
+Once the visitor arrives, dial nine or wait for the guardroom call. Without evidence, trying to erase the tick earlier smears it. Look at the old log or compare the door count with the bunk.
 - LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` Lee gives his name and bunk. SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
 - SERGEANT: **Then who the hell is standing in front of me?** `x_hell`
 - Rain on the line. Then, in Lee's voice: **Present, Sergeant.** `present`

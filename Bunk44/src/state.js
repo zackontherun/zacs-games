@@ -7,10 +7,14 @@ const EDITION = 2
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const FRESH = () => ({ nights: 0, found: [], resume: null, met: false })
 // A link for replaying the full opening without changing a player's checkpoint.
-const replay = new URLSearchParams(location.search).has('range')
+const options = new URLSearchParams(location.search)
+const replay = options.has('range') || options.has('bunk') || options.has('roll')
 const old = read()
 if (replay) Object.assign(old, FRESH(), { rhythm: null })
 export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: 1 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
+// Optional chapter starts never write to the regular save or carry into a full replay.
+if (options.has('bunk')) saved.resume = {real: 'range'}
+else if (options.has('roll')) saved.atRoll = true
 export const save = () => { try { if (!replay) localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
 // Store only the two gaps between deliberate taps. Old saves and assisted
 // demonstrations keep the original scene timing.

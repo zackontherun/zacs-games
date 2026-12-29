@@ -77,6 +77,7 @@ async function raviOutside() {
     }
     if (!over() && !W.held) await afterwards()
   }
+  if (G.found.has('p_birthday')) { await atDoor('d_sunday'); await beat(1.4) }
   await beat(1.5); await atDoor('d_hear', .8); await beat(2.5)
   await tests()
   await beat(5); await knock([1.0, 1.35], { g: .5, low: true }); await beat(5); await atDoor('d_leave', .75); await beat(G.result ? 16 : 11)

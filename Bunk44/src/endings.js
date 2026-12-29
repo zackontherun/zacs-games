@@ -11,7 +11,7 @@ import { newRoll, on, penHold, penRest, hangUp, touch, buzz } from './touch'
 import { V, leave as visitorGone } from './visitor'
 import { speak, tell, you, sergeant, sleepingBreath, holdBreath, later, RBED } from './speech'
 import { H, show, pose, warm, loadHutNow, bareWrist } from './hut'
-import { E, leave as leaveHut } from './evening'
+import { E, steadyRavi, leave as leaveHut } from './evening'
 import { fist } from './match'
 import { wake } from './men'
 import { glare } from './reveal'
@@ -37,7 +37,24 @@ async function openFist(wrist, arm, bare) {
   const at = V3(...wrist), back = V3(...arm).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize()
   const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
   Object.assign(fist, { on: true, k: 1, open: 0, bare, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); await wait(1.4); play('cloth', { at: wrist, g: .5 })
-  for (let k = 1; k <= 26; k++) { turn(PI * .94 * smooth(k / 26)); await wait(.03) } await wait(.35); fist.show = [true, false]; for (let k = 1; k <= 30; k++) { fist.open = k / 30; await wait(.03) } buzz(12); await wait(.8)
+  for (let k = 1; k <= 26; k++) { turn(PI * .94 * smooth(k / 26)); await wait(.03) }
+  await wait(.35)
+  fist.show = [true, false]
+  G.checkHand = true; G.openingHand = false
+  tip('Hold his fist to see what he kept', 10)
+  let last = clock.now, idle = 0
+  while (fist.open < 1) {
+    await wait(.025)
+    const dt = clock.now-last
+    last = clock.now
+    idle = G.openingHand ? 0 : idle+dt
+    if (G.openingHand || idle > 8) {
+      const before = fist.open
+      fist.open = Math.min(1, before+dt*.65)
+      if (before < .5 && fist.open >= .5) { buzz(14); play('cloth',{at:wrist,g:.65}) }
+    }
+  }
+  G.checkHand = G.openingHand = false; untip(); await wait(.8)
 }
 
 // ---- 1. all present --------------------------------------------------------------
@@ -117,6 +134,7 @@ async function found(hand) {
   play('crackle',{via:'phone',g:.35})
   await memory('The line was still open. I could hear our fan turning in Bunk 44.', 4.2)
   await memory('The medic checked Ravi’s wrist. Then he took off his beret.', 4.3)
+  if (G.found.has('p_birthday')) await memory('I kept seeing that line in his card. Home on Sunday. I promise.', 4.4)
   if (hand) { bareWrist('slump', true); const open = openFist([.117, .112, 1.107], [.62, .42, .62]); go('otherhand', 1.6); await memory('His other hand was shut.', 2.6); await open; await memory('His match was as long as mine. He’d made sure I got away first.', 4.8)
     await memory('I’d let something else sleep in his bed.', 3.8) }
   await eyes(1, 1.8); fist.on = false; fist.k = 0; bareWrist('slump', false); back()
@@ -152,9 +170,48 @@ export async function strengthSeven() {
   play('buzz', { at: [0, 3, 3.7], g: .6 }); W.T.tube = .95; for (let v of [.3, 1, .2]) { W.tubeF = v; await wait(.09) } W.tubeF = 1; glare.on = false; for (let i = 0; i < 8; i++) play('boot' + i % 3, { at: [-1 + random() * 2, .1, 2 + random() * 3], g: .7, delay: .3 + i * .17 }); await wait(1.4); await eyes(1, 1.5); fig.ravi.on = false; W.T.tube = 0; W.doorTo = W.door = 0
   return rescueMorning()
 }
+async function searchParty() {
+  await titleCard('2255', 'Firing range · I rode back with the medic. Sergeant had heard Ravi in the trees. He was searching the wrong side.', 4.8)
+  const back = await hutAt('across', true, 'fallen')
+  if (!back) { await memory('Sergeant found Ravi at the broken plank. The medic took over.', 4); return }
+  level('rain',.8,.7); level('fan',0,.2)
+  H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78)
+  H.brow = -.8; H.tilt = -.1
+  const trees = [7,1.5,-6]
+  await eyes(0,1.5)
+  const voice = await speak('h_lee','In the trees',{at:trees,ref:5,g:2},.3)
+  await wait(voice.len+.3)
+  await memory('I knew that voice. It had called to me from those trees before. I tried our signal.', 4)
+  H.beamAt.set(5.22,1.35,-2.42); H.beamAim.set(4.4,.07,-2.21); H.beamTo = 1.6
+  await go('signal',1.4)
+  E.count = 0; E.signal = true
+  tip('Tap three times on the plank to signal Ravi',9999)
+  await until(()=>E.count===3)
+  E.signal = false; untip()
+  await wait(.9)
+  for (const at of [trees,[4.1,-.55,-1.8]]) {
+    for (let i=0;i<2;i++) { play('knock2',{at,g:1.4,ref:6}); await wait(.39) }
+    caption(at === trees ? 'Two knocks from the trees.' : 'Two more. Under my knees.', '', 2.2, 0)
+    if (at !== trees) { buzz([22,130,22]); rig.shake=.16 }
+    await wait(2)
+  }
+  H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78)
+  await go('edge',1.6)
+  await you('y_ravi',.4)
+  await steadyRavi()
+  play('clack',{at:[4,-.3,-1.7],g:.75})
+  await memory('Ravi squeezed my hand. His mouth hadn’t moved.', 3.4)
+  await eyes(1,1)
+  for (let i=0;i<5;i++) play('mud'+i%3,{via:'head',delay:.42*i,g:.55})
+  await memory('We carried him to the jeep. Halfway there, we heard a third voice.', 4)
+  const last = await speak('h_prom', 'At the drain, in my voice', {at:[4,-.5,-1.78],g:1.7,ref:3},.4)
+  await wait(last.len+1.2)
+  back()
+}
 export async function rescueMorning(report) {
+  if (report === 'honest') await searchParty()
   G.rescue = report
-  await titleCard('0600', report === 'honest' ? 'Bunk 44 · Sergeant found Ravi in the drain. One hand was clenched shut.' :
+  await titleCard('0600', report === 'honest' ? 'Bunk 44 · After the medic dressed his leg, Ravi asked to see my match.' :
     report === 'evidence' ? 'Bunk 44 · The search party found Ravi on the track from the range.' :
     G.real === 'range' ? 'Bunk 44 · The search party brought Ravi back in the jeep.' : 'Bunk 44 · The medic dressed Ravi’s leg. He slept in his own bed.', 3.2)
   await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.60, .80, 2.57], [.88, -.40, -.16], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
@@ -175,7 +232,7 @@ const accounts = {
   two: ['Two of us', 'I brought my buddy inside. I kept the accident out of the book. At parade, two voices answered to his name.',
     'On Sunday the phone rang halfway through lunch. When his mum reached for it, we both grabbed her wrist.'],
   seven: ['Strength seven', 'I crossed out the lie. Sergeant accounted for seven men and sent help for the eighth. Ravi and I got two weeks’ confinement.',
-    'His mum brought the cake to the camp gate. Ravi lit the candle with his match. I’ve still got mine.']
+    'His mum brought cake to the camp gate. Ravi lit the candle with his match. She’d brought me another Milo tin.']
 }
 let title = () => {}
 export const setTitle = f => { title = f }
@@ -203,9 +260,11 @@ async function finish(id) {
     'I corrected the count and told Sergeant what happened. He found Ravi against our door and called the medic. Two weeks’ confinement for both of us.' : account
   if (G.rescue) sheet.querySelector('p').textContent = G.rescue === 'honest' ?
     'I left Ravi’s box empty. Sergeant got to him before he had to crawl out. We both got two weeks’ confinement.' :
+    G.byCount ? 'Eight listed on the door. Seven in the room. I corrected the roll and sent the jeep for Ravi. We both lost book-out.' :
     'Faizal’s entry showed me how to stop it. I corrected the count and called for help. We both got two weeks’ confinement.'
   sheet.querySelector('#retry').textContent = G.rescue === 'honest' ? 'What if I’d covered for Ravi? · 22:58' : 'Replay from 22:58 · Bunk 44'
-  sheet.querySelector('aside').textContent = after
+  sheet.querySelector('aside').textContent = id === 'seven' && !G.sawTin ?
+    'His mum brought cake to the camp gate. Ravi lit the candle with his match. I’ve still got mine.' : after
   const restart = full => {
     if (!G.turnable) return
     G.turnable = false

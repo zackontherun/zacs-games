@@ -189,6 +189,11 @@ function bolting(p) {
     },
     up(q) {
       G.bolting = false; letGo(.15)
+      // A quick tap near the latch is still part of the signal. A drag always works the bolt.
+      if (!moved && !q?.cancelled && G.checkDoor && !G.doorKnows && !G.reveal && clock.now-t0 < .34) {
+        play('knock_me', {...BOLT,g:1}); buzz(14); W.rattle = .12; on.knock(clock.now)
+        return
+      }
       if (!G.allowBolt && moved && W.bolt > was && !q?.cancelled) {
         play('rattle', { ...BOLT, g: .6 })
         on.locked('bolt')
@@ -284,6 +289,12 @@ async function tugDrawer() {
 const TARGETS = [
   { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },
   ...cupboards.map(([x,z],i)=>({id:'padlock'+i,when:free,hit:box(x,.97,z,i<4?.09:.56,1.8,i<4?.56:.09),tap:()=>testLock(i,x,z)})),
+  { id: 'checkHand', when: () => G.checkHand, hit: () => .001,
+    grab: () => {
+      G.openingHand = true
+      return {move(){}, up(){ G.openingHand = false }}
+    }
+  },
   { id: 'answerLee', when: () => G.answerNow, hit: () => 0,
     tap: () => { G.triedAnswer = true; G.answerNow = false; buzz(12) } },
   { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), tap: () => { G.watch === 'lift' ? lift() : hangUp() } },

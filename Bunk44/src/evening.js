@@ -112,6 +112,13 @@ addTargets([
     E.pulled = 0; fist.pull[1 - i] = 0
     return { step(dt) { if (auto) pull(min(1, E.pulled + dt * 1.6)) }, move(x, y) { far = max(far, Math.hypot(x - p.x0, y - p.y0)); pull(clamp(far / (innerHeight * .13))) }, up() { if (E.pulled < 1 && E.draw) { const go_ = () => { if (E.pulled < 1 && E.draw) { pull(min(1, E.pulled + .08)); wait(.03).then(go_) } }; go_() } } }
   } },
+  { id: 'signal', when: () => H.on && E.signal, hit: () => .001, tap: () => {
+    if (E.count >= 3) return
+    E.count++; buzz(15)
+    touch(V3(4.48,.06,-2.15), 'fist','k',.24)
+    play('knock_me', {via:'head', g:.92})
+    tip(['','Two more knocks','One more knock','Listen'][E.count], 90)
+  } },
   { id: 'run', when: () => H.on && E.run, hit: () => .001, tap: () => { E.gone = true } },
   { id: 'hold', when: () => H.on && E.reach, hit: () => .001, grab: () => { E.holding = true; play('grip', { at: [4.4, -.4, -1.8], g: 1 }); buzz([18, 30, 18]); return { move() {}, up() { E.holding = false } } } },
   { id: 'receiver', when: () => H.on && E.receiver, hit: () => .001, tap: () => { E.lifted = true } }
@@ -148,7 +155,11 @@ export async function evening() {
   await ravi('h_prank', .7)
   E.prank=false; H.glance = 0; home(); await wait(.3)
   H.smile = .55; H.tilt = -.05; H.arm = -.4; await ravi('h_sunday', .5); H.arm = -.68; H.smile = .95; H.brow = .5; await ravi('h_cook', .3); await lee('y_come', .5)
-  await memory('He’d saved two dollars a day for her cake.', 3)
+  G.sawTin = true
+  await memory('First week here, I got a parcel from his mum. Six pineapple tarts in a Milo tin.', 4.6)
+  H.smile = .65; H.glance = -.24
+  await memory('I’d never met her. Ravi had told her I never got any mail.', 3.8)
+  H.glance = 0
   await company()
   await patrol()
   H.brow = .6; H.tilt = .045; H.smile = .2; await ravi('h_ans', .5); await lee('h_can', .4); H.smile = .8; H.nod = .12; await ravi('h_thank', 1); H.nod = 0
@@ -298,6 +309,37 @@ async function promise() {
 }
 /** His palm, at the bottom of the drain (printed by hut.py). */
 const HAND = [4.39, -.36, -1.67]
+// The search party has the stretcher. Lee must keep his buddy still while they get it under him.
+export async function steadyRavi() {
+  E.reach = true; E.holding = false; E.rescuing = true
+  const grip = () => reach(() => ({ at: V3(...HAND), up: V3(.2,1,.2), sx:.16, sy:-.1, sz:-.12 }), 'grip', 'm')
+  const prompt = () => tip('Hold Ravi’s hand while they slide the stretcher under him', 9999)
+  prompt()
+  let held = 0, last = clock.now, warned = false, slide = false
+  while (held < 5) {
+    await wait(.04)
+    const now = clock.now
+    if (E.holding) {
+      if (!H.clasp) { H.clasp = true; grip(); untip() }
+      held += now - last
+      if (!slide && held > .6) {
+        slide = true
+        play('drag',{at:[4.35,-.5,-1.6],g:1.3})
+        caption('(The stretcher scrapes against the concrete.)','',2.5,2)
+      }
+      if (!warned && held > 2) {
+        warned = true; H.glance = -.6; buzz([25,80,30]); rig.shake = .14
+        play('h_dont',{at:[6,1,-3],ref:4,g:1.9})
+        caption('Don’t leave me here!', 'Behind you, in Ravi’s voice', 2.7, 0)
+      }
+    } else if (H.clasp) {
+      H.clasp = false; drop(); prompt()
+    }
+    last = now
+  }
+  E.reach = E.rescuing = false
+  H.clasp = false; H.glance = 0; untip(); drop()
+}
 export const quit = () => { if (H.on) leave() }
 export function leave() { fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
 
