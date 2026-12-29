@@ -14,6 +14,7 @@ import { on, drawRoll, newRoll, rollPage, boxAt, pen, penHold, penRest, writeTic
 import { V, arrive, leave } from './visitor'
 import { E, evening, lend, quit } from './evening'
 import { speak, tell, you, phone, reply, sergeant, crackle, tone, forget, quiet, sleepingBreath, holdBreath, later, RBED, PHONE } from './speech'
+import { startHunt, advance, sound } from './hunt'
 import { siege, stepDoor, caught, raviComesIn, copyCall } from './door'
 import { reveal, confess, resetReveal } from './reveal'
 import { setTitle, rescueMorning } from './endings'
@@ -31,6 +32,7 @@ async function rings() {
     const first = G.call === firstCall && !G.siege
     ++count
     const echo = first && count >= 6 && count % 3 === 0
+    if (G.hunt && !['retreat','lure'].includes(G.hunt.state)) { await wait(.5); continue }
     play('ring', { at: PHONE, g: .85, wet: .6 })
     if (echo) play('ring', { at: RBED, g: .78, ref: 2, lp: 950, delay: .33 })
     caption(echo ? '(A second ring, from Ravi’s bed.)' : '(The duty phone.)', '', 2, 2)
@@ -345,7 +347,11 @@ on.page = top => {
   if (top === 2) relief()
   let n = ['', 'roll', 'tonight', 'faizal', 'yeo'][top]; if (n) { G.read.add(n); if (n !== 'roll') { G.found.add(n); G.foundAt = clock.now } } }
 on.any = () => { G.lastTouch = clock.now }
-on.other = n => { G.found.add('d' + n); neighbour(n) }
+on.other = n => {
+  G.found.add('d' + n)
+  if (G.hunt && !G.opened) { sound(G.hunt,rig.p.x,true); return }
+  neighbour(n)
+}
 on.dust = n => { caption({ 42: '(Eight beds. One in hospital. Present, seven.)', 43: '(Eight. All in.)', 44: '(Eight. Your own handwriting.)' }[n], '', 3, 2); G.found.add('count' + n) }
 on.lever = () => caption('(Rusted open.)', '', 2, 2)
 on.tug = () => tip('Pull it off', 4)
@@ -368,8 +374,8 @@ function swap(n) { face(n, 1); (G.changed ||= new Set()).add(n); if (abs(W.lockR
 async function director() {
   let list = ['card', 'photo', 'floor', 'mate'].sort(() => random() - .5); if (!saved.nights) list = ['card', 'photo', 'floor', 'mate']; list = ['bed', ...list]; let last = 0
   while (!G.siege && !G.reveal && G.phase === 'night') {
-    await wait(.35); if (!G.talking && !G.ringing && !G.busy && !G.siege && G.wet && !G.wetSeen && !isOut() && sees(.3, 0, 1.4, .8) && quiet()) { G.wetSeen = true; dread(.3, .4); memory('Wet boots. Coming in. None going out.', 3.4).then(() => dread(0, 2)); G.found.add('wet') }
-    if (clock.now - last < 11 || G.talking || G.ringing || G.recheck || G.siege || G.busy || G.opened) continue; let n = list.find(k => CHANGES[k].when()); if (n) { last = clock.now; list.splice(list.indexOf(n), 1); CHANGES[n].do() }
+    await wait(.35); if (!G.hunt && !G.talking && !G.ringing && !G.busy && !G.siege && G.wet && !G.wetSeen && !isOut() && sees(.3, 0, 1.4, .8) && quiet()) { G.wetSeen = true; dread(.3, .4); memory('Wet boots. Coming in. None going out.', 3.4).then(() => dread(0, 2)); G.found.add('wet') }
+    if (G.hunt || isOut() || rig.at==='open' || clock.now - last < 11 || G.talking || G.ringing || G.recheck || G.siege || G.busy || G.opened) continue; let n = list.find(k => CHANGES[k].when()); if (n) { last = clock.now; list.splice(list.indexOf(n), 1); CHANGES[n].do() }
   }
 }
 // Crossing back used to leave the player looking straight out again.
@@ -378,7 +384,7 @@ on.returned = () => {
   G.returnedAt = clock.now
   on.shut()
   if (!G.siege && !G.talking && quiet()) {
-    caption(G.found.has('count44') ? 'Eight on the door. Only seven of us inside.' :
+    caption(G.stayedQuiet ? 'It lost me when I stopped moving. I needed to call the range.' : G.found.has('count44') ? 'Eight on the door. Only seven of us inside.' :
       'I’d left Ravi at the range. I could still call for help.', '', 3.5, 0)
   }
 }
@@ -386,7 +392,11 @@ on.returned = () => {
 function nextStep() {
   if (G.busy || G.opened || G.ended || G.rubbing || G.bolting || G.pressing || G.tapping) return
   if (G.lifted) return G.ringing ? ['Tap to put it down. The phone is ringing.'] : null
+  if (G.hunt && G.hunt.state!=='lure') return
+  if (rig.at==='open' && W.doorTo>.5) return ['Tap through the doorway to step out, or tap the door to close it', [0,1,-.6]]
   if (isOut()) {
+    if (clock.now<G.backBy && rig.at==='d43') return ['Tap to go back to Bunk 44']
+    if (G.hunt?.state==='lure') return ['Tap the figure to follow, or turn back to 44.']
     if (rig.at === 'd44' || rig.at === 'hall') return ['Tap the open doorway to go back inside', [0,1,-.12]]
     return [G.ringing ? 'Phone in Bunk 44. Tap the floor towards it.' :
       'Tap the corridor floor towards Bunk 44', [rig.p.x + 4,.15,-1.2]]
@@ -398,7 +408,7 @@ function nextStep() {
   if (rig.at === 'dial' && !G.ringing && !G.recall && !G.talking && !G.reveal && !G.out && !G.dialDone)
     return [G.siege || G.answered ? 'Tap 9 to report Ravi missing' : 'Tap 5 to ring the firing range']
   if (W.held) return [G.recall ? 'Put the receiver down to take the call' : 'Tap the phone to hang up', PHONE]
-  if (G.returnedAt && rig.at === 'open' && !W.doorTo) return
+  if (rig.at === 'open' && !W.doorTo) return
   if (G.returnedAt && (!G.ringing || clock.now - G.returnedAt < 10) && rig.at === 'door' && W.bolt > .5 && !W.doorTo && !G.atDoor && !G.reveal)
     return ['Slide the bolt left to lock the door', [-.31,1.15,.04]]
   if (G.ringing) return ST[rig.at].up && rig.at !== 'dial' ? ['Tap away from the close-up to reach the ringing phone'] : ['Tap the ringing phone on the desk', PHONE]
@@ -482,7 +492,7 @@ async function guide() {
     shown = message
     last = clock.now
     tip(message, 7)
-    if (firstLook && target && !ST[rig.at].up && !G.lifted && !W.held && !G.pressing) turnTo(...target, .86)
+    if (firstLook && target && rig.at!=='open' && !ST[rig.at].up && !G.lifted && !W.held && !G.pressing) turnTo(...target, .86)
   }
   glint.hidden = true
 }
@@ -546,7 +556,7 @@ async function explore() {
 async function nudges() {
   let mark = clock.now, n = 0, done = new Set(), glance = (x, y, z) => { if (clock.now - G.lastTouch > 3 && !G.lifted && rig.at === 'desk') turnTo(x, y, z, .7) }
   while (!G.siege && !G.reveal && G.phase === 'night') {
-    await wait(1.5); if (G.found.size !== n) { n = G.found.size; mark = G.foundAt = clock.now } if (clock.now - mark < 14 || !quiet() || W.held || G.ringing || G.rang || G.siege || G.lifted || rig.at === 'book') continue; mark = clock.now
+    await wait(1.5); if (G.found.size !== n) { n = G.found.size; mark = G.foundAt = clock.now } if (G.hunt || isOut() || rig.at==='open' || clock.now - mark < 14 || !quiet() || W.held || G.ringing || G.rang || G.siege || G.lifted || rig.at === 'book') continue; mark = clock.now
     if (!G.found.has('bed') && !done.has('bed')) { done.add('bed'); play('bed2', { at: RBED, g: .9 }); caption('(Ravi’s bed creaks.)', '', 2.6, 2); glance(...RBED) }
     else if (!G.found.has('lockRavi') && !done.has('r')) { done.add('r'); play('locker_open', { at: [-1, 1.2, .5], g: .5, rate: .85 }); if (!W.lockRaviTo) W.lockRaviTo = .42; caption('(A locker door swings.)', '', 2.6, 2); glance(-.95, 1.2, .5) }
     else if (!G.found.has('faizal') && !done.has('p')) { done.add('p'); if (rig.at !== 'book') pageTurn() }
@@ -564,7 +574,7 @@ async function tryDoor(n, says) {
   await dim(k); play('rattle', { at: [x, 1, -.8], via: 'out', g: 1.6, ref: 2.4 }); caption('(Far down the corridor, a door handle.)', '', 2.6, 2); await wait(1.4); play('knock1', { at: [x, 1.2, -.8], via: 'out', g: 1.2, ref: 2.4 }); await wait(.5); play('knock1', { at: [x, 1.2, -.8], via: 'out', g: 1.2, ref: 2.4 }); await wait(1.1); trail(it ? 'it' : 'ravi', n - 41); for (let s of says) await tell(s); W[k] = .3; await wait(.12); W[k] = .02; await wait(.2); W[k] = .5
 }
 async function watcher() {   // for one flash of lightning somebody is standing outside, facing in
-  if (G.phase !== 'night' || V.on || G.siege) return; fig.it.on = true; Object.assign(fig.it, { x: -.95, z: 8.6, y: -.12, yaw: PI, lit: 0 }); lightning(1); await wait(.42); if (!V.on) fig.it.on = false; fig.it.y = 0; delete fig.it.lit
+  if (G.phase !== 'night' || V.on || G.siege || G.hunted || isOut()) return; fig.it.on = true; Object.assign(fig.it, { x: -.95, z: 8.6, y: -.12, yaw: PI, lit: 0 }); lightning(1); await wait(.42); if (!V.on) fig.it.on = false; fig.it.y = 0; delete fig.it.lit
 }
 /** The log opens itself at the page that explains it. */
 export function pageTurn(to = 3) { if (rig.at === 'book') return; W.flicker = .7; play('page', { at: [1.4, .8, .45], g: .9 }); caption('(A page turns on the desk.)', '', 2.6, 2); while (book.top < to && flip(1)); while (book.top > to && flip(-1)); if (rig.at === 'desk') turnTo(1.4, .78, .45) }
@@ -623,6 +633,58 @@ function upperBunk() {
   for (let i = 0; i < pos.count; i++) pos.setY(i, base[i] + rise[i] * movement)
   pos.needsUpdate = true
 }
-export const stepStory = dt => { stepDoor(dt); breathe(); upperBunk() }
+// A single pre-call encounter. The normal siege owns V thereafter.
+function corridor(dt) {
+  if (!G.hunt && !G.hunted && !G.rang && !G.missed && !G.siege && !G.opened &&
+      G.phase==='night' && rig.at==='hall' && rig.t===1) {
+    G.hunted = true
+    G.hunt = startHunt()
+    arrive('it',G.hunt.x)
+    untip()
+    play('h_lee',{at:[G.hunt.x,1.5,-1.14],ref:8,g:1.8})
+    caption('Lee. Hey, Lee.', 'Beyond Bunk 43', 2.8, 0)
+    tip('Tap the figure to follow, or turn back to 44.',6)
+    G.hunt.lastX=rig.p.x
+  }
+  const h=G.hunt
+  if (!h) return
+  if (!isOut() || G.opened || G.siege || G.rang || G.phase!=='night') {
+    G.hunt=null
+    if (!G.siege && !G.opened) { leave(); dread(0,.8); untip() }
+    return
+  }
+  advance(h,dt,rig.p.x,Math.abs(rig.p.x-h.lastX)>.001)
+  h.lastX=rig.p.x
+  V.tx=h.x; V.speed=h.speed
+  V.face=h.state==='lure' || h.state==='retreat' ? -1.57 : 1.57
+  if (h.state==='turn' && rig.t===1 && !h.looked && !rig.grab) {
+    h.looked=true; turnTo(h.x,1.42,-1.12,2.35)
+  }
+  const event=h.event
+  if (!event) return
+  h.event=null
+  if (event==='turn') {
+    h.looked=false
+    W.dip=.17; buzz(25); dread(.6,.25)
+    play('boot2',{at:[h.x,.1,-1.15],ref:5,g:1.4})
+    caption(h.calls ? '(The footsteps break into a run.)' : 'It turned when my boots scraped the floor.', '', 2, 0)
+    tip(h.calls ? 'It heard the knock. Tap to run back to 44.' : 'Stay still. Let it turn away.', 6)
+  } else if (event==='rush') {
+    rig.shake=.17
+    if (h.calls) tip('It heard the knock. Tap to run back to 44.',6)
+    else tip('Stay still. You can look around.', 5)
+  } else if (event==='listen') {
+    play('sleep1',{at:[h.x,1.5,-1.1],ref:3,g:1.3})
+    caption('(Breathing. Close enough to touch.)','',2.5,2)
+  } else if (event==='safe') {
+    G.stayedQuiet=true; G.backBy=clock.now+9; dread(.05,1.5)
+    tip('It’s turning away. Tap to get back to 44.',7)
+  } else if (event==='gone') {
+    G.hunt=null; leave(); dread(.05,1)
+  } else if (event==='caught') {
+    G.hunt=null; caught()
+  }
+}
+export const stepStory = dt => { corridor(dt); stepDoor(dt); breathe(); upperBunk() }
 /** Whoever is under the blanket breathes in it, slowly enough that you have to stop and make sure. */
 function breathe() { let o = obj.ravishape.visible ? obj.ravishape : obj.ravicover; if (G.phase !== 'night' || !o.visible || abs(o.scale.x - 1) > .001) return; o.scale.y = 1 + (G.bedBreath && !G.still ? .055 * (.5 + .5 * sin(clock.now * 1.55)) : 0) }

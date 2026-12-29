@@ -22,6 +22,7 @@ const letGo = (secs = .12) => { handOff = clock.now + secs }
 
 // ---- walking ------------------------------------------------------------
 export async function walk(name) {
+  if (G.hunt && name==='d42' && rig.at!=='d43') name='d43'
   let from = ST[rig.at].out, to = ST[name].out   // in and out only through the door, and round the corner first
   if (from && !to) { if (name === 'door') name = 'open'; if (['d43', 'd42'].includes(rig.at) && !await walk('d44')) return false; if (name !== 'open' && !await walk('open')) return false }
   if (to && !from && !['door', 'open'].includes(rig.at) && !await walk('open')) return false
@@ -315,6 +316,8 @@ const TARGETS = [
   { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; if (await walk(r ? 'desk' : 'dial') && (r || G.ringing)) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial' && !await walk('desk')) return; W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },
   { id: 'leaf', when: () => free() && W.doorTo > .5 && W.door > .7, at: ['open', 'door'], hit: box(.43, 1.03, .45, .12, 2.02, .92), tap: () => { touch(V(.40, 1.0, .80), 'palm', 'p', .5); on.shut() } },
+  { id:'follow', at:['hall'], when:()=>free() && G.hunt?.state==='lure',
+    hit:r=>hitBox(r,[G.hunt.x,1,-1.15,1.4,2.4,1.55]), go:'d43' },
   { id: 'out', when: () => free() && W.door > .7, at: ['open', 'door'], hit: box(0, 1.0, -.6, .90, 2.1, .9), go: 'hall' },
   { id: 'in', when: () => free() && W.door > .7 && ST[rig.at].out, hit: box(0, 1.03, -.12, 1.0, 2.1, .16), go: 'open' },
   ...[42, 43, 44].map(n => ({ id: 'count' + n, when: free, at: ['d' + n], hit: quadHit('p_str' + n, .02), tap: () => { let b = pic['p_str' + n].position; touch(V(b.x - .09, b.y - .04, b.z - .004), 'point', 'i', .6); play('tap', { at: [b.x, b.y, b.z], g: .4 }); on.dust(n) } })),
@@ -352,7 +355,7 @@ function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at
     // A ray through a wall is not a path through Bunk 44's doorway.
     if (p.z > -.1) return null
     return p.x > -2.6 ? 'd44' : p.x > -9.6 ? 'd43' : 'd42' } if (!p || p.z < .1 || p.z > 7.3 || abs(p.x) > 2.9) return null; let best = null, bd = 9; for (let s of STAND) { let d = hypot(ST[s].p[0] - p.x, ST[s].p[2] - p.z); if (d < bd) { bd = d; best = s } } return best }
-const corridorTargets = new Set(['in', 'count42', 'count43', 'count44', 'd42', 'd43', 'knockout', 'putback'])
+const corridorTargets = new Set(['follow','in', 'count42', 'count43', 'count44', 'd42', 'd43', 'knockout', 'putback'])
 export function pick(x, y) {
   let best = null, bd = Infinity
   for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (G.phase === 'night' && ST[rig.at].out && !corridorTargets.has(t.id)) continue; if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
@@ -375,7 +378,12 @@ export function move(id, x, y) {
   if (p.h) { if (p.h.move(x, y, dx, dy) === 'look') { p.h = null; p.target = null } } else if (p.moved && G.phase !== 'title') { rig.grab = true; look(dx, dy) }
 }
 export function up(id) {
-  let p = ptr; if (!p || p.id !== id) return; ptr = null; rig.grab = false; if (p.h) { p.h.up(p); return }
+  let p = ptr; if (!p || p.id !== id) return; ptr = null; rig.grab = false
+  if (!p.moved && !p.h && !G.opened && ['d42','d43'].includes(rig.at) &&
+      (G.hunt?.calls || G.hunt?.state==='retreat' || clock.now<G.backBy) && !p.target?.id?.startsWith('count')) {
+    walk('open'); return
+  }
+  if (p.h) { p.h.up(p); return }
   if (p.moved) { let u = ST[rig.at].up; if (u && rig.t >= 1 && free() && abs(p.x - p.x0) > innerWidth * .30 && abs(p.x - p.x0) > abs(p.y - p.y0) * 1.3) stepBack(u); return } let t = p.target; if (t?.when && !t.when()) return   // the moment has passed
   if (t?.tap) t.tap(p); else if (t?.go) { if (t.go !== rig.at) walk(t.go) }
   else if (free()) { let s = floorTap(p.x, p.y), u = ST[rig.at].up; if (u) stepBack(u); else if (W.held) hangUp(); else if (s && s !== rig.at) walk(s) }

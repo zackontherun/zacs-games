@@ -97,3 +97,6 @@ Once the visitor arrives, dial nine or wait for the guardroom call. Without evid
 - *Could it be at the door and in front of Sergeant?* No. The door goes quiet before the call connects. There is only ever one of it.
 - *Why does guardroom not help at first?* Their copy of the book says eight. Lee can tell them the truth early, and they still go by the book.
 - *Why would Ravi be at either place?* He says on the first call that he will crawl back if nobody comes.
+
+### Optional beat before the first call · outside 44
+A voice calls “Lee. Hey, Lee.” from beyond 43, words already heard at the hut. The figure has two good legs. Leave it alone and it walks away. Follow and a scrape makes it turn. It follows sound, so looking around is safe. Stay still and it stops within breathing distance. Knock on a neighbour's door and it runs straight to the sound. Run back through 44 in time or hear your own voice bolting you out. This is the same false eighth man. On a night when Ravi later reaches the door, the difference is his dragging leg. The incoming call cannot be lost while outside.
