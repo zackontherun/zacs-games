@@ -1,6 +1,12 @@
 # Bunk 44: progress
 
-Branch `bunk44-next`. Never merge to `main` or deploy without Zachary's yes: `main` is the live site.
+`main` is the live site. This version went live on 29 Dec 2026 on Zachary's word. Work on a branch (`bunk44-next`) and ask before the next release. The version before the rebuild is commit 473f009.
+
+## Start here (handover, 29 Dec 2026)
+- **Play order on a first visit:** cover, the evening before (`src/evening.js`, about two minutes), roll call, the night (`src/story.js`), one of ten endings, sometimes a morning scene. Anyone whose save has no `met` gets the evening once.
+- **Edit `src/`, never `night.js`.** `npm i && npm run build` writes `night.js`; commit both. Plain static files, no server.
+- **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test`, and drive `window.B`: `B.saved.met = true` skips the evening, `B.G.real = 'range'` or `'door'` picks the night, `await B.run(5)` steps five seconds.
+- **To change a voice line:** edit the text in `src/lines.js` (caption) and in `tools/audio/story_voices.py`, regenerate, then run `tools/audio/sprite.py`. Recorded files can go straight into the sprite's `vo/` folder under the same names.
 
 ## Decisions
 - **The corridor (29 Dec):** the door opens and stays open until the player shuts it and pushes the bolt home. Outside are Bunks 42 and 43, each with a chalk strength board. 42 (8, 7 present, 1 M.C.) and 43 (8, 8) are true. Ours is not. That is why it stops at the third door.
@@ -9,12 +15,16 @@ Branch `bunk44-next`. Never merge to `main` or deploy without Zachary's yes: `ma
 - **Renderer:** Three.js WebGL2 with one custom shader. The room is modelled in Python (`tools/blender`), and six light layers are baked, so the game can change every lamp live at almost no cost.
 - **Story:** Lee and Ravi sneaked out to smoke at the range, Ravi fell, and Lee answered "Present, Sergeant" for him. *The book must agree with the beds.* It says 8, the beds hold 7, so something comes to be the eighth. It only says what it has heard somebody say.
 - **Two truths:** `range` (Ravi is on the phone, the thing is at the door) on the first night, `door` (the reverse) on the second, random after that. Same clues: who says something new, and who finishes the knock.
+- **The evening before (29 Dec):** a second place, the range hut, on its own render layer at the same coordinates as the bunk. It plants everything the night uses: the count, his knock, the phone, the promise.
+- **Voices (29 Dec):** Zachary said Ravi "sounds like a demon" when he should be a normal person. The whisper effect is gone. Ravi and Lee are plain speech now. Do not bring effects back on living people.
 - **Interface:** nothing on screen but captions, at most two short hints a night, and a faint pause mark.
 
 ## Source
 | File | Job |
 |---|---|
 | `src/story.js` | the script, the horror director, endings |
+| `src/evening.js` | the evening before, and the two morning scenes (`found`, `doorstep`) |
+| `src/hut.js` | the range hut: match, rain, torch, Ravi's four poses |
 | `src/visitor.js` | whoever is in the corridor |
 | `src/outside.js` | footprints, failing tubes, strength boards, the other two doors |
 | `src/touch.js` | what can be touched and what the hand does |
@@ -29,6 +39,8 @@ The private preview only serves web file types, so there the two `.bin.gz` model
 
 Corridor only: `python tools/blender/outside.py bake out` (needs `B44_SIZE=2048 B44_SPP=48`), then `graft.py old.bin out/bunk.bin merged.bin staticC strayboot tubeN tubeM tubeF`, gzip it to `assets/bunk.bin.gz`, and `pack.py out assets` for the three `C` images.
 
+Range hut: `B44_SIZE=2048 B44_SPP=40 python tools/blender/hut.py bake out`, then `pack.py out assets` (writes `hut.bin.gz` and the `D` and `Q` images).
+
 Whole room: `python tools/blender/scene.py bake out` then `python tools/blender/pack.py out assets` (needs `bpy`, `numpy`, `pillow`, `oidn`, and the MakeHuman data in `MH_DATA`).
 
 ## Reviews
@@ -40,14 +52,18 @@ Round 3 (build 44df10c, another fresh critic): 6.4 (immersion 7, horror 6, gamep
 Replay by the round 3 critic (build 5ea59b5): **7.1** (immersion 7, horror 7, gameplay 7, story 8, controls 6, visuals 7, sound 6 not heard, performance 8). "Send it to a friend? Yes, narrowly."
 Fixed after that replay, **not scored again** (all three rounds are used): the bolt works before anybody comes and matters if left open, empty doorway then the figure, captioned and shorter black before the ending page, no head turns away from the desk, later nights about a third shorter in the quiet part, listening brings the next event sooner, boots readable in the locker.
 
-Scripted checks on the latest build: all ten endings, twelve nights, at 390x844, 320x568, 844x390 and 1280x720, no console errors.
+Round 4 (29 Dec, fresh critic, three nights, build 78506e7, before the new voices and rewritten lines): immersion 7, horror 7, gameplay 6, story 8, controls 5, visuals 6, sound 7 (not heard), performance 7. **About 6.7 overall.** "Send it to a friend? Yes. S$3 yes, S$5 not yet." Best moment: rubbing out the tick while the bolt slides.
+Since then, not scored again: plain voices, about 25 lines rewritten to sound like two recruits talking.
+
+Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build; at 320x568, 844x390 and 1280x720 just before the voice change. No console errors.
 
 ## Next, by player impact
-1. A real phone: frame rate, heat, Safari, and the sound through headphones. Nothing else is worth more.
-2. Length. A first night is about four to six minutes, the brief asks for eight to twelve. A third place (the range hut) would earn it better than longer waits.
-3. Bodies stand stiffly. Ravi says he crawled, and stands.
-4. The torch's baked shadow stays on the desk after it is picked up.
-5. Touching a locker shelf does nothing.
+1. **A real phone:** frame rate, heat, Safari, sound through headphones. Nobody has checked these.
+2. **The last decision is unreadable.** At the morning roll call the player has learned never to tick for a missing man, then is punished for not ticking. Let us see or hear Ravi beside Lee before his name is called.
+3. **The world ignores touches without a reason.** While the phone rings the bolt will not move, the blanket and the paper in the locker never answer. Give each refusal a sound or a line.
+4. **Ravi barely moves.** He has one still pose at a time. Blinks, a turn of the head and a second hand pose would help more than anything else in the hut.
+5. **Bugs from round 4:** at Bunk 42, a tap on the dark doorway can send you back into Bunk 44; the tick can fade while the pencil lies still; the first match swipe can do nothing.
+6. Smaller: the desk window glows white although the corridor behind it is dim; highlights on the wet floor shimmer; the torch's baked shadow stays on the desk.
 
 ## Rules worth keeping
 - Correcting the book is what ends it. Starting to erase before anything has knocked makes it come running (`G.hurry`).
@@ -58,4 +74,4 @@ Scripted checks on the latest build: all ten endings, twelve nights, at 390x844,
 - `newNight` empties `G` completely. Anything that must survive a night belongs in `saved`.
 
 ## Not tested
-A real phone (frame rate, heat, Safari), and nobody has listened to it by ear.
+A real phone (frame rate, heat, Safari). Only Zachary has listened to it by ear, and that was before the new voices.
