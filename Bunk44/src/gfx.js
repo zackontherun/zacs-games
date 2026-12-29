@@ -32,7 +32,7 @@ const VERT = `precision highp float;in vec3 position,normal;in vec2 uv;in vec4 p
 in vec3 pos2,nor2;uniform float blend;
 #endif
 #ifdef RAVI_SIT
-uniform vec2 gaze;
+uniform vec2 gaze,expression;
 #endif
 out vec3 P,N,O;out vec2 T;out vec4 S;
 void main(){vec3 p=position,n=normal;
@@ -40,6 +40,18 @@ void main(){vec3 p=position,n=normal;
 p=mix(p,pos2,blend);n=normalize(mix(n,nor2,blend));
 #endif
 #ifdef RAVI_SIT
+// The packed seated mesh includes the eyes and mouth. Work in face-local metres
+// before turning the neck, so the expression stays attached at every angle.
+vec3 upFace=vec3(-.063,.996,.067), sideFace=vec3(.684,.092,-.724);
+vec3 offset=p-vec3(.21935,.70285,.2398);
+float side=abs(dot(offset,sideFace)), height=dot(offset,upFace);
+float depth=dot(offset,vec3(.727,0.,.687));
+float eyes=(1.-smoothstep(.014,.023,abs(side-.029)))*
+           (1.-smoothstep(.007,.019,abs(height)))*smoothstep(-.008,.008,depth);
+p-=upFace*(height+.002)*eyes*expression.x;
+float jaw=(1.-smoothstep(.025,.064,side))*smoothstep(-.035,.012,depth)*
+          smoothstep(.059,.072,-height)*(1.-smoothstep(.099,.146,-height));
+p-=vec3(.001,.010,.002)*jaw*expression.y;
 // In seated hip coordinates, blend up the neck and exclude the raised hand.
 vec3 neck=vec3(.145,.57,.164);
 float weight=smoothstep(.51,.625,p.y)*(1.-smoothstep(.30,.365,p.z));
@@ -128,6 +140,10 @@ void main(){
 #endif
   irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
   vec3 col=alb*irr;
+#ifdef RANGE_VISITOR
+  float rim=pow(1.-clamp(dot(n,V),0.,1.),2.);
+  col+=flash*vec3(.55,.72,1.)*(.03+.23*rim);
+#endif
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
   float k=gl*gl*(pw+2.)*.05;

@@ -64,10 +64,16 @@ Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build;
 - Corridor hit testing ignores objects behind the wall. The floor no longer routes through the wall to Bunk 44. Visible papers take priority over the solid locker proxy. Tapping the blanket tugs the fabric. A blocked bolt rattles and explains the restriction. The offered pencil stays in hand when auto-finishing a rub.
 - Chromium with software WebGL and ?test, using accelerated game time. At 390×844 checked a first-swipe light, blocked bolt, picking up the locker note, a Bunk 42 tap, auto-finish erasure, and both final decisions. Staged the corrected state, then opened for Ravi on door and dialled 9 on range. Verified the reply precedes the prompt, a stray tap stays at the book, and the outcomes are eight and seven respectively. Also checked short scrape then full swipe and seated gaze at 320×568, 844×390 and 390×844. No new critic score.
 
+## Range performance pass, 29 Dec 2026
+
+- Seated Ravi blinks and moves his jaw using short windows of the decoded voice clip. The shader weights use local landmarks on ravi_sit. This approximates speaking volume only. Other poses have no facial animation. No new voice assets or microphone access.
+- The range repeats the intervals between the player's three taps, limited to 0.14–0.9 seconds. A demonstration rhythm is used when the player skipped the lesson. The figure appears among the targets, disappears, then reappears closer in a second flash.
+- Chromium software WebGL at 390×844. Checked the opening with uneven taps, both flashes, light restoration, blink and changing audio levels. Staged all ten outcomes via ?test, accelerated the clock and checked that each saved the expected ending and reached G.turnable. This does not cover every input sequence or real-time audiovisual sync.
+
 ## Next, by player impact
 1. Play on a real phone. Check frame rate, heat, Safari, sound through headphones and how a new player understands the last choice.
-2. Recheck the other eight endings and free exploration, especially navigation back along the corridor.
-3. Improve facial and hand performance with a rigged model. The seated head now moves but there are no blinks.
+2. Play without test hooks and check free exploration, especially navigation back along the corridor.
+3. Check seated facial timing with headphones and consider a rigged hand for the crate response.
 4. Check the white desk window, wet floor shimmer and baked torch shadow.
 
 ## Rules worth keeping

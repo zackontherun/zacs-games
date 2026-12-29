@@ -37,7 +37,22 @@ export function play(name, o = {}) {
   if (o.lp) { let f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; g.connect(f); n = f }
   if (o.at) { p = spot(o.at, o.ref, o.roll); n.connect(p); n = p }
   if (o.via === 'phone') n.connect(phoneIn); else if (o.via === 'out') n.connect(out); else { n.connect(dry); let w = o.wet ?? (o.via === 'head' ? 0 : .5); if (w) { let q = ctx.createGain(); q.gain.value = w; (o.at ? p : n).connect(q); q.connect(room) } }
-  s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; live.add(h); s.onended = () => { live.delete(h); s.disconnect(); g.disconnect(); p?.disconnect() }; return h
+  s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; // Read a short window from the voice sprite, before spatial effects or volume.
+  // Only Ravi's seated lines need the envelope. Keep one scratch buffer per line.
+  if (o.face && s.buffer.copyFromChannel) {
+    const samples = new Float32Array(960), audio = s.buffer
+    h.energy = () => {
+      const elapsed = ctx.currentTime - t
+      if (elapsed < 0 || elapsed >= len || !live.has(h)) return 0
+      const offset = Math.floor((c[1] + elapsed) * audio.sampleRate)
+      if (offset + samples.length > audio.length) return 0
+      audio.copyFromChannel(samples, 0, offset)
+      let power = 0
+      for (let i = 0; i < samples.length; i += 4) power += samples[i] ** 2
+      return Math.min(1, Math.sqrt(power / (samples.length / 4)) * 7)
+    }
+  }
+  live.add(h); s.onended = () => { live.delete(h); s.disconnect(); g.disconnect(); p?.disconnect() }; return h
 }
 function loop(k, g, o, name) { if (!buf[k]) return; let s = ctx.createBufferSource(), v = ctx.createGain(), n = v; s.buffer = buf[k]; s.loop = true; s.playbackRate.value = o.rate || 1; v.gain.value = g; s.connect(v); if (o.at) { let p = spot(o.at, 3, .8); v.connect(p); n = p } n.connect(o.via || dry); s.start(0, Math.random() * buf[k].duration); let id = name || k + (o.via ? 'Out' : ''); if (want[id] != null) v.gain.value = g * want[id]; loops[id] = { v, g, s } }
 const want = { zinc: 0 }   // what was asked for before the recording had arrived

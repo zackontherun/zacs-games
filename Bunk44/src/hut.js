@@ -29,8 +29,11 @@ function build() {
   let far = [[13, 1.1, -9.5, 1.3], [16.5, 1.5, -13, 1], [-15, 2.2, -21, .7]]; for (let [x, y, z, s] of far) { let m = new Mesh(quad(2.6 * s, 2.6 * s), glow('void main(){float d=length(T-.5)*2.;o=vec4(vec3(1.,.55,.20)*(smoothstep(.055,.02,d)+.10*exp(-d*d*9.)*smoothstep(1.,.5,d))*(.9+.1*sin(time*5.+P.x)),1.);}')); m.position.set(x, y, z); add(m, 'camp' + x).face = true }
   let lens = new Mesh(quad(.07, .07), glow('void main(){float d=length(T-.5)*2.;o=vec4(vec3(1.,.88,.62)*(smoothstep(.55,.3,d)+.5*exp(-d*d*4.)*smoothstep(1.,.6,d))*tube.g,1.);}')); lens.position.set(-.35, .578, .52); lens.rotation.x = -PI / 2; add(lens, 'lens')
   for (let k of ['lean', 'sit']) { let b = obj['ravi_' + k]; b.userData.q = b.quaternion.clone(); b.userData.y = b.position.y }
+  obj.extra.userData.far = obj.extra.position.clone()
+  obj.extra.material.defines.RANGE_VISITOR = 1
   const seated = obj.ravi_sit.material
   seated.defines.RAVI_SIT = 1
+  seated.uniforms.expression = { value: new Float32Array(2) }
   seated.uniforms.gaze = { value: new Float32Array(2) }
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
 }
@@ -42,7 +45,13 @@ function tube([a, b], r, col) { let p = [], n = [], c = [], I = [], k = 6; for (
 /** Step from one place into the other. Only ever called behind closed eyes. */
 export function show(on) { H.on = on; W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
 export const pose = k => { H.pose = k; H.glance = H.nod = 0
-  if (k === 'sit') obj.ravi_sit.material.uniforms.gaze.value.fill(0)
+  H.voice = null
+  if (k === 'sit') {
+    const uniforms = obj.ravi_sit.material.uniforms
+    uniforms.gaze.value.fill(0)
+    uniforms.expression.value.fill(0)
+    H.blinkAt = time + 1.35
+  }
 }
 const up = V3(0, 1, 0), t0 = V3(), t1 = V3(), q0 = new Quaternion()
 let time = 0
@@ -52,10 +61,18 @@ export function stepHut(dt) {
   if (!H.on) return; time += dt
   for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a) } }
   if (H.pose === 'sit') {
-    const gaze = obj.ravi_sit.material.uniforms.gaze.value, ease = 1 - exp(-dt * 5)
+    const uniforms = obj.ravi_sit.material.uniforms
+    const gaze = uniforms.gaze.value, face = uniforms.expression.value, ease = 1 - exp(-dt * 5)
+    const blink = time - H.blinkAt
+    face[0] = smooth(blink / .065) * (1 - smooth((blink - .075) / .115))
+    if (blink > .19) H.blinkAt = time + 2.4 + random() * 3.1
+    const energy = H.voice?.energy?.() || 0
+    face[1] += (energy - face[1]) * (1 - exp(-dt * (energy > face[1] ? 32 : 16)))
     gaze[0] += (H.glance + .035 * sin(time * 1.6) - gaze[0]) * ease
     gaze[1] += (H.nod + .023 * sin(time * 2.3) - gaze[1]) * ease
   }
+  if (H.near) obj.extra.position.set(-.18, -.12, -5.4)
+  else obj.extra.position.copy(obj.extra.userData.far)
   obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = !H.handset; obj.huttorch.visible = H.torch; F.lens.visible = H.torch
   for (let k in F) if (k.startsWith('rain')) F[k].visible = H.rain > .02; for (let k in F) if (F[k].face) F[k].quaternion.copy(cam.quaternion), F[k].visible = !H.morning
   H.flame += (H.flameTo - H.flame) * (1 - exp(-dt * (H.flameTo > H.flame ? 16 : 9))); let fl = H.flame * (.90 + .07 * sin(time * 19) + .05 * sin(time * 31 + 1) + .03 * sin(time * 47))

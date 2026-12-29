@@ -17,7 +17,13 @@ let speak
 /** story.js lends its voice, so that one line never talks over another. */
 E.hold = () => holdMatch()
 export const lend = f => { speak = f }
-const ravi = async (n, gap = .5, o = {}) => { let h = await speak(n, 'Ravi', { at: E.voice || RAVI, g: 2.1, wet: .15, ref: 1.2, ...o }, gap); await wait(h.len + gap); return true }
+async function ravi(n, gap = .5, o = {}) {
+  const h = await speak(n, 'Ravi', { at: E.voice || RAVI, g: 2.1, wet: .15, ref: 1.2, face: H.pose === 'sit', ...o }, gap)
+  H.voice = h
+  await wait(h.len + gap)
+  H.voice = null
+  return true
+}
 const lee = async (n, gap = .4) => { let h = await speak(n, 'You', { via: 'head', g: 1 }, gap); await wait(h.len + gap) }
 const strikeAt = (g, thunder = true) => { U.flash.value = g; wait(.10).then(() => { U.flash.value = g * .75 }); wait(.22).then(() => { U.flash.value = max(U.flash.value, g * .9) }); if (thunder) play('thunder' + (random() < .5 ? 0 : 1), { at: [-6, 6, -14], g: .3 + g * .3, delay: 1.2 - g * .5, ref: 6 }) }
 const light = o => { Object.assign(W.T, { lamp: 0, corr: 0, moon: .55, tube: 0, spill: .35, amb: 1, ...o }) }
@@ -68,7 +74,7 @@ addTargets([
 export async function evening() {
   for (let k in E) delete E[k]; Object.assign(E, { k: .8, tries: 0, taps: [] }); G.phase = 'hut'
   let there = loadHutNow(), slow = false; await titleCard('2150', 'Pulau Tekong, August 1996. The range, out of bounds.', 3.6); there.then(v => { slow = v ? 'yes' : 'no' }); await until(() => slow, 14); if (slow !== 'yes') return
-  warm(); show(true); Object.assign(H, { extra: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.6 }); pose('lean'); light({ moon: .30, spill: .22 }); Object.assign(W.L, W.T); resetRig('hut')
+  warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.6 }); pose('lean'); light({ moon: .30, spill: .22 }); Object.assign(W.L, W.T); resetRig('hut')
   level('fan', 0, .1); level('zinc', 1, 1.2); level('rain', .7, 1); level('rainOut', 0, .1); level('night', .8, 1); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .9 })
   await eyes(0, 1.8); await wait(.5); await ravi('h_lee', .5); strikeAt(.22); await wait(.5); await ravi('h_light', .3)
   // a box of matches, and the dark
@@ -85,12 +91,55 @@ export async function evening() {
   H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
   // the knock
   await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .16; await lesson(); H.nod = 0; home(); await ravi('h_see', 1.2)
-  await ravi('h_why', .7); await lee('h_miss', .9); W.tubeF = .3; await wait(.12); W.tubeF = 1; H.glance = -.52; await ravi('h_extra', 1); H.extra = true; if (!rig.grab) turnTo(-2.5, .75, -10.6, .8); await wait(1.3); strikeAt(1); await wait(1.9); H.extra = false; await wait(.7); H.glance = 0; home()   // eight. Nobody says so
+  await ravi('h_why', .7)
+  await lee('h_miss', .65)
+  await eighthTarget()
   await ravi('h_book', 1); await ravi('h_ans', .7); await lee('h_can', .7)
   await run()
 }
 const home = () => { if (!rig.grab) turnTo(-.02, .86, -.33, .8) }
-async function flicker() { while (H.on && H.pose === 'sit' && W.T.tube) { await wait(5 + random() * 6); if (!W.T.tube) break; W.tubeF = .25; await wait(.07); W.tubeF = 1; await wait(.09); W.tubeF = .5; await wait(.05); W.tubeF = 1 } }
+// The thing can only repeat what it heard. It copies Lee, never Ravi's answer.
+async function eighthTarget() {
+  const copied = E.taps.length === 3
+  const gaps = copied ? [E.taps[1] - E.taps[0], E.taps[2] - E.taps[1]] : [.4, .4]
+  E.listening = true
+  level('zinc', .24, .3)
+  level('rain', .18, .3)
+  await wait(.55)
+  const field = [-1.55, 1.3, -11.75]
+  for (let i = 0; i < 3; i++) {
+    play('knock1', { at: field, g: .94, ref: 9, rate: 1.15, lp: 2200 })
+    if (!i) {
+      H.glance = -.52
+      caption(copied ? '(My three knocks. Out on the range.)' : '(Three knocks from the range.)', '', 2.3, 2)
+    }
+    if (i < 2) await wait(clamp(gaps[i], .14, .9))
+  }
+  await wait(1.1)
+  await ravi('h_extra', .35)
+  if (!rig.grab) turnTo(...field, 1.1)
+  await wait(1.1)
+  W.tubeF = .04
+  H.extra = true
+  strikeAt(1)
+  // No visible slide. On the next flash the same figure is inside the line.
+  await wait(.65)
+  H.extra = false
+  await wait(.68)
+  H.near = true
+  H.extra = true
+  strikeAt(.84, false)
+  await wait(.64)
+  H.extra = H.near = false
+  W.tubeF = 1
+  level('zinc', 1, .65)
+  level('rain', .7, .65)
+  E.listening = false
+  await wait(.65)
+  H.glance = 0
+  home()
+}
+async function flicker() { while (H.on && H.pose === 'sit' && W.T.tube) { await wait(5 + random() * 6); if (!W.T.tube) break; if (E.listening) continue; W.tubeF = .25; await wait(.07); W.tubeF = 1; await wait(.09); W.tubeF = .5; await wait(.05); W.tubeF = 1 } }
 /** Three from you, two from him. If the count is wrong he shows you, and waits. */
 async function lesson() {
   let shown = 0
@@ -130,7 +179,7 @@ function leave() { show(false); rig.onStep = null; rig.breath = 1; line(null); d
 // ---- the morning after -------------------------------------------------------
 /** Where he was all night, for the endings in which nobody was sent. Eyes are shut before and after. */
 export async function found() {
-  if (!H.ok && !await Promise.race([loadHutNow(), wait(8)])) return; for (let k in E) delete E[k]; let phase = G.phase; G.phase = 'hut'; warm(); show(true); Object.assign(H, { extra: false, box: false, flame: 0, flameTo: 0, stick: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 0, handset: false, torch: false, morning: true, expo: 2.2 }); pose('slump'); W.dawn = 1; Object.assign(W.T, { lamp: 0, corr: 0, moon: 1.5, tube: 0, spill: 0, amb: 2 }); Object.assign(W.L, W.T)
+  if (!H.ok && !await Promise.race([loadHutNow(), wait(8)])) return; for (let k in E) delete E[k]; let phase = G.phase; G.phase = 'hut'; warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, flame: 0, flameTo: 0, stick: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 0, handset: false, torch: false, morning: true, expo: 2.2 }); pose('slump'); W.dawn = 1; Object.assign(W.T, { lamp: 0, corr: 0, moon: 1.5, tube: 0, spill: 0, amb: 2 }); Object.assign(W.L, W.T)
   level('fan', 0, .1); level('rain', .08, .4); level('rainOut', 0, .1); level('zinc', 0, .1); level('night', .5, .5); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .5 }); resetRig('back'); play('koel', { at: [6, 5, -14], g: .5, ref: 5 }); await eyes(0, 2.4); await wait(1.4); await go('found', 3.4); await wait(1.2)
   // the line to the bunk has been open since two in the morning
   E.receiver = true; let t = clock.now; play('crackle', { at: [.45, .2, 1], g: .5 }); wait(5).then(() => { if (E.receiver && !E.lifted) tip('The receiver is still in his hand', 7) }); await until(() => E.lifted, 13); E.receiver = false; untip(); touch(V3(.47, .24, .98), 'grip', 'm', 3.4, V3(0, 1, .3)); play('cloth', { g: .4 }); await wait(1.1); play('crackle', { via: 'phone', g: .4 }); await wait(.8); play('present', { via: 'phone', g: 1.1 }); caption('Present, Sergeant.', 'Phone, in your voice', 2.8); await wait(2.6); line('tone'); await wait(1.3); line(null); await eyes(1, 1.8); leave(); G.phase = phase
