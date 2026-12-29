@@ -24,7 +24,24 @@ const { random, abs, max, min, sin, floor, PI } = Math
 lend(speak)
 
 // ---- things that keep going ---------------------------------------------
-async function rings() { for (;;) { if (G.ringing && !W.held) { play('ring', { at: PHONE, g: .85, wet: .6 }); caption('(The duty phone.)', '', 2, 2); W.ring = 1; await until(() => W.held, 1.65); W.ring = 0; await until(() => W.held, 1.2) } else { W.ring = 0; await wait(.15) } } }
+async function rings() {
+  let count = 0
+  for (;;) {
+    if (!G.ringing || W.held) { count=0; W.ring=0; await wait(.15); continue }
+    const first = G.call === firstCall && !G.siege
+    ++count
+    const echo = first && count >= 6 && count % 3 === 0
+    play('ring', { at: PHONE, g: .85, wet: .6 })
+    if (echo) play('ring', { at: RBED, g: .78, ref: 2, lp: 950, delay: .33 })
+    caption(echo ? '(A second ring, from Ravi’s bed.)' : '(The duty phone.)', '', 2, 2)
+    W.ring=1
+    const stopped = () => W.held || !G.ringing
+    await until(stopped, 1.65)
+    W.ring=0
+    if (first && count===4 && !stopped()) play('bed2', { at: RBED, g: 1 })
+    await until(stopped, first && count>=9 ? .55 : 1.2)
+  }
+}
 async function clockwork() { for (;;) { await wait(7); if (G.phase !== 'title' && G.phase !== 'roll') { W.minutes++; if (G.breaths.length > 20) G.breaths.splice(0, 10) } } }
 async function weather() { for (;;) { await wait(24 + random() * 38); if (G.phase === 'night' && !G.still) lightning(random() < .5 ? .5 : .9) } }
 export function lightning(g = 1) { U.flash.value = g; later(.11, () => { U.flash.value = g * .8 }); play('thunder' + (random() < .5 ? 0 : 1), { at: [2, 6, 14], g: .35 + g * .4, delay: 1.1 - g * .5, ref: 6 }) }

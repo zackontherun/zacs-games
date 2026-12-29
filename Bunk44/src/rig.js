@@ -7,6 +7,7 @@ export const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), smooth = x => (x = 
 export const ST = {
   cover: { p: [1.41, 1.22, .84], at: [1.40, .77, .51], look: [.16, .3, .12], up: 'desk' },
   book: { p: [1.408, 1.20, .565], at: [1.406, .765, .468], look: [.12, .5, .12], up: 'desk' },
+  drawer: { p:[1.67,.80,1.20], at:[1.72,.66,.66], look:[.6,.55,.5], up:'desk' },
   desk: { p: [1.40, 1.285, 1.10], at: [1.58, 1.075, .16], look: [9, 1, 1] },
   dial: { p: [1.68, 1.10, .60], at: [1.71, .835, .29], look: [.35, .9, .3], up: 'desk' },
   door: { p: [-.10, 1.52, .98], at: [-.225, 1.18, 0], look: [9, 1.1, 1.2], stand: 1 },
@@ -28,6 +29,8 @@ export const ST = {
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
   // the range hut: on the bench, out through the front, over the plank, on his knees at the edge of the drain
   hut: { p: [1.18, 1.16, .74], at: [-.02, .86, -.33], look: [9, .8, 1], hut: 1 },
+  field: { p: [1.28,1.21,-.16], at: [-4.55,1,-9.3], look:[9,.8,1], hut:1 },
+  talk: { p: [.97, 1.12, .65], at: [.19, .99, .20], look: [9, .8, 1], hut: 1 },
   draw: { p: [1.00, 1.17, .50], at: [.40, .985, .14], look: [.8, .5, .8], hut: 1 },
   hutout: { p: [1.45, 1.55, -1.95], at: [6, 1.1, -2.5], look: [.6, .5, .5], hut: 1, mid: [1.35, 1.5, -.9] },
   plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
@@ -80,6 +83,10 @@ export function step(dt) {
   cam.position.copy(rig.p).add(rig.extra); cam.position.y += .0042 * br - rig.bob + sh * .006 * sin(w * 61); cam.position.x += .004 * sw + sin(PI * rig.stepped) * rig.bob
   cam.rotation.set(pit, yaw, rig.roll + .004 * sw - rig.vx * .22, 'YXZ')
   let wide = cam.aspect > 1, base = rig.fov || (wide ? 48 : clamp(66 + (.46 - cam.aspect) * 60, 60, 74)); if (wide && rig.fov) base = rig.fov * .8
+  // Fit both ends of the line of targets on narrow screens, including the extra figure.
+  rig.scanZoom = (rig.scanZoom || 0) + ((rig.at === 'field' ? 1 : 0) - (rig.scanZoom || 0)) * (1 - exp(-dt * 5))
+  const fieldFov = 360 / PI * Math.atan(.405 / cam.aspect)
+  base += max(0, fieldFov - base) * rig.scanZoom
   if (abs(cam.fov - base) > .01) { cam.fov = base; cam.updateProjectionMatrix() }
   cam.updateMatrixWorld(); U.eye.value.copy(cam.position)
 }

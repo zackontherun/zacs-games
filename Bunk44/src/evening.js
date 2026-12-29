@@ -64,7 +64,45 @@ const striking = p => {
 
 // ---- what can be touched ----------------------------------------------------
 const box = (...b) => r => hitBox(r, b)
+// Use the same field of fire on the second look. The extra board is only there briefly.
+function scan(x, y) {
+  if (!E.scan) return
+  const ray = rayAt(x, y)
+  H.beamAt.copy(ray.origin)
+  ray.at(12, H.beamAim)
+  if (!E.aimed) { E.aimed = true; untip(); buzz(9) }
+}
+function field(on) {
+  E.scan = on
+  if (on) {
+    E.aimed = false
+    H.beamAt.copy(rig.p); H.beamAim.set(-5, 1, -9)
+    H.beamTo = 3.5
+    play('torch', {via:'head', g:.44})
+    go('field', .88)
+  } else {
+    untip()
+    go('talk', .86)
+    H.beam = H.beamTo = 0
+    H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78)
+  }
+}
 addTargets([
+  { id:'hutLine', when:()=>H.on && E.prank && !E.checked, hit:r=>{
+    const p=obj.hutphone.position
+    return hitBox(r,[p.x,p.y,p.z,.44,.56,.35])
+  }, tap:()=>{
+    E.checked=true
+    const p=obj.hutphone.position.clone()
+    touch(p,'grip','m',.58); buzz(12)
+    play('pick',{at:p.toArray(),g:.6})
+    play('ring',{via:'phone',delay:.22,g:.3})
+    play('clack',{at:p.toArray(),delay:.74,g:.5})
+  } },
+  { id:'sweep', when:()=>H.on && E.scan, hit:()=>.001, grab:p=>{
+    scan(p.x0,p.y0)
+    return { move:scan, up(){} }
+  } },
   { id: 'strike', when: () => H.on && E.strike, hit: () => .001, grab: striking },
   { id: 'crate', when: () => H.on && E.knock, hit: () => .001, tap: p => { E.taps.push(clock.now); let r = rayAt(p.x0, p.y0), t = (CRATE[1] - r.origin.y) / r.direction.y, q = t > 0 ? r.at(t, V3()) : V3(...CRATE); touch(V3(clamp(q.x, .62, .98), CRATE[1], clamp(q.z, -.16, .08)), 'fist', 'k', .5); play('knock1', { at: CRATE, g: 1.2, rate: 1.15 }); buzz(14) } },
   { id: 'draw', when: () => H.on && E.draw, hit: () => .001, grab: p => {
@@ -98,15 +136,23 @@ export async function evening() {
   pose('sit'); H.expo = 2.5; play('torch', { at: [-.3, .6, .5], g: .9 }); for (let v of [.8, .1, .6, 0]) { W.tubeF = v; W.L.tube = W.T.tube = 1; await wait(.07) } play('tap', { at: [-.3, .6, .5], g: .9 }); await wait(.4); W.tubeF = 1; await wait(1)
   flicker()
   // nothing is wrong yet. He is only somebody you would have known in camp
-  H.smile = .35; H.tilt = .035; H.arm = -.22; H.brow = .5; H.glance = -.3; await ravi('h_paint', .35); H.glance = 0; await lee('y_what', .25)
+  H.smile = .35; H.tilt = .035; H.arm = -.22; H.brow = .5; H.glance = -.3; field(true)
+  tip('Drag to aim the torch', 3.5)
+  await ravi('h_paint', .35)
+  H.glance = 0; await lee('y_what', .25)
+  field(false)
   H.smile = 1; H.brow = .95; H.arm = -.6; H.tilt = -.07; await ravi('h_smile', .8)
   H.arm = -.12; H.emberTo = 1; play('puff', { at: RAVI, g: .5 }); await wait(1.1); H.emberTo = .45
-  H.arm = -.5; H.brow = 0; H.glance = .38; H.smile = .8; if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await ravi('h_prank', .7); H.glance = 0; home(); await wait(.3)
+  H.arm = -.5; H.brow = 0; H.glance = .38; H.smile = .8; if (!rig.grab) turnTo(...obj.hutphone.position.toArray(),1.3)
+  E.prank=true
+  await ravi('h_prank', .7)
+  E.prank=false; H.glance = 0; home(); await wait(.3)
   H.smile = .55; H.tilt = -.05; H.arm = -.4; await ravi('h_sunday', .5); H.arm = -.68; H.smile = .95; H.brow = .5; await ravi('h_cook', .3); await lee('y_come', .5)
-  await memory('He’d been putting aside two dollars a day for the cake.', 3.8)
+  await memory('He’d saved two dollars a day for her cake.', 3)
   await company()
   await patrol()
   H.brow = .6; H.tilt = .045; H.smile = .2; await ravi('h_ans', .5); await lee('h_can', .4); H.smile = .8; H.nod = .12; await ravi('h_thank', 1); H.nod = 0
+  await memory('I’d have to let him in after lights out. “How do I know it’s you?”', 4)
   // the knock. He explains it out loud, and that is what is wrong with it
   H.tilt = -.08; H.brow = -.35; H.arm = -.36
   await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .2; H.arm = -.67; await lesson(); H.nod = 0; H.smile = .75; H.tilt = .055; home(); await ravi('h_see', 1.1)
@@ -117,8 +163,8 @@ export async function evening() {
 async function company() {
   E.listening = true; H.smile = 0; H.arm = -.12; H.tilt = 0; H.glance = .17; level('zinc', .3, .5); level('rain', .25, .5); level('night', .2, .4); await wait(1.7)
   H.brow = .8; await ravi('h_who', .9); H.glance = 0; await lee('y_nobody', .6)
-  H.glance = -.42; H.brow = -.3; if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(1.3)
-  H.extra = true; strikeAt(1); await wait(1.5); H.extra = false; await wait(.5); strikeAt(.7, false); await wait(1.1)
+  H.glance = -.42; H.brow = -.3; field(true); await wait(1.3)
+  H.extra = true; strikeAt(1); await wait(2.5); H.extra = false; await wait(.5); strikeAt(.7, false); await wait(.8); field(false); await wait(.9)
   H.glance = 0; H.brow = .2; home(); level('zinc', 1, .8); level('rain', .7, .8); level('night', .8, .8); await ravi('h_rain', .5); H.smile = .3; E.listening = false; await wait(.5)
 }
 
@@ -153,7 +199,7 @@ async function draw() {
 const pinch = i => reach(() => ({ at: headOf(i).add(V3(0, .001, 0)), up: V3(-.2, 1, .3), sx: .34, sy: -.40, sz: -.02 }), 'pinch', 'i')
 /** The one you drew, between finger and thumb. */
 const mine = () => { H.stick = 1; reach(() => { const d = V3(-.30, .95, .05).normalize().transformDirection(cam.matrixWorld); H.base = H.at.clone().addScaledVector(d, -.046); return { at: H.base, up: V3(1, .25, .35).transformDirection(cam.matrixWorld), sx: .13, sy: -.52, sz: -.10 } }, 'pinch', 'i') }
-const home = () => { if (!rig.grab) turnTo(-.02, .86, -.33, .8) }
+const home = () => { if (!rig.grab) turnTo(.19, .99, .20, 1.25) }
 async function flicker() { while (H.on && H.pose === 'sit' && W.T.tube) { await wait(5 + random() * 6); if (!W.T.tube) break; if (E.listening) continue; W.tubeF = .25; await wait(.07); W.tubeF = 1; await wait(.09); W.tubeF = .5; await wait(.05); W.tubeF = 1 } }
 /** Three from you, two from him. If the count is wrong he shows you, and waits. */
 async function lesson() {
@@ -167,6 +213,10 @@ async function lesson() {
 async function run() {
   play('whistle', { at: GATE, g: 1.3, ref: 4 }); caption('(A whistle.)', '', 2, 2); await wait(.6); let v = speak('s_who', 'Sergeant', { at: GATE, g: 2.6, ref: 4, wet: .5 }, .1); W.T.spill = 1; if (!rig.grab) turnTo(4, 1.1, -5, 1.6); await v; await wait(.7)
   W.T.tube = 0; W.tubeF = 0; play('torch', { at: [-.3, .6, .5], g: .9 }); H.emberTo = H.ember = 0; H.torch = false; pose(''); E.run = true; ravi('h_run', .1, { at: [1.2, 1.4, -1.4] }); tip('Run', 6); await until(() => E.gone, 5); E.run = false; untip()
+  // A second pace closing the gap on the way to the plank.
+  for (let i=0; i<8; ++i) {
+    play('mud'+i%3, { at:[-1+i*.58,.1,1-i*.34], delay:.2+i*.31, g:.45+i*.09, ref:2.1, rate:.82 })
+  }
   dread(.25, .5); rig.breath = 3; H.expo = 3.0; await go('hutout', .95); level('zinc', .35, .6); level('rain', 1.6, .4); buzz(10); await go('plank', 1.25); play('fall', { at: [4.1, -.6, -2.3], g: 1.7, ref: 2 }); go('across', .9); await wait(.35); caption('(The plank. Something heavy, behind you.)', '', 2.6, 2); rig.shake = .5; buzz([30, 40, 60]); await until(() => rig.t >= 1, 2); await wait(.5); pose('fallen'); H.brow = -.9; H.tilt = -.12; E.voice = [4.1, -.8, -1.8]; await lee('y_ravi', .1); H.beamTo = 1.5; W.T.spill = .5
   await go('edge', 1.7); dread(0, 1); await wait(.4); await ravi('h_leg', .6); await promise()
 }

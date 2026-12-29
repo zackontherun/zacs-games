@@ -148,7 +148,7 @@ void main(){
 #endif
 #ifdef FIG
   // whoever stands in the corridor has the light behind him
-  l1=vec3(l1.r*(.5+probe.z)+probe.z*(.10+.35*max(0.,bn.z*.8+bn.x*.6)),probe.x*(.95*max(0.,-n.z)+.34*max(0.,n.y)+.03),l1.b*.4);l2=vec3(l2.r*.6,0.,.5);alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,.45)*.62;rough*=.72;
+  l1=vec3(l1.r*(.5+probe.z)+probe.z*(.10+.35*max(0.,bn.z*.8+bn.x*.6)),probe.x*(.70*max(0.,-n.z)+.18*max(0.,n.y)+.045),l1.b*.4);l2=vec3(l2.r*.6,0.,.5);alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,.45)*.62;rough*=.72;
 #endif
   float ao=l2.z;
   vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);
@@ -177,6 +177,9 @@ void main(){
 #ifdef VCOL
   spot*=.30;irr*=.72;
 #endif
+#ifdef HUT
+  if(torchAt.y>.9) spot*=mix(.025,14.*smoothstep(.993,.999,c),smoothstep(3.,7.,-P.z));
+#endif
   irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
   vec3 col=alb*irr;
 #ifdef RANGE_VISITOR
@@ -193,6 +196,15 @@ void main(){
   float lip=(1.-smoothstep(.001,.0035+.004*expression.y,mouth))*(1.-smoothstep(.012,.025,abs(features.x)));
   col*=1.-face*(.37*shade+.69*lip);
   col*=vec3(.87,.89,.92);
+#ifdef RAVI_SIT
+  // Warm spill from the cigarette side, cool edge from the open range.
+  float sideLight=smoothstep(-.36,.92,dot(bn,normalize(vec3(-.64,.23,.73))));
+  float collar=smoothstep(-.18,-.117,features.y)*(1.-smoothstep(-.11,-.073,features.y));
+  float falloff=smoothstep(.34,.99,P.y);
+  col*=mix(vec3(.24,.31,.40),vec3(1.04,.84,.64),sideLight)*mix(.33,.95,falloff);
+  col*=1.-.58*collar*(1.-smoothstep(.05,.115,abs(features.x)));
+  col+=vec3(.013,.019,.026)*pow(1.-clamp(dot(n,V),0.,1.),3.)*falloff;
+#endif
 #ifdef RAVI_FALLEN
   col/=1.+col*vec3(1.5,1.85,2.);
 #endif
@@ -216,6 +228,9 @@ void main(){
 #elif !defined(HUT)
   // soft reflections of the lit windows and the door in polished surfaces
   vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao);
+#if defined(FIG) || defined(VCOL)
+  rf*=.06;
+#endif
   if(R.z<-.02&&P.z>.02){float t=-P.z/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;
     col+=rf*(glow*(box(q,vec2(1.6,1.78),vec2(.62,.48),s)*.9+box(q,vec2(0.,2.33),vec2(.46,.17),s))*corr*3.2+spill*4.*box(q,vec2(0.,1.04),vec2(.47,1.04),s));}
   if(R.z>.02&&P.z<7.38){float t=(7.4-P.z)/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;q.x=abs(q.x);col+=rf*moon*1.1*box(q,vec2(1.3,1.65),vec2(.88,.63),s);}

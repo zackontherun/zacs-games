@@ -25,7 +25,7 @@ Both were long. He sent Lee back first on purpose. That is the fair test (only R
 - He stops. He is looking past Lee's shoulder. RAVI: Eh, Lee. Who came with you just now? `h_who` LEE: Nobody. `y_nobody` *Lightning. If the player turns round and counts, there are eight targets.* RAVI: Okay. Maybe it's the rain. `h_rain`
 - A torch crosses the gate. Ravi puts his own out. Neither speaks. **The match.** *The player pulls one from his fist.*
 - RAVI: If I'm late for the count, you say present for me. Can? `h_ans` LEE: Can. `h_can` RAVI: Thank you, Lee. `h_thank`
-- The signal: `h_knock`, `h_try`, *three knocks on the crate, two back*, `h_see`
+- Lee wonders how he’ll recognise Ravi outside after lights out. The signal: `h_knock`, `h_try`, *three knocks on the crate, two back*, `h_see`
 
 ## Act 2. The drain
 As built: `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, LEE: I'll come back. `h_prom`, the whistle, *let go*, `h_dont`.

@@ -1,13 +1,13 @@
 // The third door. Somebody is outside it, somebody is on the phone, and both of them are Ravi.
 // Both answer the knock, because he explained it out loud. Only one of them has the other match.
 
-import { W, fig } from './world'
+import { W, fig, V as point } from './world'
 import { rig, ST, turnTo, clamp, go } from './rig'
 import { play, line, level, dread, hush } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved } from './state'
 import { memory, caption, tip, untip, eyes, showMark } from './ui'
-import { on, hangUp, putBack, buzz } from './touch'
+import { touch, on, hangUp, putBack, buzz } from './touch'
 import { V, arrive, leave, walkTo, knock, shove } from './visitor'
 import { speak, tell, you, phone, reply, wire, crackle, tone, quiet, holdBreath, later, RBED, PHONE } from './speech'
 import { isOut, ajar, trail, dim } from './outside'
@@ -156,7 +156,27 @@ async function buzzHall() { let z = -1.02; V.z = z; for (let i = 0; i < 26 && G.
 async function enter() { W.corrF = .2; for (let i = 0; i < 2; i++) { play('boot' + i, { at: [0, .1, -.4 + i * .5], g: 1.2 }); await wait(.5) } eyes(1, .75); for (let i = 0, z = V.z ?? -.6; i < 40; i++) { V.z = z + i * .03; await wait(.02) } V.z = undefined; leave(); W.corrF = 1; W.torchF = 1; await boots2bed('(Boots. Past you, and on.)', '(Ravi’s bed takes a weight.)') }
 export async function boots2bed(a, b) { caption(a, '', 2, 2); for (let i = 0; i < 4; i++) { play('boot' + i % 3, { at: [.2 + i * .32, .1, .6 + i * .55], g: 1.1 - i * .1 }); await wait(.52) } play('bed', { at: RBED, g: 1 }); caption(b, '', 1.9, 2); await wait(1.7); play('sleep1', { at: RBED, g: .9 }); await wait(1.5) }
 export async function raviComesIn() {
-  if (G.opened || G.busy) return; swing(); let out = isOut(); if (!out && !['door', 'open'].includes(rig.at)) go('open', 1.1); await wait(.4); V.down = 0; fig.ravi.warm = .34; W.corrF = .5; W.doorTo = 1.5; W.T.spill = .6; if (out) { V.tx = V.x; V.face = 1.4; if (abs(rig.p.x - V.x) > 3) { go('d44', clamp(abs(rig.p.x) * .28, 1, 3.4)); await until(() => rig.t >= 1, 4) } V.face = rig.p.x > V.x ? 1.4 : -1.4 } let near_ = out && abs(rig.p.x - V.x) < 1.3, [x, z] = out ? [V.x, -1.15] : [0, -.72]; await wait(.7); turnTo(x - .12, .42, near_ ? z + .2 : z, 1.7); await wait(1.5); turnTo(x + (out ? 0 : .10), near_ ? 1.42 : 1.32, near_ ? z + .26 : z, 1.5); await wait(.8); await tell('wasravi', .1); eyes(1, 1.1); await wait(.7); play('blanket', { at: [0, .6, .2], g: .8 }); play('drag', { at: [0, .1, .3], g: .8 }); tell('pulled', .5); await wait(1.4); play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); leave(); W.doorTo = 0; W.T.spill = 0; await wait(1.8); play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); W.bolt = 0; W.T.lamp = 1.5; await wait(1)
+  if (G.opened || G.busy) return; swing(); let out = isOut(); if (!out && !['door', 'open'].includes(rig.at)) go('open', 1.1); await wait(.4); V.down = 0; fig.ravi.warm = .34; W.corrF = .5; W.doorTo = 1.5; W.T.spill = .6; if (out) { V.tx = V.x; V.face = 1.4; if (abs(rig.p.x - V.x) > 3) { go('d44', clamp(abs(rig.p.x) * .28, 1, 3.4)); await until(() => rig.t >= 1, 4) } V.face = rig.p.x > V.x ? 1.4 : -1.4 } let near_ = out && abs(rig.p.x - V.x) < 1.3, [x, z] = out ? [V.x, -1.15] : [0, -.72]; await wait(.7); turnTo(x - .12, .42, near_ ? z + .2 : z, 1.7); await wait(1.5); turnTo(x + (out ? 0 : .10), near_ ? 1.42 : 1.32, near_ ? z + .26 : z, 1.5); await wait(.8); await tell('wasravi', .1)
+  // Back through the threshold together. Keep the door open until his boots clear it.
+  if (out || rig.at !== 'open') await go('open',1.3)
+  arrive('ravi',0); V.face=0
+  const sleeve = point(.08,1.04,0)
+  W.T.spill=.32; W.corrF=.28
+  turnTo(0,1.28,0,1.4)
+  play('drag',{at:[0,.1,-.3],g:.8})
+  for(let i=0;i<=48;i++){
+    const t=i/48
+    V.z=-.72+1.47*(t*t*(3-2*t))
+    V.x=V.tx=.06*sin(t*6.28)
+    sleeve.set(V.x+.08, 1.08+.04*sin(t*6.28), V.z+.14)
+    if(i===25) {play('blanket',{at:[0,1,.2],g:.8}); touch(sleeve,'grip','m',1.25); buzz(20)}
+    if(i===30) {tell('pulled',.5); rig.shake=.17}
+    if(i===40) eyes(1,.55)
+    await wait(.045)
+  }
+  await wait(.22)
+  V.z=undefined
+   play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); leave(); W.doorTo = 0; W.T.spill = 0; await wait(1.8); play('bolt_clack', { at: [-.38, 1.1, .05], g: 1 }); W.bolt = 0; W.T.lamp = 1.5; await wait(1)
   play('ring', { at: PHONE, g: .6 }); await tell('secondlater', .6); twoOfUs()
 }
 

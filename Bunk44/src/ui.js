@@ -2,6 +2,7 @@
 import { U, perf } from './gfx'
 import { saved, save, ENDINGS } from './state'
 import { volume, pauseAudio } from './audio'
+import { rig } from './rig'
 import { clock, wait } from './clock'
 const $ = q => document.querySelector(q)
 const cap = $('#cap'), hint = $('#hint'), card = $('#card'), mark = $('#mark'), form = $('#form')
@@ -24,6 +25,12 @@ let lid = null
 /** Eyelids: 0 open, 1 shut. */
 export function eyes(to, secs = 1.2) { lid = { a: U.shut.value, b: to, t: 0, d: secs }; return wait(secs) }
 export function updateUi(dt) {
+  const reading = innerHeight < 510 && innerWidth > innerHeight && (rig.at === 'book' || rig.at === 'orders')
+  if (reading !== updateUi.reading) {
+    updateUi.reading = reading
+    cap.style.top = reading ? 'env(safe-area-inset-top, 0px)' : ''
+    cap.style.bottom = reading ? 'auto' : ''
+  }
   if (clock.now > capEnd) cap.className = ''
   if (clock.now > hintEnd) hint.className = ''
   if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }

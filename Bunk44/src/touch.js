@@ -7,7 +7,8 @@ import { rig, go, look, ST, clamp, smooth, turnTo } from './rig'
 import { hand, reach, drop } from './hand'
 import { play, line, A } from './audio'
 import { G } from './state'
-import { clock } from './clock'
+import { caption } from './ui'
+import { clock, wait } from './clock'
 import { lay, slide, carry, DESK } from './match'
 const { abs, min, max, exp, hypot, PI, floor } = Math
 /** The story listens here. */
@@ -238,7 +239,45 @@ export const SLEEPERS = [['L', 2.55, 0, 'chin'], ['L', 2.55, 1, 'goh'], ['L', 5.
 const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'last' && G.phase !== 'end'
 const free = () => calm() && !G.busy
 const shutNow = () => free() && W.door < .15, mine = () => shutNow() || G.morning === 1 && W.door < .15   // the last thing he does is open it himself
+// The six padlocked cupboards are part of the baked room, separate from the two hinged doors.
+const cupboards = [[-2.45,3.62],[-2.45,4.2],[2.45,3.62],[2.45,4.2],[-.29,6.85],[.29,6.85]]
+async function testLock(i,x,z) {
+  const back = i >= 4, name = 'padlock' + i
+  if (!ST[name]) ST[name] = {p:[back ? x : x*.60,1.33,back ? z-1 : z],at:[x,1,z],look:[9,1,1.2],stand:1}
+  if (!await walk(name) || !free()) return
+  touch(V(x,.99,z),'pinch','i',.54)
+  play('rattle',{at:[x,1,z],g:.6,rate:1.1+i*.05}); buzz(14)
+  on.find('padlock'+i)
+  const seen = G.triedLocks ||= new Set()
+  seen.add(i)
+  if (seen.size !== 2 || G.lockEcho) return
+  G.lockEcho = true
+  await wait(1.3)
+  if (!free() || rig.at !== name || G.ringing || G.siege) return
+  const [a,b] = cupboards[[...seen][0]]
+  play('rattle',{at:[a,1,b],g:1.4,ref:3,rate:.87})
+  caption('(The first padlock rattles again.)','',2.5,2)
+}
+async function tugDrawer() {
+  if (!await walk('drawer') || !free()) return
+  touch(V(1.72,.655,.69),'grip','m',.6)
+  play('rattle',{at:[1.72,.65,.7],g:.8,rate:.67}); buzz([15,65,18])
+  on.find('drawer')
+  rig.shake=.12
+  caption('(The drawer sticks.)','',1.6,2)
+  await wait(.82)
+  if (!free() || rig.at !== 'drawer' || G.ringing || G.siege) return
+  if (G.drawerEcho) return
+  G.drawerEcho=true
+  for (let i=0;i<2;i++) {
+    play('knock2',{at:[1.72,.64,.56],g:.85,lp:1450})
+    await wait(.4)
+  }
+  caption('(Two knocks from inside the drawer.)','',2.8,2)
+}
 const TARGETS = [
+  { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },
+  ...cupboards.map(([x,z],i)=>({id:'padlock'+i,when:free,hit:box(x,.97,z,i<4?.09:.56,1.8,i<4?.56:.09),tap:()=>testLock(i,x,z)})),
   { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), tap: () => { G.watch === 'lift' ? lift() : hangUp() } },
   { id: 'tapping', when: () => G.tapping && W.held, hit: r => hitBox(r, [1.72, .85, .26, .26, .16, .22]) ? null : .001, tap: () => { hand.tap = .8; play('tap', { via: 'phone', g: 1.6, rate: .8 }); buzz(12); on.tapped(clock.now) } },
   { id: 'match', when: () => free() && G.phase === 'night' && G.match === 'desk', at: ['desk', 'book', 'dial'], hit: r => { let h = hitBox(r, [DESK[0], DESK[1], DESK[2] + .01, .085, .04, .075]); return h && .01 }, tap: () => { touch(V(...DESK), 'pinch', 'i', .5, V(.3, 1, .2)); on.take() } },
