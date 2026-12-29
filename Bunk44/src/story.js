@@ -69,7 +69,7 @@ export const setAudio = f => { begin = f }
 on.title = async () => {
   if (G.phase !== 'title' || G.opening) return; G.opening = true; untip(); begin(); until(() => A.missing, 40).then(no => no && tip('Some sounds could not load. Captions are on.', 6)); play('cover', { at: [1.4, .78, .5], g: .9 }); buzz(14); flip(1); showMark(true); common()
   if (saved.resume) { await wait(1); await eyes(1, .8); await titleCard('0158', 'I will tell it again from here.', 3); night(); return }
-  if (!saved.nights && !saved.met) { await wait(1.1); await eyes(1, .9); await evening(); G.phase = 'roll'; pages([newRoll([1, 1, 0, 0, 0, 0, 0, 0]), paper.blank()[0]]); book.sheets[0].f = book.sheets[0].to = 1; book.sheets[0].bend(); book.top = 1; resetRig('cover'); eyes(0, 1.6) } roll()
+  if (!saved.met) { G.eve = true; await wait(1.1); await eyes(1, .9); await evening(); G.phase = 'roll'; pages([newRoll(saved.nights ? [1, 1, 1, 1, 1, 0, 1, 1] : [1, 1, 0, 0, 0, 0, 0, 0]), paper.blank()[0]]); book.sheets[0].f = book.sheets[0].to = 1; book.sheets[0].bend(); book.top = 1; resetRig('cover'); eyes(0, 1.6) } roll()
 }
 function common() { rings(); clockwork(); weather() }
 hooks.again = () => { saved.resume = null; save(); title() }
@@ -124,7 +124,7 @@ async function firstCall() {
 /** Ravi's torch has always had a loose switch. */
 async function badContact() { if (W.torch) return; W.torchSelf = true; play('torch', { at: [1.9, .8, .48], g: .5 }); for (let i = 0; i < 9; i++) { W.torchF = random() < .5 ? .15 : 1; await wait(.05 + random() * .12) } W.torchF = .85; while (!W.torch) { await wait(4 + random() * 5); if (W.torch) break; W.torchF = .1; await wait(.08); W.torchF = .85 } W.torchSelf = false; W.torchF = 1 }
 // ---- looking around -----------------------------------------------------
-const remember = async () => { if (G.remembered) return; G.remembered = true; if (saved.nights || !saved.met) { await tell('smoke'); await tell('couldnt', .5) } await tell('promised') }
+const remember = async () => { if (G.remembered) return; G.remembered = true; if (!G.eve) { await tell('smoke'); await tell('couldnt', .5) } await tell('promised') }
 on.find = async id => {
   let first = !G.found.has(id); G.found.add(id); if (!first) return
   if (id === 'boots') { await wait(.6); remember() }
