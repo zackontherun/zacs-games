@@ -100,6 +100,15 @@ void main(){
   vec3 V=eye-P;float dist=length(V);V/=dist;
 #ifdef VCOL
   vec3 alb=S.rgb;float rough=.80,det=.12,kind=0.;
+#ifdef MAN
+  // singlet and shorts, cut by where the cloth would be on a man standing straight
+  if(T.y>.05){
+    float rx=abs(T.x-.5),ry=T.y*2.;
+    if(ry<.655||ry>1.265+.13*(rx*rx)/.0058||(ry>1.06&&rx>mix(.178,.120,smoothstep(1.12,1.34,ry))))discard;
+    float w=max(fwidth(ry),.0008),e=1.-.45*smoothstep(.012,.0,min(abs(ry-.985),min(ry-.655,abs(ry-1.265-.13*(rx*rx)/.0058))));
+    alb*=mix(vec3(.036,.046,.033),vec3(.30,.305,.28)*(1.+.07*sin(T.x*150.+ry*9.)*smoothstep(1.25,1.0,ry)),smoothstep(-w,w,ry-.98))*e;
+  }
+#endif
 #else
   vec4 tx=texture(tCol,T);vec3 alb=tx.rgb*tx.rgb;float rough=S.r,det=S.g,kind=S.b*3.;
 #ifdef PIC
@@ -297,7 +306,7 @@ export async function loadHut() {
 /** Six bunkmates in four attitudes. They wait out of sight until one moment in the night. */
 export async function loadMen() {
   const u8 = plain(new Uint8Array(await (await get('assets/men.bin.gz')).arrayBuffer())), kinds = {}
-  unpack(u8, () => mat({ vcol: true, live: 1, probe: [.10, .10, .42] })).meshes.forEach(({ name }) => { let k = name.slice(4); kinds[k] = obj[name]; scene.remove(obj[name]); delete obj[name] }); return kinds
+  unpack(u8, () => { const m = mat({ vcol: true, live: 1, probe: [.10, .10, .42] }); m.defines.MAN = 1; return m }).meshes.forEach(({ name }) => { let k = name.slice(4); kinds[k] = obj[name]; scene.remove(obj[name]); delete obj[name] }); return kinds
 }
 const TUBES = { tubeN: 'corr', tubeM: 'vec3(.80,1.,.76)*away.x', tubeF: 'vec3(.80,1.,.76)*away.y' }
 export async function load(progress) {

@@ -71,7 +71,7 @@ export function step(dt) {
   if (rig.glance && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
   if (rig.grab) rig.glance = null; else { rig.ox += rig.vx * dt * 60 * .9; rig.oy += rig.vy * dt * 60 * .9; let k = exp(-dt * 5.2); rig.vx *= k; rig.vy *= k }
   // soft stops: the neck resists instead of hitting a wall
-  let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), lo = lx < 5 ? -dn : -dn - rig.pitch, hi = lx < 5 ? up : up - rig.pitch
+  let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), level = rig.t < 1 ? rig.from.p1 : rig.pitch, lo = lx < 5 ? -dn : -dn - level, hi = lx < 5 ? up : up - level   // on the way, by where he will end up
   if (lx < 5 && abs(rig.ox) > lx) rig.ox = mix(rig.ox, Math.sign(rig.ox) * lx, stop); if (rig.oy > hi) rig.oy = mix(rig.oy, hi, stop); if (rig.oy < lo) rig.oy = mix(rig.oy, lo, stop)
   if (lx < 5) { let k = exp(-dt * (rig.grab ? 0 : .9)); rig.ox *= k; rig.oy *= k }
   let b = rig.breath, w = rig.phase, br = sin(w * 1.45) * b, sw = sin(w * .61 + 1) * .6 + sin(w * .37) * .4
