@@ -11,6 +11,8 @@ CUT = {'range': (w, 2.9, 5.0), 'followed': (w, 5.5, 7.64), 'whotalk': (w, 8.44, 
  'wasravi': (r, 49.22, 50.12), 'pulled': (r, 50.96, 53.4), 'secondlater': (r, 54.24, 57.0), 'truth': (r, 57.68, 59.32), 'found': (r, 60.22, 61.74), 'beside': (r, 62.24, 66.0), 'morning': (r, 66.88, 71.84), 'dawn': (r, 72.8, 76.2), 'knuckles': (r, 76.92, 78.06), 'cold': (r, 78.54, 79.68), 'slidback': (r, 80.66, 82.82), 'myown': (r, 83.24, 85.9)}
 vo = {k: x[int((a) * SR):int(b * SR)].copy() for k, (x, a, b) in CUT.items()}
 fx = {k: vo.pop(k) for k in ('pick', 'knockold', 'slide', 'ring')}
+# the old recordings gave Ravi four different voices, so his lines and Lee's answers now come from story_voices.py
+for k in 'range followed whotalk leeq comeback whodoor raviA raviB holding hearme myvoice letin orhold itsravi openlah crawled leeits range2 send please'.split(): vo.pop(k)
 for f in sorted(glob.glob(W + '/vo/*.wav')): vo[os.path.basename(f)[:-4]] = wav(f)
 for f in sorted(glob.glob(W + '/fx/*.wav')):
     n = os.path.basename(f)[:-4]
