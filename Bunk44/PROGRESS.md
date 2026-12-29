@@ -81,8 +81,14 @@ Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build;
 - Use ?story for a separate test save that starts at the range on first visit. The standard link continues to use bunk44. An existing night resumes at 0158. The new interlude plays on the first night and after a fresh evening.
 - Ravi now looks away, blinks, moves his jaw and lowers his smoking hand. His expression changes with the conversation and the grip in the drain. Lighting and movement are procedural, with the morning pose still.
 - Sunday lunch and the birthday cake connect the range with ten ending-specific memories. These are written passages from Lee’s account, shown even with captions off. Existing voice clips are unchanged.
-- firstWatch in story.js covers the wait for Sergeant to leave, the 2315 phone call, Lee altering the log and a bedside rhythm. G.entry carries missed, cut, ravi or soon into the book and resume save. During exploration Lee explains the neighbouring counts before the third door.
+- firstWatch in story.js covers the wait for Sergeant to leave, the 2315 phone call, Lee altering the log and a door signal. G.entry carries missed, cut, ravi or soon into the book and resume save. During exploration Lee explains the neighbouring counts before the third door.
 - Built with npm run build. Chromium software WebGL, accelerated time at 390×844. Checked the hand grip, call pickup, log, three taps, resume, missed call and transition into night. Staged all ten endings with the new story flag and checked their saved result and replay state.
+
+## Why they knock, 29 Dec 2026
+
+- Use ?signal for a fresh test save. The patrol forces a plan to return separately. Ravi asks Lee to cover for him before he tells the ghost story. Lee needs to recognise him outside the bolted door. The range echoes the rehearsal and the locker note now concerns the cake.
+- On first watch the handle moves. Lee tries their signal at the door. The echo comes from the bed. Keep this distinction between the location of the challenge and its reply.
+- Built and checked the scene order, uneven taps, both target flashes, the first watch door signal, answered and missed calls and resume at 390×844 in Chromium software WebGL using accelerated time.
 
 ## Next, by player impact
 1. Play on a real phone. Check frame rate, heat, Safari, sound through headphones and how a new player understands the last choice.

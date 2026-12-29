@@ -88,6 +88,10 @@ export async function evening() {
   // his torch, stood on its end so that nobody outside can see it
   pose('sit'); H.expo = 2.5; play('torch', { at: [-.3, .6, .5], g: .9 }); for (let v of [.8, .1, .6, 0]) { W.tubeF = v; W.L.tube = W.T.tube = 1; await wait(.07) } play('tap', { at: [-.3, .6, .5], g: .9 }); await wait(.4); W.tubeF = 1; await wait(1)
   flicker()
+  await memory('I’d asked why we had to come all this way for a smoke. Ravi knew the place.', 4.9)
+  H.smile = 0; H.tilt = .035; H.arm = -.22; H.brow = .6; H.glance = -.42; await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
+  H.arm = -.55; H.brow = 0; H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
+  await memory('I told him one day he’d get us confined for the weekend.', 3)
   H.smile = .95; H.tilt = -.075; H.arm = -.52
   await ravi('h_sunday', 1.1)
   H.glance = -.22; H.arm = -.68
@@ -98,20 +102,41 @@ export async function evening() {
   H.arm = -.12; H.emberTo = 1
   await memory('He’d counted me in for Sunday lunch. His mum always did.', 4.4)
   H.emberTo = .45
-  H.smile = 0; H.tilt = .035; H.arm = -.22; H.brow = .6; H.glance = -.42; await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
-  H.arm = -.55; H.brow = 0; H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
+  await patrol()
+  H.brow = .9; H.tilt = .045
+  await ravi('h_ans', .7)
+  await lee('h_can', .7)
+  await memory('“Wait. If I hear someone outside, how do I know it’s you?”', 4.2)
   // the knock
   H.tilt = -.08; H.brow = -.55; H.arm = -.36
   await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .2; H.arm = -.67; await lesson(); H.nod = 0; H.smile = .75; H.tilt = .055; home(); await ravi('h_see', 1.2)
-  H.smile = 0; H.tilt = -.025; H.brow = .7
-  await ravi('h_why', .7)
-  await lee('h_miss', .65)
   await eighthTarget()
   H.arm = -.56; H.tilt = -.06; await ravi('h_book', 1)
-  await memory('I told him to stop trying to scare me. He checked his watch.', 4.1)
-  await memory('Last boat on Saturday. Get caught out here and we’d both miss it.', 4.7)
-  H.brow = .9; H.tilt = .045; await ravi('h_ans', .7); await lee('h_can', .7)
+  await memory('“Then I’m leaving your box blank.”', 2.8)
   await run()
+}
+
+// They have to get past the same patrol twice, here and back at the bunk.
+async function patrol() {
+  E.listening = true
+  H.smile = 0; H.arm = -.7; H.brow = -.8; H.glance = .65
+  play('mud0', { at: [6, 0, -4], g: 1.4, ref: 4 })
+  await wait(.65)
+  play('torch', { at: [-.3, .6, .5], g: .8 })
+  W.tubeF = .025; H.emberTo = .03
+  if (!rig.grab) turnTo(4, 1.1, -5, 1.3)
+  W.T.spill = 1
+  await memory('A torch swept across the gate. Sergeant was doing his rounds.', 4.2)
+  W.T.spill = .22
+  for (let i = 0; i < 5; i++) {
+    play('mud' + i % 3, { at: [6 + i, 0, -4 - i], g: 1.4 - .22 * i, ref: 4 })
+    await wait(.55)
+  }
+  home()
+  H.glance = 0; W.tubeF = .7; E.listening = false
+  await memory('So much for Sunday lunch if he caught us.', 4.7)
+  await memory('We’d go back separately. I was on duty, so I had to get back for roll call.', 4.3)
+  await memory('Ravi would wait here. After lights out I’d have to let him in.', 4.8)
 }
 const home = () => { if (!rig.grab) turnTo(-.02, .86, -.33, .8) }
 // The thing can only repeat what it heard. It copies Lee, never Ravi's answer.
@@ -132,6 +157,9 @@ async function eighthTarget() {
     if (i < 2) await wait(clamp(gaps[i], .14, .9))
   }
   await wait(1.1)
+  await memory('I started to get up. Ravi was counting the targets again.', 4)
+  await ravi('h_why', .45)
+  await lee('h_miss', .5)
   await ravi('h_extra', .35)
   if (!rig.grab) turnTo(...field, 1.1)
   await wait(1.1)
@@ -194,7 +222,8 @@ async function promise() {
   E.reach = false; untip(); drop(); buzz(24); play('grip', { at: [4.4, -.4, -1.8], g: .5, rate: .8 }); await wait(.5); play('torch', { at: [4.6, -.6, -1.7], g: .6 }); H.beamTo = 0; rig.oy += .1; await wait(.7); go('across', 1.1); ravi('h_dont', .2, { g: 1.6 }); await wait(1.0); await eyes(1, .9)
   for (let i = 0; i < 6; i++) { play('mud' + i % 3, { via: 'head', g: .7 - i * .07 }); await wait(.27) } leave(); await wait(.5)
   await titleCard('2230', 'I had the whole walk back to work out what to tell Sergeant.', 4)
-  await memory('Then I saw the book in his hand.', 3)
+  await memory('Then I thought of his mum waiting for him on Sunday.', 3.8)
+  await memory('I’d get him back myself. As soon as Sergeant left.', 3.6)
 }
 /** His palm, at the bottom of the drain (printed by hut.py). */
 const HAND = [4.39, -.36, -1.67]

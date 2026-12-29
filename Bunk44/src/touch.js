@@ -249,8 +249,8 @@ const TARGETS = [
   { id: 'watchTap', when: () => G.watch === 'tap', hit: () => .01, tap: () => {
     if (G.signal.length >= 3) return
     G.signal.push(clock.now)
-    touch(V(1.02, .59, 2.56), 'fist', 'k', .26)
-    play('tap', { at: [1.02, .59, 2.56], g: 1, rate: .7 }); buzz(14)
+    touch(V(-.18, 1.32, .055), 'fist', 'k', .26)
+    play('knock_me', { at: [-.18, 1.32, .055], g: 1 }); buzz(14)
   } },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },

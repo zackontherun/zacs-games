@@ -164,27 +164,32 @@ async function firstWatch() {
   book.sheets[1].tex.image = paper.tonight(G.real, G.entry, false, true)
   book.sheets[1].tex.needsUpdate = true
   await memory('“Wrong number.” That was the second lie.', 3.6)
-  await go('bed', 2)
-  await wait(1.5)
-  await memory('In the dark I used to tap the bed frame to see if he was awake.', 4.7)
+  play('rattle', { at: [-.3, 1, -.1], via: 'out', g: .8 })
+  W.rattle = .4
+  await wait(.6)
+  await go('door', 2)
+  await memory('Someone tried the handle. I put my hand on the bolt.', 3.6)
+  await memory('What if he’d made it back after all?', 2.8)
   G.signal = []
   G.watch = 'tap'
-  tip('Tap three times', 7)
+  tip('Knock three times', 7)
   await until(() => G.signal.length === 3, 9)
   G.watch = ''
   untip()
   await wait(1.8)
   if (G.signal.length === 3) {
-    play('bed2', { at: RBED, g: .85 })
-    await wait(1.2)
+    // The answer comes from the wrong side of the door.
+    play('bed2', { at: RBED, g: 1.3 })
+    if (!rig.grab) turnTo(...RBED, 1.3)
+    await wait(2)
     for (let i = 0; i < 3; i++) {
-      play('tap', { at: RBED, g: 1.5, rate: .7 })
+      play('knock_me', { at: RBED, g: 1.8, ref: 2 })
       if (i < 2) await wait(clamp(G.signal[i+1] - G.signal[i], .12, 1.2))
     }
-    await memory('His bed tapped back. Three.', 3.2)
+    await memory('Three knocks. From his bed, behind me.', 3.2)
     await memory('Ravi would have given me two.', 3)
   } else {
-    await memory('I couldn’t bring myself to finish. What if he answered?', 4.2)
+    await memory('I kept the bolt shut. Whoever it was let go of the handle.', 4.2)
   }
   await eyes(1, 1.3)
   hush(.25, .6)
