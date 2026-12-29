@@ -16,7 +16,7 @@ import { G, newNight, saved, save, ENDINGS } from './state'
 import { caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from './ui'
 import { on, walk, newRoll, drawRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, hangUp, putBack, buzz } from './touch'
 import { V, arrive, leave, walkTo, knock, shove } from './visitor'
-import { evening, found, lend, quit } from './evening'
+import { evening, found, doorstep, lend, quit } from './evening'
 import LINES from './lines'
 import { isOut, ajar, trail, dim, clean, neighbour, DOOR, rewrite, reboard } from './outside'
 const { random, abs, max, min, sin, floor, PI } = Math
@@ -272,7 +272,7 @@ async function roster() {
 
 // ---- answering the door ---------------------------------------------------
 on.unbolt = async () => { if (!G.atDoor) return; buzz(30); if (G.real === 'door' && !G.corrected || G.real === 'door' && V.on) { W.handle = 1; play('drag', { at: [0, .5, -.2], via: 'out', g: .9 }); caption('(He pulls himself up by the handle.)', '', 2.6, 2) } if (G.corrected && G.real === 'range') return; if (G.real === 'range') { await wait(1.3); if (W.bolt > .9 && !over()) itComesIn() } else { await wait(2.6); if (W.bolt > .9 && !over()) raviComesIn() } }
-on.open = () => { if (G.opened) return; if (!G.siege || G.corrected && G.real === 'range') { openUp(); return } G.real === 'range' ? itComesIn() : raviComesIn() }
+on.open = () => { if (G.morning) { G.morning = 2; return } if (G.opened) return; if (!G.siege || G.corrected && G.real === 'range') { openUp(); return } G.real === 'range' ? itComesIn() : raviComesIn() }
 /** Nobody is there yet. The door stays open until he shuts it, and the bolt stays back until he pushes it. */
 async function openUp() {
   if (ajar() || G.busy) return; if (W.held) hangUp(); play('latch', { at: [-.3, 1, 0], g: .8 }); play('door_open', { at: [0, 1, 0], g: .8 }); W.doorTo = 1.5; W.T.spill = .9; go('open', 1); await wait(1.7); if (ajar() && !V.on) caption('(Rain. Nobody.)', '', 2.4, 2)
@@ -377,7 +377,7 @@ const LOG = {
 const FOUND = ['nobody', 'first', 'present']
 async function finish(id, says) {
   if (G.ended) return; G.ended = true; G.busy = true; G.phase = 'end'; saved.resume = null; saved.nights++; if (!saved.found.includes(id)) saved.found.push(id); save(); showMark(false)
-  if (U.shut.value < .9) await eyes(1, 1); if (G.real === 'range' && !G.called && FOUND.includes(id)) await found(); dawn(); G.breath = false; beds(id === 'eight' || id === 'two' ? 'shape' : G.bare ? 'bare' : 'cover'); let [c, g] = paper.blank('OCCURRENCES', '29 AUG 96    DUTY RECRUIT: LEE W. M.'); pages([c]); let cv = book.sheets[0]; cv.f = cv.to = 1; cv.bend(); book.top = 1; let sh = book.sheets[1]; sh.bend(); resetTouch(); resetRig('book'); G.phase = 'end'; setTimeout2(3.2, () => showMark(true))
+  if (U.shut.value < .9) await eyes(1, 1); if (G.real === 'range' && !G.called && FOUND.includes(id)) await found(); if (id === 'knuckles') { dawn(); await doorstep() } dawn(); G.breath = false; beds(id === 'eight' || id === 'two' ? 'shape' : G.bare ? 'bare' : 'cover'); let [c, g] = paper.blank('OCCURRENCES', '29 AUG 96    DUTY RECRUIT: LEE W. M.'); pages([c]); let cv = book.sheets[0]; cv.f = cv.to = 1; cv.bend(); book.top = 1; let sh = book.sheets[1]; sh.bend(); resetTouch(); resetRig('book'); G.phase = 'end'; setTimeout2(3.2, () => showMark(true))
   if (id !== 'eight') play('koel', { at: [2, 4, 14], g: .4, ref: 5, delay: 1.5 }); await wait(.6); eyes(0, 2.4); await wait(1.4); let [name, rows] = LOG[id], talk = (async () => { for (let s of says) await tell(s, .5) })()
   for (let i = 0; i < rows.length; i++) { let x = 60; for (let w of rows[i].split(/(?<=\S)\s+(?=\S)/)) { g.font = '40px blee'; paper.write(g, w, x, 306 + i * 62, 40, 'lee', '#1b2450'); x += g.measureText(w + (/^\d{4}$/.test(w) ? '  ' : ' ')).width; sh.tex.needsUpdate = true; play('write', { at: [1.4, .78, .45], g: .35, rate: .9 + random() * .3 }); await wait(.2 + w.length * .025) } await wait(.5) }
   await talk; await wait(.5); play('clack', { at: [1.4, .78, .5], g: .5 }); buzz(14); g.textAlign = 'center'; paper.write(g, name, 384, 660, name.length > 18 ? 48 : 60, 'form', '#7a2320'); g.textAlign = 'left'; paper.write(g, 'NIGHTS ON RECORD', 56, 800, 24, 'form', '#3b3f45')

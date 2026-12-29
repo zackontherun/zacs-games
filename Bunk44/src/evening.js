@@ -1,6 +1,6 @@
 // The evening before, which the player lives through once, and the mornings that follow from it.
 // What it has to leave behind: Ravi's knock, the count, the seven targets, the phone, the promise, and whose finger let go.
-import { U, cam } from './gfx'
+import { U, cam, obj } from './gfx'
 import { H, show, pose, warm, loadHutNow, chest } from './hut'
 import { W, V as V3, hitBox, rayAt } from './world'
 import { rig, ST, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
@@ -30,7 +30,7 @@ const striking = p => {
   if (!E.strike) return null; let last = p.y0, lx = p.x0, k0 = E.k, run = 0, fast = 0, done = false
   return {
     move(x, y) {
-      let d = ((x - lx) - (y - last) * .35) / (innerWidth * .34); lx = x; last = y; let k = clamp(E.k + d, -1.1, 1); E.k = k; if (done || !E.strike) return; run += Math.abs(d); fast = max(fast, Math.abs(d)); if (run > .30 && !E.scr) { E.scr = true; play('strike', { at: [.95, .95, .45], g: 1, rate: .95 + random() * .1 }); buzz(10) }
+      let d = ((x - lx) - (y - last) * .35) / (Math.min(innerWidth, 430) * .34); lx = x; last = y; let k = clamp(E.k + d, -1.1, 1); E.k = k; if (done || !E.strike) return; run += Math.abs(d); fast = max(fast, Math.abs(d)); if (run > .30 && !E.scr) { E.scr = true; play('strike', { at: [.95, .95, .45], g: 1, rate: .95 + random() * .1 }); buzz(10) }
       if (run > .85) { done = true; E.tries++; E.scr = false; E.tries > 1 ? E.struck = true : spark() }
     }, up() { E.scr = false; if (!done && run > .12 && E.strike) { E.tries += .5; if (E.tries > 1.4) E.struck = true; else spark() } }
   }
@@ -69,7 +69,7 @@ export async function evening() {
   await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); home(); await wait(.6)
   // the knock
   await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); await lesson(); home(); await ravi('h_see', 1.2)
-  await ravi('h_why', .7); await lee('h_miss', .9); W.tubeF = .3; await wait(.12); W.tubeF = 1; await ravi('h_extra', 1); H.extra = true; if (!rig.grab) turnTo(-3.6, .75, -9.4, .8); await wait(1.3); strikeAt(1); await wait(1.9); H.extra = false; await wait(.7); home()   // eight. Nobody says so
+  await ravi('h_why', .7); await lee('h_miss', .9); W.tubeF = .3; await wait(.12); W.tubeF = 1; await ravi('h_extra', 1); H.extra = true; if (!rig.grab) turnTo(-2.5, .75, -10.6, .8); await wait(1.3); strikeAt(1); await wait(1.9); H.extra = false; await wait(.7); home()   // eight. Nobody says so
   await ravi('h_book', 1); await ravi('h_ans', .7); await lee('h_can', .7)
   await run()
 }
@@ -114,8 +114,16 @@ function leave() { show(false); rig.onStep = null; rig.breath = 1; line(null); d
 // ---- the morning after -------------------------------------------------------
 /** Where he was all night, for the endings in which nobody was sent. Eyes are shut before and after. */
 export async function found() {
-  if (!H.ok && !await Promise.race([loadHutNow(), wait(8)])) return; for (let k in E) delete E[k]; let phase = G.phase; G.phase = 'hut'; warm(); show(true); Object.assign(H, { extra: false, box: false, flame: 0, flameTo: 0, stick: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 0, handset: false, torch: false, morning: true, expo: 1.5 }); pose('slump'); W.dawn = 1; Object.assign(W.T, { lamp: 0, corr: 0, moon: 1.5, tube: 0, spill: 0, amb: 2 }); Object.assign(W.L, W.T)
+  if (!H.ok && !await Promise.race([loadHutNow(), wait(8)])) return; for (let k in E) delete E[k]; let phase = G.phase; G.phase = 'hut'; warm(); show(true); Object.assign(H, { extra: false, box: false, flame: 0, flameTo: 0, stick: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 0, handset: false, torch: false, morning: true, expo: 2.2 }); pose('slump'); W.dawn = 1; Object.assign(W.T, { lamp: 0, corr: 0, moon: 1.5, tube: 0, spill: 0, amb: 2 }); Object.assign(W.L, W.T)
   level('fan', 0, .1); level('rain', .08, .4); level('rainOut', 0, .1); level('zinc', 0, .1); level('night', .5, .5); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .5 }); resetRig('back'); play('koel', { at: [6, 5, -14], g: .5, ref: 5 }); await eyes(0, 2.4); await wait(1.4); await go('found', 3.4); await wait(1.2)
   // the line to the bunk has been open since two in the morning
   E.receiver = true; let t = clock.now; play('crackle', { at: [.45, .2, 1], g: .5 }); wait(5).then(() => { if (E.receiver && !E.lifted) tip('The receiver is still in his hand', 7) }); await until(() => E.lifted, 13); E.receiver = false; untip(); touch(V3(.47, .24, .98), 'grip', 'm', 3.4, V3(0, 1, .3)); play('cloth', { g: .4 }); await wait(1.1); play('crackle', { via: 'phone', g: .4 }); await wait(.8); play('present', { via: 'phone', g: 1.1 }); caption('Present, Sergeant.', 'Phone, in your voice', 2.8); await wait(2.6); line('tone'); await wait(1.3); line(null); await eyes(1, 1.8); leave(); G.phase = phase
+}
+/** He was outside our own door the whole time. The bunk, first light, and a bolt that is still home. */
+export async function doorstep() {
+  if (!H.ok) return; let him = obj.ravi_slump, at = him.position.clone(), turn = him.rotation.y, phase = G.phase; him.position.set(-.36, 0, -.44); him.rotation.y = -1.95; him.layers.enable(0); him.visible = true; U.bare.value = 0
+  G.phase = 'hut'; G.allowBolt = true; G.morning = 1; resetRig('door'); hush(.35, 1); play('koel', { at: [-3, 5, -14], g: .5, ref: 5 }); await eyes(0, 2.6); await wait(.8); play('knock2', { at: [0, .25, -.1], via: 'out', g: .8, rate: .8 }); caption('(One knock. Low down, and slow.)', '', 3, 2)
+  let t = clock.now; wait(4).then(() => { if (G.morning === 1 && W.bolt < .5) tip('Draw the bolt', 8) }); await until(() => G.morning === 2 || W.bolt >= 1 || clock.now - t > 16, 17); untip(); if (W.bolt < 1) { W.bolt = 1; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1 }) } else await wait(.5)
+  G.morning = 2; go('open', .9); W.doorTo = 1.45; play('door_open', { at: [.1, 1, 0], g: .9 }); await wait(.8); turnTo(-.12, .42, -.42, .9); await wait(1.9); go('sill', 1.9); await wait(2.2); await lee('y_ravi', .6); for (let i = 0; i < 2; i++) { play('knock2', { at: [-.1, .05, -.4], g: .8, rate: .85 }); buzz(12); await wait(.75) } caption('(His knuckles, on the floor. Twice.)', '', 3.2, 2); await wait(3.6); await eyes(1, 1.8)
+  him.layers.disable(0); him.position.copy(at); him.rotation.y = turn; him.visible = false; G.morning = 0; G.phase = phase; W.doorTo = W.door = 0; W.bolt = 0
 }

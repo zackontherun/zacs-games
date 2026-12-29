@@ -214,7 +214,7 @@ const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMat
 export const SLEEPERS = [['L', 2.55, 0, 'chin'], ['L', 2.55, 1, 'goh'], ['L', 5.55, 0, 'hafiz'], ['L', 5.55, 1, 'lim'], ['R', 5.55, 0, 'tan'], ['R', 5.55, 1, 'wee']].map(([s, z, l, n], i) => ({ n, i, at: [(s === 'L' ? -1 : 1) * 2.35, l ? 1.62 : .75, z], box: [(s === 'L' ? -1 : 1) * 1.95, l ? 1.55 : .68, z, 1.9, .5, .9] }))
 const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'end'
 const free = () => calm() && !G.busy
-const shutNow = () => free() && W.door < .15
+const shutNow = () => free() && W.door < .15, mine = () => shutNow() || G.morning === 1 && W.door < .15   // the last thing he does is open it himself
 const TARGETS = [
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },
@@ -232,8 +232,8 @@ const TARGETS = [
   ...[42, 44].map(n => ({ id: 'chalk' + n, when: () => free() && G.phase === 'night' && !G.board[n], at: ['d' + n], hit: quadHit('p_str' + n, .02), grab: p => chalking(n, p) })),
   { id: 'count43', when: free, at: ['d43'], hit: quadHit('p_str43', .02), tap: () => { let b = pic.p_str43.position; touch(V(b.x - .09, b.y - .04, b.z - .004), 'point', 'i', .6); play('tap', { at: [b.x, b.y, b.z], g: .4 }); on.dust(43) } },
   ...[42, 43].map(n => ({ id: 'd' + n, when: () => free() && ST[rig.at].out, hit: box(n === 42 ? -12.5 : -6.4, 1.1, -.12, 1.9, 2.3, .14), tap: () => { if (rig.at !== 'd' + n) { walk('d' + n); return } let x = ST[rig.at].at[0] + .5; touch(V(x, 1.32, -.11), 'fist', 'k', .5); for (let i = 0; i < 2; i++) play('knock_me', { at: [x, 1.3, -.1], g: .9, delay: .12 + i * .34 }); on.other(n) } })),
-  { id: 'bolt', when: shutNow, at: ['door'], hit: r => { let h = hitBox(r, [-.385 + W.bolt * .083, 1.15, .035, .30, .15, .09]); return h && h - .2 }, grab: bolting },
-  { id: 'handle', when: shutNow, at: ['door'], hit: r => { let h = hitBox(r, [-.345, .985, .03, .24, .16, .10]); return h && h - .15 }, grab: handling },
+  { id: 'bolt', when: mine, at: ['door'], hit: r => { let h = hitBox(r, [-.385 + W.bolt * .083, 1.15, .035, .30, .15, .09]); return h && h - .2 }, grab: bolting },
+  { id: 'handle', when: mine, at: ['door'], hit: r => { let h = hitBox(r, [-.345, .985, .03, .24, .16, .10]); return h && h - .15 }, grab: handling },
   { id: 'switch', when: free, at: ['door', 'lockRavi', 'orders'], hit: box(-.66, 1.32, .02, .13, .17, .06), tap: () => { touch(V(-.65, 1.32, .035), 'point', 'i', .5); play('tap', { at: [-.66, 1.32, .03], g: .8, rate: .8 }); on.switch() } },
   { id: 'gap', when: shutNow, at: ['door'], hit: box(0, .10, .12, .96, .34, .5), go: 'gap' },
   { id: 'wood', when: free, at: ['door'], hit: r => W.door < .1 ? hitBox(r, [0, 1.15, 0, .92, 1.8, .03]) : null, grab: wood },

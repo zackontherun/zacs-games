@@ -31,7 +31,8 @@ export const ST = {
   plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
   across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
   edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
-  back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [1.12, .98, .74], at: [.42, .36, 1.12], look: [.6, .8, .5], hut: 1 },
+  back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [.68, .55, .24], at: [.43, .36, .97], look: [.6, .8, .5], hut: 1, mid: [1.35, 1.35, -.9] },
+  sill: { p: [.10, .98, .62], at: [-.20, .40, -.42], look: [.6, .7, .5] },   // down on one knee, at our own door
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
 export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0 }
