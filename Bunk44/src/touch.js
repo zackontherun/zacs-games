@@ -29,6 +29,7 @@ export async function walk(name) {
   if (G.lifted) putBack()
   if (rig.at !== name) { if (ST[name].stand || ST[rig.at].stand) play('cloth', { g: .25 }); drop(); on.look(name) }
   const arrived = await go(name)
+  if (arrived && from && name === 'open' && rig.at === 'open' && G.phase === 'night') on.returned()
   if (arrived && name === 'book' && rig.at === 'book' && G.phase === 'night') on.page(book.top)
   return arrived
 }

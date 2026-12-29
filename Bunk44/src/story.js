@@ -140,10 +140,12 @@ export const talk = async f => { G.talking = true; await f(); G.talking = G.out 
 on.lift = () => { untip(); if (G.ringing) { G.ringing = false; let c = G.call; G.call = null; if (c) talk(c) } else if (!G.reveal) { line('tone') } }
 on.hang = () => { if (G.recall) { let c = G.recall; G.recall = null; c() } }
 async function firstCall(out = false) {
-  G.rang = true; line('open'); await wait(.6); (out || await reply('y_hello', .4)) && await phone('p_lee', .35) && await reply('y_where', .3) && await phone('p_hut', .5) && await phone('p_said', .8) && await reply('y_count', .8) && await phone('p_who', 1) && await phone('p_crawl', .3)
+  G.calledRange = out; G.rang = true; line('open'); await wait(.6); (out || await reply('y_hello', .4)) && await phone('p_lee', .35) && await reply('y_where', .3) && await phone('p_hut', .5) && await phone('p_said', .8) && await reply('y_count', .8) && await phone('p_who', 1) && await phone('p_crawl', .3)
   if (W.held) { await crackle(.9, .5); tone(); await until(() => !W.held, 3.5); if (W.held) hangUp() }
   // his third lie, and the one it keeps
-  await wait(.8); let s = SLEEPERS.find(x => x.n === 'hafiz'); play('blanket', { at: s.at, g: .5 }); if (rig.at === 'desk') turnTo(...s.at, .8); let h = await speak('m_who', 'Hafiz', { at: s.at, g: 1.6, wet: .5, ref: 1.6 }, .2); await wait(h.len + .8); await you('y_wrong', .8); play('blanket', { at: s.at, g: .3 }); badContact(); G.answered = true
+  await wait(.8); let s = SLEEPERS.find(x => x.n === 'hafiz'); play('blanket', { at: s.at, g: .5 }); if (rig.at === 'desk') turnTo(...s.at, .8); let h = await speak('m_who', 'Hafiz', { at: s.at, g: 1.6, wet: .5, ref: 1.6 }, .2); await wait(h.len + .8); await you('y_wrong', .8); play('blanket', { at: s.at, g: .3 }); badContact()
+  if (!G.siege) await memory('I’d written eight. As long as that tick stayed there, nobody would go looking for him.', 5)
+  G.answered = true
 }
 /** Ravi's torch has always had a loose switch. */
 async function badContact() { if (W.torch || W.torchSelf) return; W.torchSelf = true; play('torch', { at: [1.9, .8, .48], g: .5 }); for (let i = 0; i < 9; i++) { W.torchF = random() < .5 ? .15 : 1; await wait(.05 + random() * .12) } W.torchF = .85; while (!W.torch) { await wait(4 + random() * 5); if (W.torch) break; W.torchF = .1; await wait(.08); W.torchF = .85 } W.torchSelf = false; W.torchF = 1 }
@@ -166,8 +168,8 @@ on.pull = what => {
 }
 /** The tick only smears until he has been told what it did. */
 function touchedTick() {
-  if (G.reveal) { confess(); return }
-  if (G.smeared) return; G.smeared = true; G.rubMax = .30; later(1.4, () => { if (!G.corrected && !G.reveal) caption('(It smears. It won’t come out.)', '', 3, 2) }); G.hurry = true
+  if (G.reveal && G.choiceReady) { confess(); return }
+  if (G.smeared) return; G.smeared = true; G.rubMax = .30; later(1.4, () => { if (!G.corrected && !G.reveal) caption('(It smears. It won’t come out.)', '', 3, 2) })
 }
 const MATES = ['m_bed', 'm_back']
 /** Somebody talking in his sleep, to somebody who is not quite you. */
@@ -203,14 +205,100 @@ async function director() {
     if (clock.now - last < 11 || G.talking || G.ringing) continue; let n = list.find(k => CHANGES[k].when()); if (n) { last = clock.now; list.splice(list.indexOf(n), 1); CHANGES[n].do() }
   }
 }
+// Crossing back used to leave the player looking straight out again.
+on.returned = () => {
+  if (G.opened || G.ended || G.reveal || G.atDoor) return
+  G.returnedAt = clock.now
+  on.shut()
+  if (!G.siege && !G.talking && quiet()) {
+    caption(G.found.has('count44') ? 'Eight on the door. Only seven of us inside.' :
+      'I’d left Ravi at the range. I could still call for help.', '', 3.5, 0)
+  }
+}
+
+function nextStep() {
+  if (G.busy || G.opened || G.ended || G.rubbing || G.bolting || G.pressing || G.tapping) return
+  if (G.lifted) return G.ringing ? ['Tap to put it down. The phone is ringing.'] : null
+  if (isOut()) {
+    if (rig.at === 'd44' || rig.at === 'hall') return ['Tap the open doorway to go back inside', [0,1,-.12]]
+    return [G.ringing ? 'Phone in Bunk 44. Tap the floor towards it.' :
+      'Tap the corridor floor towards Bunk 44', [rig.p.x + 4,.15,-1.2]]
+  }
+  if (G.corrected || G.talking || G.rang && !G.answered && !G.siege) return
+  if (W.held) return [G.recall ? 'Put the receiver down to take the call' : 'Tap the phone to hang up']
+  if (G.returnedAt && rig.at === 'open' && !W.doorTo) return
+  if (G.returnedAt && (!G.ringing || clock.now - G.returnedAt < 10) && rig.at === 'door' && W.bolt > .5 && !W.doorTo && !G.atDoor && !G.reveal)
+    return ['Slide the bolt left to lock the door', [-.31,1.15,.04]]
+  if (G.ringing) return ST[rig.at].up && rig.at !== 'dial' ? ['Tap away from the close-up to reach the ringing phone'] : ['Tap the ringing phone on the desk', PHONE]
+  if (ST[rig.at].up && rig.at !== 'book' && rig.at !== 'gap' && (G.choiceReady || G.tested)) return ['Tap beside the object to step back']
+  if (G.reveal && G.choiceReady && G.allowBolt && !G.confessing) {
+    if (rig.at === 'gap') return ['Swipe sideways to stand up']
+    if (rig.at !== 'book') return ['Tap the strength book on the desk', [1.4,.78,.48]]
+    return [book.top > 1 ? 'Swipe down to the roll call' : 'Hold your finger on Ravi’s tick to erase it']
+  }
+  if (G.tested && !G.result && !G.reveal) {
+    if (G.match === 'desk') return ['Take the match beside the book', [1.585,.78,.55]]
+    if (G.match === 'pocket') return rig.at === 'gap' ? ['Slide the match under the door'] :
+      rig.at !== 'door' ? ['Tap the door to get closer', [0,1,0]] :
+      ['Tap the gap at the foot of the door', [0,.12,.1]]
+  }
+  if (G.result && !G.reveal) return [G.result === 'two' ? 'Unbolt the door, or call the guardroom on 9' : 'Dial 9 on the desk phone to report Ravi missing']
+  if (G.siege || G.reveal) return
+  if (G.smeared) return rig.at === 'book' ? ['Tap beside the book to look up'] : ['Hold the door to listen', [0,1,0]]
+  if (G.answered || G.told) {
+    if (rig.at !== 'book') return G.read.has('faizal') ? null : ['Check the old entries in the strength book', [1.4,.78,.48]]
+    if (book.top < 3) return ['Swipe up through the book to March 1987']
+    if (book.top > 3) return ['Swipe down to March 1987']
+    return ['Tap beside the book to look up']
+  }
+  if (G.missed) return ['Dial 5 on the desk phone to call the range', PHONE]
+}
+
+// A short, interruptible glance. Never take control during a drag or a call.
+async function guide() {
+  let shown, last = 0
+  while (G.phase === 'night' && !G.ended && !G.opened) {
+    await wait(.35)
+    const cue = nextStep()
+    if (shown && shown !== cue?.[0]) {
+      if (document.querySelector('#hint').textContent === shown) untip()
+      shown = null
+    }
+    if (!cue || rig.t < 1 || rig.grab || !quiet() || clock.now - G.lastTouch < 1.2) continue
+    if (shown && clock.now - last < 12) continue
+    if (!G.ringing && !G.returnedAt && !G.reveal && clock.now - G.lastTouch < 5) continue
+    const [message, target] = cue
+    shown = message
+    last = clock.now
+    tip(message, 7)
+    if (target && !ST[rig.at].up && !G.lifted && !W.held && !G.pressing) turnTo(...target, .86)
+  }
+}
+
 async function explore() {
   G.t0 = G.lastTouch = clock.now; G.allowBolt = true; let first = !saved.nights, t = () => clock.now - G.t0, busy = () => W.held || G.busy || G.talking
-  nudges(); director(); if (G.real === 'range') later(20 + random() * 10, watcher)
+  guide(); nudges(); director(); if (G.real === 'range') later(20 + random() * 10, watcher)
   later(first ? 1.4 : .8, () => { caption('(Somebody is breathing in Ravi’s bed.)', '', 3.2, 2); if (rig.at === 'desk' && !rig.grab) turnTo(...RBED, .8) })
   if (first) later(6.5, () => { if (rig.at === 'desk' && clock.now - G.lastTouch > 4) tip('Drag to look around. Touch what you want to reach.', 9) })
-  await until(() => G.rang || G.smeared || t() > (first ? 48 : 28) && G.found.size >= (first ? 4 : 3) || t() > (first ? 82 : 52)); await until(() => G.rang || !G.lifted && quiet() && !isOut(), 14)
-  if (!G.rang) { G.ringing = true; G.call = firstCall; if (first) later(8, () => { if (!W.held && G.ringing) tip('Lift the receiver', 8) }); await until(() => G.rang, 60); if (!G.rang) { G.ringing = false; G.call = null; G.rang = G.answered = true } }
-  await until(() => G.answered, 90)
+  await until(() => G.rang || G.smeared || G.returnedAt && clock.now - G.returnedAt > 4 || t() > (first ? 48 : 28) && G.found.size >= (first ? 4 : 3) || t() > (first ? 82 : 52)); await until(() => G.rang || !G.lifted && quiet() && !isOut(), 14)
+  if (!G.rang) {
+    // Count only time when Lee can actually reach a free receiver.
+    let left = 44, last = clock.now
+    G.call = firstCall
+    while (!G.rang && left > 0) {
+      G.ringing = !W.held
+      await wait(.25)
+      if (!isOut() && !W.held && !G.talking && !G.lifted && rig.t >= 1) left -= clock.now - last
+      last = clock.now
+    }
+    if (!G.rang) {
+      G.ringing = false
+      G.call = null
+      G.missed = true
+      await memory('The ringing stopped. I still hadn’t sent anyone for Ravi.', 4)
+    }
+  }
+  if (!G.missed) await until(() => G.answered, 90)
   let lull = async secs => { let from = clock.now, cut = () => G.siege || G.smeared || G.ear > from + 4 && clock.now - G.ear > 1.6 && G.pressing; await until(cut, first ? secs : secs * .7); await until(() => cut() || clock.now - (G.foundAt || 0) > 8 && !G.lifted, 14) }   // an ear at the door hears the next thing sooner than a man who waits for it
   let stop = () => G.siege || G.smeared
   await lull(9); if (!stop()) { await tryDoor(42, ['twoam', 'first']); if (!stop() && !busy()) await memory('Bunk 42 had a man in hospital. They’d marked him absent.', 4.4) }
@@ -255,7 +343,7 @@ const redial = () => !W.held || G.wish != null   // he put it down, or he is alr
 async function hut() {
   line('ring'); caption('(It rings.)', '', 2.4, 2); let there = !G.rang || G.real === 'range' || G.siege; if (await until(redial, there ? 4.6 : 11)) return
   if (!there) { play('crackle', { via: 'phone', g: .5 }); line('tone'); caption('(Nobody picks up.)', '', 3, 2); return }
-  if (!G.rang) { G.ringing = false; G.call = null; return firstCall(true) }
+  if (!G.rang && !G.siege) { G.missed = false; G.ringing = false; G.call = null; return firstCall(true) }
   if (G.real !== 'range') return copyCall()
   line('open'); await wait(.8); G.found.add('hut'); if (await phone('p_lee', .6) && await phone(G.siege ? 'p_notme' : 'p_nine', .6)) { await crackle(.7, .5); tone() }
 }

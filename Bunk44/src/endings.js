@@ -8,7 +8,7 @@ import { wait, until } from './clock'
 import { G, saved, save, ENDINGS } from './state'
 import { memory, caption, tip, untip, titleCard, eyes, showMark } from './ui'
 import { newRoll, resetTouch, penHold, penRest, hangUp, touch, buzz } from './touch'
-import { V, leave as visitorGone, knock } from './visitor'
+import { V, leave as visitorGone } from './visitor'
 import { speak, tell, you, sergeant, sleepingBreath, holdBreath, later, RBED } from './speech'
 import { H, show, pose, warm, loadHutNow, bareWrist } from './hut'
 import { E, leave as leaveHut } from './evening'
@@ -49,11 +49,17 @@ export async function allPresent(how) {
     for (let i = 0; i <= 50; i++) { glare.x = .34 - .72 * smooth(i / 50); W.T.spill = 1.6 - .5 * smooth(i / 50); await wait(.03) } caption('(The torch goes over you. It does not stop.)', '', 3, 2); await wait(2.4)
     await sergeant('s_out', [.2, 1.6, -.4], .4); glare.on = false; W.T.spill = .2; await wait(.7); eyes(1, 1.1); await wait(.5); fig.it.on = false; await boots2bed('(Boots. Past you, and on.)', '(Your bed takes a weight.)'); play('door_open', { at: [0, 1, 0], g: .7, rate: 1.2 }); await wait(1.2)
   }
+  await memory(how === 'caught' ? 'The bolt slid home from inside. Someone had taken my bunk.' :
+    'Sergeant counted eight men. He looked straight through me.', 4)
+  await titleCard('THE RANGE', 'One blink. I was back at the hut, beside the field phone.', 3.2)
   const back = await hutAt('hutphone', true, G.real === 'range' ? 'slump' : ''); if (back) {
     level('zinc', .8, 1); level('rain', .6, 1); await eyes(0, 2.2); await wait(.8); E.receiver = true; E.lifted = false; later(2.2, () => { if (E.receiver) tip('Ring the bunk', 8) }); await until(() => E.lifted, 13); E.receiver = false; untip()
     touch(V3(.44, 1.5, 1.38), 'grip', 'm', 1.1, V3(0, 1, .2)); play('pick', { at: [.42, 1.5, 1.42], g: 1 }); H.handset = false; await wait(1.2); line('ring'); caption('(It rings.)', '', 2.2, 2); await wait(3.1); line('open'); await wait(.5)
     const over = async (n, who) => { let h = await speak(n, who, { via: 'phone', g: 1.15 }, .4); await wait(h.len + .5) }
-    await over('y_hello', 'Phone, in your voice'); await you('y_itsme', .9); hush(.3, .3); await over('y_wrong', 'Phone, in your voice'); line('tone'); await wait(1.8); line(null)
+    if (G.answered && !G.calledRange) await over('y_hello', 'Phone, in your voice')
+    await you('y_itsme', .9)
+    hush(.3, .3)
+    await over(G.answered ? 'y_wrong' : 'present', 'Phone, in your voice'); line('tone'); await wait(1.8); line(null)
     if (G.real === 'range') { turnTo(.40, .45, 1.0, .9); await wait(1.4); await memory('Ravi moved over to make room.', 3.6) } else await memory('Nobody came out to look.', 3.4)
     await eyes(1, 1.6); back()
   }
@@ -68,13 +74,15 @@ async function found(hand) {
   play('koel', { at: [6, 5, -14], g: .5, ref: 5 }); await eyes(0, 2.4); await wait(1.2); await go('found', 3.2); await wait(1)
   E.receiver = true; E.lifted = false; play('crackle', { at: [.45, .2, 1], g: .5 }); later(4, () => { if (E.receiver && !E.lifted) tip('The receiver is still in his hand', 7) }); await until(() => E.lifted, 12); E.receiver = false; untip()
   touch(V3(.47, .24, .98), 'grip', 'm', 3.2, V3(0, 1, .3)); play('cloth', { g: .4 }); await wait(1.0); play('crackle', { via: 'phone', g: .4 }); await wait(.8); play('present', { via: 'phone', g: 1.1 }); caption('Present, Sergeant.', 'Phone, in your voice', 2.8); await wait(2.6); line('tone'); await wait(1.1); line(null)
-  if (hand) { bareWrist('slump', true); const open = openFist([.117, .112, 1.107], [.62, .42, .62]); go('otherhand', 1.6); await memory('His other hand was shut.', 2.6); await open; await memory('As long as mine.', 3.4) }
+  if (hand) { bareWrist('slump', true); const open = openFist([.117, .112, 1.107], [.62, .42, .62]); go('otherhand', 1.6); await memory('His other hand was shut.', 2.6); await open; await memory('His match was as long as mine. He’d made sure I got away first.', 4.8)
+    await memory('I’d let something else sleep in his bed.', 3.8) }
   await eyes(1, 1.8); fist.on = false; fist.k = 0; bareWrist('slump', false); back()
 }
 
 // ---- 3. nobody went looking ------------------------------------------------------------
 export async function nobodyLooked() {
   if (G.opened || G.ended) return; G.opened = G.busy = true; G.ringing = false; if (W.held) hangUp(); await eyes(1, 2); await wait(.8); await found(false)
+  await memory('I’d kept the door shut until daylight. Nobody went to the range until morning.', 5)
   // twenty-eight months later the same phone rings, at the same time
   await titleCard('1998', 'They sent me back to Tekong as a sergeant. My last night in camp.', 4.4); W.dawn = 0; W.T.lamp = 1.5; Object.assign(W.T, { corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T); W.bolt = 0; W.minutes = 118; face('p_calendar', 1); beds('bare'); obj.kitbag.visible = false; lay(''); U.hut.value = 1; U.hutman.value = .6; pages([paper.blank()[0]]); G.phase = 'epilogue'; resetRig('desk'); hush(.8, 1); level('fan', 1, .5); level('rain', 0, .1); level('rainOut', 0, .1)
   await eyes(0, 2); await wait(1.6); G.ringing = true; G.watch = 'lift'; later(5, () => { if (G.watch === 'lift') tip('Lift the receiver', 7) }); await until(() => W.held, 16); G.ringing = false; G.watch = ''; untip(); if (W.held) { line('open'); await wait(1.1); const on_ = async (n, gap) => { let h = await speak(n, 'Phone', { via: 'phone', g: 1.1 }, gap); await wait(h.len + gap) }; await on_('p_lee', 1.6); await on_('p_said', .9) } else await wait(1)
@@ -87,6 +95,7 @@ export async function twoOfUs() {
   if (U.shut.value < .9) await eyes(1, 1); await parade(); await sergeant('s_lee', AT); await you('present', .6); await sergeant('s_ravi', AT, .3)
   const say = (at, g) => play('r_ravi', { at, g, wet: .5, ref: 1.4 }); say(RBED, 1.5); caption('Present, Sergeant.', 'Ravi', 2.2); await wait(1.5); say([-.1, 1.5, .5], 1.7); caption('Present, Sergeant.', 'Ravi, behind you', 2.4); buzz([16, 60, 16]); dread(.3, .3); await wait(1.2); if (!rig.grab) turnTo(.9, .9, 1.6, .9); await wait(1.4)
   G.expect = 5; penHold(); hover(5); later(3, () => { if (G.expect === 5) tip('Tick the box', 6) }); await until(() => G.done === 5, 12); untip(); G.expect = -1; penRest(); await wait(.8); await memory('Sergeant looked up. He looked at his book. He wrote eight.', 4)
+  await memory('Ravi was back. Last night’s false tick was still in the book.', 4.5)
   G.ringing = true; await wait(5.2); await eyes(1, 1.8); G.ringing = false; W.ring = 0; finish('two')
 }
 const AT = [.3, 1.65, 3.6]
@@ -104,20 +113,22 @@ export async function strengthSeven() {
   await titleCard('0600', range ? 'They carried him in at twenty to four.' : 'They let him sleep in his own bed.', 3.2)
   await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.60, .80, 2.57], [.88, -.40, -.16], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
   await memory('I asked him why he’d let me go first.', 3.2); h = await speak('e_why', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.6)
-  hush(.05, .1); G.breath = false; V.x = 0; await knock([.62, .62], { g: 1.1 }); turnTo(0, 1.3, 0, 1); await wait(1.6); await tell('beside', .8); await eyes(1, 1.4); fist.on = fist.bare = false; fist.k = 0; finish('seven')
+  hush(.05, .1); G.breath = false; V.x = 0; await memory('Sergeant made me read the corrected count to the search party.', 4.2)
+  await memory('Seven at lights out. Eight only when Ravi came back.', 4.3)
+  await eyes(1, 1.4); fist.on = fist.bare = false; fist.k = 0; finish('seven')
 }
 
 // ---- the account --------------------------------------------------------------------------------
 const LOG = {
-  present: ['All present', ['0252  Sergeant opened the door.', '0600  Strength 8. Present 8.', 'I rang the bunk. I answered.']],
+  present: ['All present', ['0252  Lee accounted for.', '0600  Strength 8. Present 8.', 'I rang the bunk. I answered.']],
   wrong: ['The wrong Ravi', ['0251  He came in and lay down.', '0600  Strength 8. Present 8.', '0640  Found him at the range.']],
   nobody: ['Nobody went looking', ['0600  Door still bolted.', '0640  Found him at the range.', 'I wrote “All asleep”.']],
   two: ['Two of us', ['0251  Opened. It was Ravi.', '0600  Called him. Two answered.', 'We don’t pick up any more.']],
   seven: ['Strength seven', ['0252  Strength 7. One missing.', 'Confined two weeks. Both of us.', 'We count the beds first.']]
 }
 const SUNDAY = {
-  present: () => G.real === 'range' ? ['On Sunday I went to tell his mum.', 'I was already there, in her kitchen, telling her.'] : ['On Sunday his mum laid out three plates.', 'Through the kitchen window I watched the two of them eat.'],
-  wrong: () => ['On Sunday his mum rang to thank me for sending him home.', 'She said he’d hardly spoken. Only thank you.'],
+  present: () => ['On Sunday I stood outside his mum’s flat.', 'She called my name. From inside, I heard myself answer.'],
+  wrong: () => ['On Sunday his mum rang. “Thanks for bringing Ravi home.”', 'Through the phone I heard it again. “Thank you, Lee.”'],
   nobody: () => ['I had taken the birthday card home to his mum.', 'She asked when he’d last called. I knew the exact minute.'],
   two: () => ['On Sunday we ate in her kitchen. The phone rang all through lunch.', 'When she got up, we both grabbed her wrist.'],
   seven: () => ['We missed the birthday. His mum brought the cake to the camp gate.', 'He lit the candle with his match. I’ve still got mine.']

@@ -22,6 +22,9 @@ Position the new recruit and drive his gaze and expressions independently. Omitt
 
 Chromium checks covered an independent second recruit sharing the portrait and Ravi’s five poses at 390×844, plus all five staged endings through replay at 844×390.
 
+## Corridor and ending checks
+From 0158 open the door and step out. Look back at 44 and tap the opening. After a completed return before the visitor reaches the door, Lee closes it. Slide the bolt left. The first call comes early on return and its answer window pauses in the corridor. Dial 5 if it was missed inside. Read the March 1987 entry by swiping up through the book. A premature erase attempt no longer skips both identity tests. After the guardroom call and the lights, tap the book and hold Ravi’s tick to correct the count. Check the roll page, then open up for Sergeant. Holding the door or doing nothing has consequences.
+
 ## The listening pass
 Open `?range` for a fresh run that leaves normal saves and settings untouched. Progress in this mode lasts until the page reloads. The second torch sweep checks the beam against the visitor's chest. Sweep right and compare with leaving the torch alone. At the crate try two quick taps, pause half a second, then tap once. Only the two intervals are saved on a normal playthrough. Check the bed after roll call, then the door or the hung-up receiver depending on the night. Older saves and assisted taps keep the original timing.
 

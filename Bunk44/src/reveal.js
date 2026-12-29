@@ -6,7 +6,7 @@ import { rig, ST, turnTo, clamp, go } from './rig'
 import { play, line, level, dread, hush } from './audio'
 import { clock, wait, until } from './clock'
 import { G } from './state'
-import { caption, tip, untip } from './ui'
+import { caption, tip, untip, memory } from './ui'
 import { on, hangUp, putBack, buzz, pen, penRest, rollPage, drawRoll } from './touch'
 import { V, leave } from './visitor'
 import { tell, you, wire, crackle, speak, quiet, holdBreath, later } from './speech'
@@ -23,10 +23,22 @@ export async function reveal(how) {
   if (G.real === 'range' && V.on) { hush(.4, .6); leave() }
   if (how === 'dial') { line('ring'); caption('(It rings.)', '', 2.4, 2); await until(() => !W.held, 3.2) } else { await wait(2.2); caption(G.real === 'range' ? '(Nothing outside. Not even boots.)' : '', '', 2.2, 2); await wait(1.4); G.ringing = true; later(5, () => { if (G.ringing && !W.held) tip('Lift the receiver', 8) }); await until(() => W.held, 17); G.ringing = false; untip() }
   if (W.held) line('open'); G.busy = true; await crackle(.6)
-  if (W.held) { await wire('g_1', .4, { who: 'Guardroom' }); await you('y_missing', .5) } else { play('pick', { at: [1.72, .9, .25], g: .9 }); caption('(The receiver lifts off by itself.)', '', 2.2, 2); await wait(1.6) }
+  if (!W.held) { play('pick', { at: [1.72, .9, .25], g: .9 }); caption('(The receiver lifts off by itself.)', '', 2.2, 2); await wait(1.6) }
+  await wire('g_1', .4, { who: 'Guardroom' })
+  await you('y_missing', .5)
+  await memory('I gave him my name. Lee. Duty recruit, Bunk 44.', 3.5)
   level('rain', .2, .6); level('night', 0, .4); await wire('x_lee', 1.1, { who: 'Sergeant' }); await you('y_yes', 1.2); await wire('x_hell', .1, { who: 'Sergeant' })
   hush(.04, .12); buzz([20, 50, 20]); if (G.lifted) putBack(); await wait(1.0); await crackle(1.7, .45); await wire('present', .5, { who: 'On the line, in your voice' })
-  if (W.held) { hangUp() } await standBy(); G.busy = false; await tell('t_answered', .3); if (!G.corrected && rig.at !== 'book') pageTurn(1); boots()
+  if (W.held) hangUp()
+  await standBy()
+  await tell('t_answered', .3)
+  if (rig.at === 'turn') await go('desk', 1.25)
+  if (rig.at !== 'book') pageTurn(1)
+  await memory('Seven of us came back. I’d signed for eight.', 3.6)
+  await memory('If Sergeant counted that other Lee, there’d be no place left for me.', 4.6)
+  G.busy = false
+  G.choiceReady = true
+  boots()
 }
 /** The tubes come on by themselves. Everybody is up. */
 async function standBy() {
@@ -38,7 +50,7 @@ async function standBy() {
 /** Two pairs, in step. They are bringing you to meet yourself. */
 async function boots() {
   G.allowBolt = true; G.atDoor = true; W.corrF = .7; caption('(Boots on the stairs. Two pairs.)', '', 3.4, 2); let n = 44, x0 = -17
-  later(5, () => { if (!G.corrected && !G.confessing) tip(rig.at === 'book' ? 'Rub out the tick' : 'The tick, in the strength book', 9) })
+  later(5, () => { if (!G.corrected && !G.confessing) tip(rig.at === 'book' ? 'Hold Ravi’s tick to erase it' : 'Correct the roll call or hold the door shut', 9) })
   for (let i = 0; i < n && !G.corrected && !G.opened; i++) { let x = x0 + (0 - x0) * i / n; for (let k of [0, 1]) play('boot' + (i + k) % 3, { at: [x - k * .7, .1, -1.05], via: 'out', g: .75 + .5 * i / n, delay: k * .045 }); await until(() => G.corrected || G.opened, .6) }
   if (G.corrected || G.opened) return; G.arrived = true
   await atOurs(G.real === 'range' ? 'x_open' : 'x_here'); if (gone()) return; await pound(); creep(15); G.waiting = true; later(3, () => { if (!gone() && !G.confessing && rig.at !== 'book') tip('Hold it shut, or put it right', 7) })

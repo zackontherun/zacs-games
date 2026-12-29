@@ -46,6 +46,8 @@ Somebody is breathing in Ravi's bed. The player goes where they like. Things cha
 - the log: at 2315 Ravi rang. Lee crossed it out and wrote "Wrong number"
 - the log of 1987: the same lie, and how it was stopped
 
+**Back from the corridor.** Lee pulls the door shut. The bolt is still his responsibility. A call left ringing outside waits for him. If he misses it inside he can ring the range on 5.
+
 **The phone.** `y_hello`, `p_lee`, `y_where`, `p_hut`, `p_said`, `y_count`, RAVI: Eight? But I'm here. So who is number eight? `p_who` If nobody comes, I'll crawl back myself. `p_crawl`
 HAFIZ, half asleep: Lee. Who called? `m_who` LEE: Wrong number. `y_wrong` *(his third lie, and the one it keeps)*
 
@@ -66,11 +68,11 @@ Two nights, never announced. **Range night:** Ravi is on the phone and it is at 
 
 ## Act 6. Who is standing in front of me
 It comes when the player dials nine, or starts to rub out the tick, or waits too long.
-- LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
+- LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` Lee gives his name and bunk. SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
 - SERGEANT: **Then who the hell is standing in front of me?** `x_hell`
 - Rain on the line. Then, in Lee's voice: **Present, Sergeant.** `present`
 - The tubes come on. All six of them are up, facing you, eyes shut: the top bunks sitting, the others standing by their beds. The tubes go out.
-- LEE: I answered for him. So it answered for me. `t_answered` Two pairs of boots start up the corridor.
+- LEE: I answered for him. So it answered for me. `t_answered` Lee remembers signing for eight with only seven men back. The other Lee can take his place at the count. Two pairs of boots start up the corridor.
 - *Rub out the tick, or hold the door, or do nothing.*
 
 ## Endings
@@ -78,7 +80,7 @@ It comes when the player dials nine, or starts to rub out the tick, or waits too
 2. **The wrong Ravi.** You let it in. It gets into his bed. At dawn you find him under the hut phone, and open his hand. The match is as long as yours.
 3. **Nobody went looking.** You hold the door until morning. Then 1998, your last night in camp, 0158, and the duty phone rings. RAVI: You said you would come back. `p_said`
 4. **Two of us.** You let the real Ravi in and never told anyone. At first parade Sergeant calls his name and two voices answer. The phone rings, and goes on ringing after you both go home.
-5. **Strength seven.** You rub it out and say his name. They bring him back. Two weeks' confinement each. He opens his fist: Both also long. You never check. `e_long`
+5. **Strength seven.** You rub it out and say his name. They bring him back. Two weeks' confinement each. He opens his fist. Both also long. You never check. `e_long` The count is seven at lights out and eight only after the rescue. No further ghost knock.
 
 ## Plot-hole check
 - *How does it know "Thank you, Lee" and "Wrong number"?* It heard both said aloud, once each.
