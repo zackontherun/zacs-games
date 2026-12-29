@@ -214,7 +214,7 @@ export async function rescueMorning(report) {
   await titleCard('0600', report === 'honest' ? 'Bunk 44 · After the medic dressed his leg, Ravi asked to see my match.' :
     report === 'evidence' ? 'Bunk 44 · The search party found Ravi on the track from the range.' :
     G.real === 'range' ? 'Bunk 44 · The search party brought Ravi back in the jeep.' : 'Bunk 44 · The medic dressed Ravi’s leg. He slept in his own bed.', 3.2)
-  await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.60, .80, 2.57], [.88, -.40, -.16], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
+  await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.417, .915, 2.61], [.82, -.37, .28], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
   await memory('I asked him why he’d let me go first.', 3.2); h = await speak('e_why', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.6)
   hush(.05, .1); G.breath = false; V.x = 0; await memory('Sergeant made me read both entries out loud.', 4.2)
   await memory('Seven at last parade. Eight only when Ravi came back.', 4.3)
@@ -269,17 +269,23 @@ async function finish(id) {
   sheet.querySelector('#retry').textContent = G.rescue === 'honest' ? 'What if I’d covered for Ravi? · 22:58' : 'Replay from 22:58 · Bunk 44'
   sheet.querySelector('aside').textContent = id === 'seven' && !G.sawTin ?
     'His mum brought cake to the camp gate. Ravi lit the candle with his match. I’ve still got mine.' : after
-  const restart = full => {
+  const sameDoor = sheet.querySelector('#againDoor')
+  sameDoor.hidden = !G.result
+  const restart = (full, atDoor=false) => {
     if (!G.turnable) return
     G.turnable = false
     sheet.hidden = true
-    saved.resume = full ? null : {real: G.rescue === 'honest' ? 'range' : G.real === 'range' ? 'door' : 'range'}
+    saved.resume = full ? null : atDoor ? {
+      real:G.real, atDoor:true, sawTin:G.sawTin, readOld:G.read.has('faizal'),
+      askedForHelp:G.askedForHelp, minutes:G.testMinutes
+    } : {real: G.rescue === 'honest' ? 'range' : G.real === 'range' ? 'door' : 'range'}
     saved.met = !full
     save()
     title()
     U.shut.value = 0
     on.title()
   }
+  sameDoor.onclick = () => restart(false,true)
   sheet.querySelector('#retry').onclick = () => restart(false)
   sheet.querySelector('#full').onclick = () => restart(true)
   G.turnable = true

@@ -169,7 +169,7 @@ const doorPoint = (x, y) => { let p = onPlane(rayAt(x, y), 2, .006); return p ? 
 function wood(p) {
   let at = doorPoint(p.x0, p.y0), t0 = clock.now, pressed = false, done = false; reach(() => ({ at, up: UP, sx: .22, sy: -.34 }), 'fist', 'k'); handOff = Infinity
   return {
-    step() { if (!pressed && !done && clock.now - t0 > .34) { pressed = true; G.pressing = true; ST.press.p[0] = clamp(at.x + .14, -.26, .30); ST.press.at[0] = clamp(at.x - .12, -.45, .3); let q = V(clamp(at.x, -.36, .30), clamp(at.y, 1.12, 1.42), .004); reach(() => ({ at: q, up: V(0, .25, 1), arm: V(.42, -.75, .55) }), 'palm', 'p'); play('cloth', { g: .3 }); go('press', .7); on.press(true) } },
+    step() { if (!pressed && !done && clock.now - t0 > .34) { pressed = true; G.pressing = true; ST.press.p[0] = clamp(at.x + .14, -.26, .30); ST.press.at[0] = clamp(at.x - .12, -.45, .3); let q = V(clamp(at.x, -.36, .30), clamp(at.y, 1.12, 1.42), .032); reach(() => ({ at: q, up: V(0, .25, 1), arm: V(.42, -.75, .55) }), 'palm', 'p'); play('cloth', { g: .3 }); go('press', .7); on.press(true) } },
     move(x, y, dx, dy) { if (pressed) look(dx * .5, dy * .5); else if (hypot(x - p.x0, y - p.y0) > 22 && clock.now - t0 < .3) { done = true; drop(); return 'look' } },
     up(q) { done = true; if (pressed) { G.pressing = false; on.press(false); letGo(.05); if (rig.at === 'press') { if (G.choiceReady && !G.opened && !G.corrected) go('choice',1.35); else go('door', .6) } } else if (rig.at === 'door' && !q.cancelled) { hand.tap = 1; play('knock_me', { at: [at.x, at.y, .02], g: 1, rate: .97 + Math.random() * .06 }); W.rattle = max(W.rattle, .12); buzz(14); letGo(.5); on.knock(clock.now) } }
   }

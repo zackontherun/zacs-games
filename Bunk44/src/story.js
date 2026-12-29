@@ -71,6 +71,12 @@ let begin = async () => {}
 export const setAudio = f => { begin = f }
 on.title = async () => {
   if (G.phase !== 'title' || G.opening) return; G.opening = true; untip(); begin(); until(() => A.missing, 40).then(no => no && tip('Some sounds could not load. Captions are on.', 6)); play('cover', { at: [1.4, .78, .5], g: .9 }); buzz(14); flip(1); showMark(true); rings(); clockwork(); weather()
+  if (saved.resume?.atDoor) {
+    await eyes(1,.7)
+    await titleCard('Bunk 44','The voice on the phone and the one outside both knew our knock. Only Ravi has the other match.',4.5)
+    night(saved.resume)
+    return
+  }
   if (saved.resume) { await wait(1); await eyes(1, .8); await titleCard('2258', 'Bunk 44 · I marked Ravi present while he was still at the range. Then I heard him climb into bed.', 5.8); night(); return }
   G.eve = true
   await wait(1.1)
@@ -237,10 +243,19 @@ async function guardroomFirst(report) {
 }
 
 // ---- 2258 ---------------------------------------------------------------
-async function night() {
+async function night(retry) {
   G.phase = 'night'; saved.resume = { real: G.real }; save(); W.minutes = 1378; W.tubeF = 1; U.sat.value = .9; U.hut.value = G.real === 'range' ? 1 : 0; U.hutman.value = G.real === 'range' ? .6 : 0; W.T.lamp = 1.5
   pages([newRoll([1, 1, 1, 1, 1, 1, 1, 1]), paper.tonight(), paper.faizal(), paper.yeo()]); openTo(); for (let s of book.sheets) s.bend(); penRest(); resetRig('desk'); rig.oy = -.06; G.match = 'desk'; lay('desk')
   hush(1, 1.6); SLEEPERS.forEach((s, i) => { if (i !== 1 && i !== 4) sleepingBreath(s.at, i % 3, () => G.breath) }); sleepingBreath(RBED, 1, () => G.breath && G.bedBreath); G.breath = G.bedBreath = true
+  if (retry?.atDoor) {
+    Object.assign(G,{doorReplay:true, sawTin:retry.sawTin, askedForHelp:retry.askedForHelp,
+      rang:true, answered:true, match:'pocket', bare:true, bedBreath:false, lastTouch:clock.now, t0:clock.now})
+    if (retry.readOld) G.read.add('faizal')
+    W.minutes=retry.minutes??W.minutes
+    beds('bare'); lay(''); resetRig('door')
+    guide(); siege(); await eyes(0,1)
+    return
+  }
   let slow = !saved.nights; await wait(slow ? .4 : .3); await eyes(0, slow ? 2 : 1.2); explore()
 }
 /** One call at a time. A number dialled over somebody's voice goes through as soon as he has finished. */

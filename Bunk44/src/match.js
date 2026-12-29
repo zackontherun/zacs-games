@@ -18,7 +18,28 @@ const both = m => { m.layers.enable(1); m.frustumCulled = false; return m }
 // ---- his hand ---------------------------------------------------------------
 /** A fist, offered. open: 0 to 1. pull: how far each match is out. bare: the whole forearm, for when no sleeve is there to hide the wrist. */
 export const fist = { on: false, at: V3(0, 0, 0), arm: V3(0, 0, -1), up: V3(0, 1, 0), k: 0, open: 0, pull: [0, 0], show: [true, true], bare: false }
-let F, A, B, inHut, inBunk, two = [], loose = []
+let F, cuff, A, B, inHut, inBunk, two = [], loose = []
+// Rolled cotton sleeve, centred on the mirrored forearm scan. The far end
+// follows the arm under the blanket rather than ending at the scan boundary.
+function sleeve() {
+  const rings=[[.09,.025,.38],[.094,.041,.75],[.098,.046,1.15],[.106,.046,.95],
+    [.108,.044,.65],[.116,.047,1.12],[.14,.05,.95],[.148,.047,.68],
+    [.166,.051,1],[.198,.056,.94],[.215,.055,.7],[.235,.06,1],[.38,.067,.73]]
+  const p=[],n=[],colors=[],indices=[],count=32
+  rings.forEach(([z,r,light],j)=>{
+    for(let i=0;i<count;i++){
+      const a=i*2*PI/count, x=cos(a),y=sin(a)
+      const fold=sin(5*a+14*z)*.003+cos(8*a-6*z)*.001
+      p.push(.009+.16*(z-.09)+x*(r+fold),-.007-.06*(z-.09)+y*(r+fold),z+.003*sin(3*a))
+      n.push(x,y,j<2?-.9:0)
+      const k=light*(.94+fold*40)
+      colors.push(20*k,24*k,14*k,255)
+      if(j){ const u=j*count+i,v=j*count+(i+1)%count; indices.push(u-count,v-count,u,v-count,v,u) }
+    }
+  })
+  const g=geometry(new Float32Array(p),new Float32Array(n),new Float32Array(p.length/3*2),new Uint8Array(colors),new Uint16Array(indices))
+  return new Mesh(g,mat({vcol:true,live:1,gain:.39,probe:[.4,.55,.6]}))
+}
 export function buildMatches() {
   // the player's right hand, turned into Ravi's left: mirrored, darker, and cut off where his sleeve begins
   let { P, N } = hand.poses(), g = hand.mesh.geometry.clone(), c = g.attributes.prop.array = g.attributes.prop.array.slice(), I = g.index.array
@@ -31,7 +52,7 @@ export function buildMatches() {
   const short = a => { a = flip(a); const m = hand.ring * 3; a.copyWithin(a.length - m, a.length - 2 * m, a.length - m); return a }   // to just below the elbow
   A = [flip(P.fist, true), flip(N.fist), short(P.fist)]; B = [flip(P.relax, true), flip(N.relax), short(P.relax)]; g.attributes.position.array.set(A[0]); g.attributes.normal.array.set(A[1])
   inBunk = mat({ vcol: true, live: 1, gain: .62, probe: [.40, .55, .60] }); inHut = mat({ vcol: true, live: 1 }); forHut(inHut)
-  F = both(new Mesh(g, inHut)); F.visible = false; scene.add(F)
+  F = both(new Mesh(g, inHut)); F.visible = false; scene.add(F); cuff=sleeve(); F.add(cuff)
   for (let i = 0; i < 2; i++) { let s = both(stick()); both(s.head); s.visible = false; scene.add(s); two.push(s) }
   for (let i = 0; i < 2; i++) { let s = stick(); s.visible = false; s.frustumCulled = false; scene.add(s); loose.push(s) }
 }
@@ -40,6 +61,7 @@ const TONE = [.40, .47, .58], CUFF = .045
 const X = V3(), Y = V3(), Z = V3(), M = new Matrix4(), T = V3(), UP = V3(0, 1, 0)
 export const HOLE = [[.040, -.026, -.047], [.040, -.012, -.050]], PALM = [.018, -.033, -.062]
 export function stepFist(dt) {
+  cuff.visible=!!fist.bare
   F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
   if (fist.open + (fist.bare ? 2 : 0) !== was) { was = fist.open + (fist.bare ? 2 : 0); let from = fist.bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (B[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (B[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
   Z.copy(fist.arm).normalize(); Y.copy(fist.up).addScaledVector(Z, -fist.up.dot(Z)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); F.quaternion.setFromRotationMatrix(M); F.position.copy(fist.at).addScaledVector(Z, fist.hold ? 0 : (1 - fist.k) * .30); F.updateMatrixWorld()

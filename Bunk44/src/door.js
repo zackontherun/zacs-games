@@ -23,6 +23,16 @@ async function atDoor(n, g = 1, gap = .3) { if (over()) throw CUT; let h = await
 const guard = f => (...a) => f(...a).catch(e => { if (e !== CUT) throw e })
 export const siege = guard(async () => {
   if (G.siege || G.reveal) return; G.siege = true; G.allowBolt = false; let it = G.real === 'range'; G.breath = false; holdBreath(); W.fan = 0; level('fan', 0, 1.2); level('night', .1, .8); level('rain', .55, 1); dread(.18, 3); G.still = true; await beat(G.hurry ? .8 : 2.2)
+  if (G.doorReplay) {
+    W.farF=W.midF=0
+    arrive(it?'it':'ravi',it?-.02:.03)
+    V.down=it?0:1
+    trail(it?'it':'ravi',3)
+    face('p_orders',1)
+    G.allowBolt=G.atDoor=true
+    await knock([.45],{low:!it})
+    return resolveDoor(it)
+  }
   let open = isOut() || ajar(); if (open) { if (!isOut() || !it) dim('farF'); caption(it ? '(Boots on the stairs.)' : '(Something on the stairs. Dragging.)', '', 3, 2); for (let i = 0; i < 5; i++) { play(it || i % 2 ? 'boot' + i % 3 : 'drag', { at: [-16.4 + i * .2, -.5, -1.1], via: 'out', g: .7 + i * .12 }); await beat(it ? .62 : .9) } if (!isOut() || !it) dim('midF'); await beat(.6); open = isOut() || ajar() } else W.farF = W.midF = 0
   arrive(it ? 'it' : 'ravi', open ? it ? -13.6 : -7.6 : it ? G.hurry ? -4.4 : -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); trail(it ? 'it' : 'ravi', 2); await walkTo(it && !G.hurry && !open ? 3.4 : it ? -.02 : .03, it && (G.hurry || open) ? 1.35 : 0); if (over()) throw CUT; trail(it ? 'it' : 'ravi', 3)
   if (ajar()) { G.atDoor = true; await beat(.5); if (ajar()) { it ? itComesIn('ajar') : raviComesIn(); return } }
@@ -47,7 +57,12 @@ async function copyOutside() {
   await beat(1.8); await tell('ours'); await beat(.6); await atDoor('h_lee'); await beat(2.4)
   if (G.hurry) { await atDoor('h_dont', 1.1); await beat(2.4); reveal('ring'); return }
   await atDoor('h_come'); await beat(4); await call(realCall); await beat(2.5)
-  await tests()
+  return resolveDoor(true)
+}
+async function resolveDoor(it) {
+  if (!G.doorReplay) await tests()
+  else await matchWindow(false)
+  if (!it) return waitForRavi()
   await beat(G.result ? 4 : 1.5); await atDoor('h_dont', 1.05); await beat(3); creep(12, .86); await beat(G.result ? 13 : 10); shove(.9); await beat(2.5)
   if (!G.result && G.tested) await chance(18)
   reveal('ring')
@@ -79,7 +94,9 @@ async function raviOutside() {
   }
   if (G.found.has('p_birthday')) { await atDoor('d_sunday'); await beat(1.4) }
   await beat(1.5); await atDoor('d_hear', .8); await beat(2.5)
-  await tests()
+  return resolveDoor(false)
+}
+async function waitForRavi() {
   await beat(5); await knock([1.0, 1.35], { g: .5, low: true }); await beat(5); await atDoor('d_leave', .75); await beat(G.result ? 16 : 11)
   if (!G.result && G.tested) await chance(18)
   reveal('ring')
@@ -146,6 +163,10 @@ async function tests() {
   await tell('t_never', .3)
   if (!G.result && G.match !== 'under') await memory('The match. Ravi kept the other one. We’d never said a word about it.', 4.6)
   if (over()) throw CUT
+  return matchWindow(first)
+}
+async function matchWindow(first) {
+  G.testMinutes=W.minutes
   G.tested = true
   if (G.match === 'desk') W.flicker = .5
   await until(() => over() || G.result, G.match === 'under' ? 8 : first ? 48 : 36)
