@@ -219,7 +219,7 @@ function blanketPull(p) {
     move(x, y) { if (done) return; k = clamp(hypot(x - p.x0, y - p.y0) / (innerHeight * .24)); if (abs(k - last) > .3) { last = k; play('blanket', { at: [1.7, .8, 2.5], g: .6 }) } coverAt(cover, smooth(k) * .9); if (k >= 1) { done = true; letGo(.1); coverAt(cover, 0); on.pull(cover === obj.ravishape ? 'shape' : 'cover') } },
     up(q) { if (!done) {
       if (k < .3 && !q?.cancelled) {
-        k = .25
+        k = .45; on.tug?.()
         play('blanket', { at: [1.7, .8, 2.5], g: .55 })
         coverAt(cover, smooth(k) * .9)
         buzz(9)

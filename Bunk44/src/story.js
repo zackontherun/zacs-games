@@ -65,7 +65,7 @@ async function marked(i, secs) {   // the pencil waits over the box
   while (!rollPage.ticks[i] && t < secs) { if (await until(() => G.done === i, 1.7)) break; t += 1.7; pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .3, rate: 1.7 }) }
   G.expect = -1; if (G.done !== i) { if (i === 5) caption('(Your hand does it anyway.)', '', 2.8, 2); writeTick(i) } await until(() => rollPage.ticks[i]); G.done = -1
 }
-on.tick = i => { if (G.expect >= 0 && (G.phase === 'last' ? i === G.expect : abs(i - G.expect) <= 1)) { G.done = G.expect; G.expect = -1; writeTick(G.done); buzz(10) } else if (pen.on) { pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .25, rate: 1.5 }) } }
+on.tick = i => { if (G.expect >= 0 && abs(i - G.expect) <= 1) { G.done = G.expect; G.expect = -1; writeTick(G.done); buzz(10) } else if (pen.on) { pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .25, rate: 1.5 }) } }
 async function roll() {
   G.phase = 'roll'; G.expect = G.done = -1; go('book', 1.7); play('buzz', { at: [0, 3, 3.7], g: .4 }); W.tubeF = .3; W.T.tube = .95; await wait(.18); W.tubeF = 1.1; await wait(.09); W.tubeF = .2; await wait(.16); W.tubeF = 1
   let all = !saved.nights
@@ -151,6 +151,7 @@ on.any = () => { G.lastTouch = clock.now }
 on.other = n => { G.found.add('d' + n); neighbour(n) }
 on.dust = n => { caption({ 42: '(Eight beds. One in hospital. Present, seven.)', 43: '(Eight. All in.)', 44: '(Eight. Your own handwriting.)' }[n], '', 3, 2); G.found.add('count' + n) }
 on.lever = () => caption('(Rusted open.)', '', 2, 2)
+on.tug = () => tip('Pull it off', 4)
 on.dab = () => { if (!G.confessing) tip('Rub it out', 4) }
 on.look = s => { if (ST[s].out) { G.found.add(s === 'd44' ? 'hall' : s) } if (s === 'gap' && G.siege) { G.looks++; if (V.on && G.real === 'range') { V.away = G.looks === 2; V.back = G.looks === 1 ? 0 : G.looks === 2 ? .25 : -.42 } if (V.on && G.looks === 3) play('heart', { via: 'head', g: .5 }) } }
 on.take = async () => { G.match = 'pocket'; lay(''); play('tap', { at: [1.6, .78, .5], g: .4, rate: 1.8 }); G.found.add('match'); if (!G.siege) { await wait(.3); if (quiet()) memory('The match. I’d kept it.', 2.8) } else if (rig.at !== 'gap') { await wait(.6); tip('Push it under the door', 7) } }
@@ -232,8 +233,8 @@ async function hut() {
 }
 async function guardroom() {
   if (G.siege) return reveal('dial')
-  line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(redial, 3.4)) return; line('open'); await wait(.4); if (!await phone('g_1', .7)) return
-  if (G.told && !await phone('g_again', .5)) return; G.told = true; await wait(.6); await phone('g_book', .4); tone()
+  line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(redial, 3.4)) return; line('open'); await wait(.4); if (!await phone('g_1', .5)) return
+  if (G.told && !await phone('g_again', .4)) return; await you('y_missing', .5); if (!W.held) return; G.told = true; await phone('g_book', .4); tone()
 }
 export const stepStory = dt => { stepDoor(dt); breathe() }
 /** Whoever is under the blanket breathes in it, slowly enough that you have to stop and make sure. */

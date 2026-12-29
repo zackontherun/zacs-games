@@ -61,7 +61,7 @@ export default {
   p_notme: 'Who is that? Lee, that’s not me! Don’t open!',
   d_lah: 'Lee. Open the door, lah. I crawled all the way back.',
   d_kept: 'You kept it.',
-  y_missing: 'Sergeant, Ravi is missing. He’s still at the range.',
+  y_missing: 'Sergeant, Ravi wasn’t at roll call. He fell at the range.',
   x_lee: 'Lee?',
   y_yes: 'Yes, Sergeant.',
   x_hell: 'Then who the hell is standing in front of me?',

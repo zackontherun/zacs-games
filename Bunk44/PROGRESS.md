@@ -1,12 +1,28 @@
 # Bunk 44: progress
 
-Bunk 44 uses the live GitHub Pages site as its development environment. Work on a branch, build and test, then publish each tested update to `main` without waiting for separate approval. Verify the served build at https://zackontherun.github.io/zacs-games/Bunk44/ and share the play link. Keep changes scoped to `Bunk44/`.
+`main` is the live site: https://zackontherun.github.io/zacs-games/Bunk44/ . Work on a branch, build, test, then ask Zachary before each release. Keep changes inside `Bunk44/`.
 
-## Start here (handover, 29 Dec 2026)
-- **Play order on a first visit:** cover, the evening before (`src/evening.js`, about three minutes), roll call, first watch at 2315, the night (`src/story.js`), one of ten endings, sometimes a morning scene. Anyone whose save has no `met` gets the evening once.
+## Start here (handover, 29 Dec 2026, "The Missing Man")
+- **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It holds the five hidden rules, every line and what each night is testing. Older notes below describe earlier versions. Where they differ, the screenplay and the code win.
+- **Play order on a first visit:** cover, the range (`src/evening.js`, about two and a half minutes), roll call and the lie, first exploring at about 3:30, first call, the third door (`src/door.js`), the call that goes wrong (`src/reveal.js`), one of five endings (`src/endings.js`). About 10 to 12 minutes. Later nights skip the range and take about five.
 - **Edit `src/`, never `night.js`.** `npm i && npm run build` writes `night.js`; commit both. Plain static files, no server.
-- **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test`, and drive `window.B`: `B.saved.met = true` skips the evening, `B.G.real = 'range'` or `'door'` picks the night, `await B.run(5)` steps five seconds.
-- **To change a voice line:** edit the text in `src/lines.js` (caption) and in `tools/audio/story_voices.py`, regenerate, then run `tools/audio/sprite.py`. Recorded files can go straight into the sprite's `vo/` folder under the same names.
+- **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test`, and drive `window.B`: `B.saved.met = true` skips the range, `B.G.real = 'range'` or `'door'` picks the night, `await B.run(5)` steps five seconds, `B.endings.strengthSeven()` jumps to an ending. Never `await B.touch.walk()` from a page script: it needs frames and will hang. `B.touch` bypasses the page, so test the pause mark with a real tap.
+- **Zachary will record Ravi.** Today's voices are placeholders. Put each recording in the sprite's `vo/` folder as `<name>.wav` (mono, 44.1 kHz), run `tools/audio/sprite.py work_dir .`, rebuild. The names are in `src/lines.js`. No effects on living people: Zachary said the old whisper "sounds like a demon".
+
+## Next, by player impact (from the 29 Dec critic, then my own list)
+1. **Ravi looks like a clay puppet.** Stiff face, splayed fingers, uniform melting into his neck at the range (`ravi_sit`, the RAVI and RAVI_SIT parts of `gfx.js`). Keep him darker and closer, lit by the match. His walk to the door works because it is dark.
+2. **The range is slow between 0:26 and 2:00.** Mostly listening. Give the player something to do with their hands while he talks.
+3. **The bunk is quiet between 5:00 and 6:15.** The desk drawer and the other lockers ignore a tap. Give each one a response.
+4. **Night two's climax is text on black** ("I pulled him inside"). Show it.
+5. The run from Sergeant has no chase in it. An unanswered phone rings for a minute without getting worse. Landscape captions cover the last line of a page. Hard-edged shadows on Ravi's chest in the open doorway.
+6. A real phone: frame rate, heat, iPhone Safari, sound through headphones. Nobody has tested any of these.
+
+## Rules of this version
+- The thing can say only what the player has already heard, in the same recording. Check `src/lines.js` before giving it a line.
+- Nobody ever says the matches aloud before the test. That is what makes it fair.
+- Only one of it, ever. `V` must have left before the line in `reveal.js` connects.
+- On a first night the bolt stops at .9, so a careful player always reaches the twist. Later nights are full strength.
+- Dialling nine early gets Lee's confession and "Your book says eight". Dialling it once somebody is at the door is the twist.
 
 ## Decisions
 - **The corridor (29 Dec):** the door opens and stays open until the player shuts it and pushes the bolt home. Outside are Bunks 42 and 43, each with a chalk strength board. 42 (8, 7 present, 1 M.C.) and 43 (8, 8) are true. Ours is not. That is why it stops at the third door.
@@ -22,8 +38,13 @@ Bunk 44 uses the live GitHub Pages site as its development environment. Work on 
 ## Source
 | File | Job |
 |---|---|
-| `src/story.js` | the script, the horror director, endings |
-| `src/evening.js` | the evening before, and the two morning scenes (`found`, `doorstep`) |
+| `src/story.js` | the script and the horror director |
+| `src/evening.js` | the range, before the lie |
+| `src/door.js` | the third door, the knock and the match test |
+| `src/reveal.js` | the call to Sergeant and what follows |
+| `src/endings.js` | the five endings |
+| `src/match.js` | matches and Ravi's fist |
+| `src/men.js` | the six bunkmates |
 | `src/hut.js` | the range hut: match, rain, torch, Ravi's four poses |
 | `src/visitor.js` | whoever is in the corridor |
 | `src/outside.js` | footprints, failing tubes, strength boards, the other two doors |
@@ -55,7 +76,12 @@ Fixed after that replay, **not scored again** (all three rounds are used): the b
 Round 4 (29 Dec, fresh critic, three nights, build 78506e7, before the new voices and rewritten lines): immersion 7, horror 7, gameplay 6, story 8, controls 5, visuals 6, sound 7 (not heard), performance 7. **About 6.7 overall.** "Send it to a friend? Yes. S$3 yes, S$5 not yet." Best moment: rubbing out the tick while the bolt slides.
 Since then, not scored again: plain voices, about 25 lines rewritten to sound like two recruits talking.
 
-Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build; at 320x568, 844x390 and 1280x720 just before the voice change. No console errors.
+Round 5 (29 Dec, fresh critic, three nights, build 359901d, The Missing Man): immersion 7, horror 7, gameplay 6, story 8, controls 5, visuals 5, sound 7 (not heard), performance 7 (provisional). **About 6.6 overall.** Best moment: "Then who the hell is standing in front of me?" Would show a friend.
+Fixed after it, **not scored again**: nine works early, Lee's confession is true wherever Ravi is, the arm in the last bed comes from under the blanket, a tap tugs the blanket and says so, the match hint waits 15 s, the morning tick accepts the row above and below. The pause mark was reported dead, but opens with a real tap at 390x844 and 844x390.
+
+Checks on this build: every ending at 390x844, 320x568, 844x390 and 1280x720 in Chromium with software WebGL and accelerated time. No console errors.
+
+Earlier build, scripted checks: all ten endings, twelve nights, at 390x844 on this exact build; at 320x568, 844x390 and 1280x720 just before the voice change. No console errors.
 
 ## Touch and roll call pass, 29 Dec 2026
 
@@ -89,12 +115,6 @@ Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build;
 - Use ?signal for a fresh test save. The patrol forces a plan to return separately. Ravi asks Lee to cover for him before he tells the ghost story. Lee needs to recognise him outside the bolted door. The range echoes the rehearsal and the locker note now concerns the cake.
 - On first watch the handle moves. Lee tries their signal at the door. The echo comes from the bed. Keep this distinction between the location of the challenge and its reply.
 - Built and checked the scene order, uneven taps, both target flashes, the first watch door signal, answered and missed calls and resume at 390×844 in Chromium software WebGL using accelerated time.
-
-## Next, by player impact
-1. Play on a real phone. Check frame rate, heat, Safari, sound through headphones and how a new player understands the last choice.
-2. Play without test hooks and check free exploration, especially navigation back along the corridor.
-3. Check seated facial timing with headphones and consider a rigged hand for the crate response.
-4. Check the white desk window, wet floor shimmer and baked torch shadow.
 
 ## Rules worth keeping
 - Correcting the book is what ends it. Starting to erase before anything has knocked makes it come running (`G.hurry`).

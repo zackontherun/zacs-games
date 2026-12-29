@@ -33,14 +33,14 @@ As built: `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, L
 ## Act 3. The lie, 2230
 - SERGEANT: Lee. Why are you all wet? `s_wet` LEE: The toilet, Sergeant. `y_toilet` SERGEANT: The toilet got mud? `s_mud` Nobody laughs.
 - Roll call. Nobody answers for Ravi. *The player ticks his box.* LEE: Present, Sergeant. `present` SERGEANT: Eight. All present. Lights out. `s_out`
-- Alone with the phone. *The player lifts it.* GUARDROOM: Guardroom. `g_1` Lee says nothing, and puts it down.
+- Alone with the phone. *The player lifts it and dials nine.* GUARDROOM: Guardroom. `g_1` Lee says nothing, and puts it down.
 - From Ravi's empty bed, the same words in the same voice: **Thank you, Lee.** `h_thank` The lamp dies. Title.
 
 ## Act 4. 0158 (free by about minute five)
 Somebody is breathing in Ravi's bed. The player goes where they like. Things change only while nobody is looking at them, and not the same ones every night:
 - the blanket that was pulled off is back on, and tucked in
 - the birthday card is signed "Lee"
-- one more person stands behind the platoon in the photograph
+- one more person stands behind the platoon in the photograph, in the sea
 - a sleeper asks: Why did you bring him back? `m_back` / Lee? You are already in bed. `m_bed`
 - wet prints stop at each door, and none go back
 - the log: at 2315 Ravi rang. Lee crossed it out and wrote "Wrong number"
@@ -66,10 +66,10 @@ Two nights, never announced. **Range night:** Ravi is on the phone and it is at 
 
 ## Act 6. Who is standing in front of me
 It comes when the player dials nine, or starts to rub out the tick, or waits too long.
-- LEE: Sergeant, Ravi is missing. He's still at the range. `y_missing` SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
+- LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
 - SERGEANT: **Then who the hell is standing in front of me?** `x_hell`
 - Rain on the line. Then, in Lee's voice: **Present, Sergeant.** `present`
-- The tubes come on. All six of them are sitting up in bed, facing you, eyes shut. The tubes go out.
+- The tubes come on. All six of them are up, facing you, eyes shut: the top bunks sitting, the others standing by their beds. The tubes go out.
 - LEE: I answered for him. So it answered for me. `t_answered` Two pairs of boots start up the corridor.
 - *Rub out the tick, or hold the door, or do nothing.*
 
@@ -85,5 +85,5 @@ It comes when the player dials nine, or starts to rub out the tick, or waits too
 - *Why does the knock fail?* He taught it out loud, with somebody standing behind Lee.
 - *Why does the match work?* They were hiding from Sergeant, so nobody spoke. Lee's narration must never have him say it aloud either.
 - *Could it be at the door and in front of Sergeant?* No. The door goes quiet before the call connects. There is only ever one of it.
-- *Why does guardroom not help at first?* Their copy of the book says eight.
+- *Why does guardroom not help at first?* Their copy of the book says eight. Lee can tell them the truth early, and they still go by the book.
 - *Why would Ravi be at either place?* He says on the first call that he will crawl back if nobody comes.

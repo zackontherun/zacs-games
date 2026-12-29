@@ -102,7 +102,7 @@ async function tests() {
   let first = saved.nights < 2
   if (!G.doorKnows) { if (rig.at === 'desk') turnTo(0, 1.25, 0, .9); await until(() => over() || G.doorKnows, 6); if (over()) throw CUT; if (!G.doorKnows) { tip(['door', 'press'].includes(rig.at) ? 'Knock three times' : 'Knock on the door, three times', 9); await until(() => over() || G.doorKnows, 15); untip(); if (over()) throw CUT } }
   await beat(.9); if (G.doorKnows) { await tell('t_loud', .8) } if (over()) throw CUT; await tell('t_never', .3); G.tested = true
-  if (G.match === 'desk') { W.flicker = .5; if (rig.at === 'desk') turnTo(1.585, .78, .55, 1.2); later(first ? 5 : 11, () => { if (!over() && G.match === 'desk') tip('The match, on the desk', 8) }) } else if (G.match === 'pocket') later(4, () => { if (!over() && G.match === 'pocket') tip('Push it under the door', 8) })
+  if (G.match === 'desk') { W.flicker = .5; if (rig.at === 'desk') turnTo(1.585, .78, .55, 1.2); later(first ? 15 : 17, () => { if (!over() && G.match === 'desk') tip('The match, on the desk', 8) }) } else if (G.match === 'pocket') later(4, () => { if (!over() && G.match === 'pocket') tip('Push it under the door', 8) })
   await until(() => over() || G.result, G.match === 'under' ? 8 : first ? 34 : 26); if (over()) throw CUT
 }
 /** A little longer for whoever is on the way with it. */
