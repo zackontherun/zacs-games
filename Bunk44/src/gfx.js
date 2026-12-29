@@ -247,7 +247,7 @@ void main(){
   vec3 col=alb*irr;
 #ifdef RANGE_VISITOR
   float rim=pow(1.-clamp(dot(n,V),0.,1.),2.);
-  col+=flash*vec3(.55,.72,1.)*(.03+.23*rim);
+  col=min(col*.095,vec3(.018,.023,.028))+flash*vec3(.55,.72,1.)*(.004+.105*rim);
 #endif
 #ifdef RAVI
   // Soften the hard point light on skin. Retain darker eye sockets and lip edges.

@@ -7,7 +7,7 @@ import { W, V as V3, hitBox, rayAt, screen } from './world'
 import { rig, ST, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
 import { play, level, hush, line, dread } from './audio'
 import { clock, wait, until } from './clock'
-import { G } from './state'
+import { G, saved } from './state'
 import { memory, caption, tip, untip, titleCard, eyes } from './ui'
 import { reach, drop } from './hand'
 import { fist, headOf } from './match'
@@ -164,7 +164,38 @@ async function company() {
   E.listening = true; H.smile = 0; H.arm = -.12; H.tilt = 0; H.glance = .17; level('zinc', .3, .5); level('rain', .25, .5); level('night', .2, .4); await wait(1.7)
   H.brow = .8; await ravi('h_who', .9); H.glance = 0; await lee('y_nobody', .6)
   H.glance = -.42; H.brow = -.3; field(true); await wait(1.3)
-  H.extra = true; strikeAt(1); await wait(2.5); H.extra = false; await wait(.5); strikeAt(.7, false); await wait(.8); field(false); await wait(.9)
+  // Give the player time to sweep the row. The torch cone, not a fixed
+  // screen rectangle, determines whether the eighth figure has been seen.
+  const chestAt = obj.extra.userData.far.clone().add(V3(0, 1.03, 0))
+  const beam = V3(), toChest = V3()
+  const caught = () => E.aimed && beam.subVectors(H.beamAim,H.beamAt).normalize()
+    .dot(toChest.subVectors(chestAt,H.beamAt).normalize()) > .994
+  H.extra = true
+  strikeAt(1)
+  await wait(.6)
+  E.sawExtra = await until(caught, 4.2)
+  if (E.sawExtra) await wait(.45)
+  H.extra = false
+  H.beamTo = 0
+  play('torch', { via:'head', g:.35 })
+  await wait(.38)
+  // On a miss, a footstep draws the eye to the same side of the row.
+  // On a hit he has crossed half the field between flashes.
+  H.near = E.sawExtra
+  const foot = H.near ? [-.18,0,-5.4] : chestAt.toArray()
+  play('mud1', { at:foot, ref:5, g:1.35 })
+  caption(H.near ? '(A wet step. Much closer.)' : '(A footstep at the end of the row.)', '', 2, 2)
+  if (!E.aimed) H.beamAim.copy(chestAt)
+  await wait(.33)
+  H.extra = true
+  H.beamTo = 2.4
+  strikeAt(.85, false)
+  if (H.near) buzz(22)
+  await wait(H.near ? .82 : 1.3)
+  H.extra = H.near = false
+  await wait(.62)
+  field(false)
+  await wait(.55)
   H.glance = 0; H.brow = .2; home(); level('zinc', 1, .8); level('rain', .7, .8); level('night', .8, .8); await ravi('h_rain', .5); H.smile = .3; E.listening = false; await wait(.5)
 }
 
@@ -208,6 +239,7 @@ async function lesson() {
     E.taps = []; E.knock = true; let t = clock.now; if (!round) wait(3.5).then(() => { if (E.knock && !E.taps.length) tip('Knock on the crate', 8) }); await until(() => E.taps.length && clock.now - E.taps[E.taps.length - 1] > .95, 11); E.knock = false; untip(); if (E.taps.length === 3) break
     if (round === 3) break; shown++; for (let i = 0; i < 3; i++) { play('knock1', { at: [.1, .4, .1], g: 1, rate: 1.05 }); await wait(.40) } caption('(He knocks. One, two, three.)', '', 2.4, 2); if (!E.taps.length && shown > 1) break; await wait(.7)
   }
+  saved.rhythm = E.taps.length === 3 ? [E.taps[1]-E.taps[0], E.taps[2]-E.taps[1]] : null
   await wait(.25); for (let i = 0; i < 2; i++) { play('knock2', { at: [.1, .4, .1], g: 1.1, rate: 1.05 }); await wait(.36) } caption('(Ravi knocks twice.)', '', 2, 2); await wait(.7)
 }
 async function run() {

@@ -22,7 +22,7 @@ Both were long. He sent Lee back first on purpose. That is the fair test (only R
 - RAVI: Sergeant made me paint all seven targets today. Then he made me paint them again. `h_paint` LEE: What did you do? `y_what` RAVI: Nothing! I smiled only. `h_smile`
 - RAVI: You see that phone? It rings in our bunk. Last week I called at three in the morning. Hafiz stood at attention to answer. `h_prank`
 - RAVI: This Sunday I'm going home. My mother's birthday. I promised already. `h_sunday` You're coming, right? She's cooking for you also. `h_cook` LEE: Of course I'm coming. `y_come`
-- He stops. He is looking past Lee's shoulder. RAVI: Eh, Lee. Who came with you just now? `h_who` LEE: Nobody. `y_nobody` *Lightning. If the player turns round and counts, there are eight targets.* RAVI: Okay. Maybe it's the rain. `h_rain`
+- He stops. He is looking past Lee's shoulder. RAVI: Eh, Lee. Who came with you just now? `h_who` LEE: Nobody. `y_nobody` *Lightning. Seven boards and a man. Catch him in the beam and the next flash puts him halfway across the grass. Miss him and a wet step draws attention to the end of the row.* RAVI: Okay. Maybe it's the rain. `h_rain`
 - A torch crosses the gate. Ravi puts his own out. Neither speaks. **The match.** *The player pulls one from his fist.*
 - RAVI: If I'm late for the count, you say present for me. Can? `h_ans` LEE: Can. `h_can` RAVI: Thank you, Lee. `h_thank`
 - Lee wonders how he’ll recognise Ravi outside after lights out. The signal: `h_knock`, `h_try`, *three knocks on the crate, two back*, `h_see`
@@ -34,7 +34,7 @@ As built: `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, L
 - SERGEANT: Lee. Why are you all wet? `s_wet` LEE: The toilet, Sergeant. `y_toilet` SERGEANT: The toilet got mud? `s_mud` Nobody laughs.
 - Roll call. Nobody answers for Ravi. *The player ticks his box.* LEE: Present, Sergeant. `present` SERGEANT: Eight. All present. Lights out. `s_out`
 - Alone with the phone. *The player lifts it and dials nine.* GUARDROOM: Guardroom. `g_1` Lee says nothing, and puts it down.
-- From Ravi's empty bed, the same words in the same voice: **Thank you, Lee.** `h_thank` The lamp dies. Title.
+- From Ravi's empty bed, the player’s three knocks with their own pauses, then the same words in the same voice: **Thank you, Lee.** `h_thank` The lamp dies. Title.
 
 ## Act 4. 0158 (free by about minute five)
 Somebody is breathing in Ravi's bed. The player goes where they like. Things change only while nobody is looking at them, and not the same ones every night:
@@ -59,7 +59,7 @@ Two nights, never announced. **Range night:** Ravi is on the phone and it is at 
 | Range night | It: `h_lee`, `h_come`, `h_dont`, `y_where`. All heard before. | Ravi: Who is that? Lee, that's not me! Don't open! `p_notme` Something was here just now. It went your way. `p_follow` |
 | Door night | Ravi: Lee. Open the door, lah. I crawled all the way back. `d_lah`, `d_cold`, `d_hear` | It: `p_lee`, `p_hut`, `h_dont`, then Lee's own `y_door`. All heard before. |
 
-- *The player knocks three times.* Two come back. *Three taps on the receiver.* Two come back. Both of them know it. LEE: Three, then two. He taught me out loud. `t_loud`
+- *The player knocks three times.* Two come back. *Three taps on the receiver.* Two come back. Both of them know it. The copy also repeats Lee’s original crate rhythm at the door or through the receiver after hang-up. LEE: Three, then two. He taught me out loud. `t_loud`
 - The phone goes on talking after it is put down. Something says `h_lee` beside your ear.
 - *The match, pushed under the door.* It sends back your own match, because that is all it was given. Ravi sends back two. RAVI: You kept it. `d_kept`
 - Opening the door is allowed at any time.

@@ -22,6 +22,9 @@ Position the new recruit and drive his gaze and expressions independently. Omitt
 
 Chromium checks covered an independent second recruit sharing the portrait and Ravi’s five poses at 390×844, plus all five staged endings through replay at 844×390.
 
+## The listening pass
+Open `?range` for a fresh run that leaves normal saves and settings untouched. Progress in this mode lasts until the page reloads. The second torch sweep checks the beam against the visitor's chest. Sweep right and compare with leaving the torch alone. At the crate try two quick taps, pause half a second, then tap once. Only the two intervals are saved on a normal playthrough. Check the bed after roll call, then the door or the hung-up receiver depending on the night. Older saves and assisted taps keep the original timing.
+
 ## Next, by player impact (review branch, 29 Dec)
 1. Check Ravi on a physical phone, especially lip movement in the match light and finger contact during the grip. The voice recordings are unchanged.
 2. Try counting the boards with the torch on a phone. Check whether the extra one is visible long enough. Test the field phone while Ravi tells the prank story.

@@ -8,7 +8,7 @@ import * as paper from './paper'
 import { rig, ST, reset as resetRig, turnTo, go } from './rig'
 import { play, line, level, dread, hush, silence, A } from './audio'
 import { clock, wait, until, clearScenes } from './clock'
-import { G, newNight, saved, save } from './state'
+import { G, newNight, saved, save, crateRhythm } from './state'
 import { memory, caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from './ui'
 import { on, newRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, lift, hangUp, buzz } from './touch'
 import { V, arrive, leave } from './visitor'
@@ -113,7 +113,18 @@ async function guardroomFirst() {
   await until(() => G.dialled === 9, 17); untip(); G.watch = ''; line('ring'); caption('(It rings.)', '', 2, 2); await wait(2.6); line('open'); await wait(.4); await phone('g_1', .9)
   await memory('If I told him now, he’d know I had lied.', 3.4); G.watch = 'drop'; await phone('g_1', .3, { rate: .97 }); later(1.4, () => { if (W.held) tip('Put it down', 7) }); await until(() => !W.held, 9); untip(); G.watch = ''; if (W.held) { caption('(Your hand does it anyway.)', '', 2.4, 2); hangUp() }
   // it says it the way he said it
-  go('desk', 1); hush(.12, .8); await wait(3); await speak('h_thank', 'Ravi’s empty bed', { at: RBED, g: 1.5, wet: .5, ref: 1.6 }, .2); if (!rig.grab) turnTo(...RBED, 1.5); buzz([14, 60, 14]); await wait(1.7)
+  go('desk', 1); hush(.12, .8)
+  const gaps = crateRhythm()
+  if (gaps && G.eve) {
+    await wait(1.2)
+    caption('(My three knocks. From Ravi’s bed.)', '', 2.2, 2)
+    for (const gap of [...gaps, 1.25]) {
+      play('knock1', { at: RBED, g: 1.5, rate: 1.15, ref: 2 })
+      buzz(14)
+      await wait(gap)
+    }
+  } else await wait(3)
+  await speak('h_thank', 'Ravi’s empty bed', { at: RBED, g: 1.5, wet: .5, ref: 1.6 }, .2); if (!rig.grab) turnTo(...RBED, 1.5); buzz([14, 60, 14]); await wait(1.7)
   play('ping', { at: [1.16, 1.07, .29], g: .5 }); W.T.lamp = 0; W.flicker = .25; dread(.6, .15); await wait(1.5); await eyes(1, .5); dread(0, 1.5); W.T.lamp = 1.5; hush(.25, .6); if (G.eve) { saved.met = true; save() } await wait(.7)
 }
 

@@ -6,9 +6,18 @@ const KEY = new URLSearchParams(location.search).has('story') ? 'bunk44-story-1'
 const EDITION = 2
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const FRESH = () => ({ nights: 0, found: [], resume: null, met: false })
+// A link for replaying the full opening without changing a player's checkpoint.
+const replay = new URLSearchParams(location.search).has('range')
 const old = read()
+if (replay) Object.assign(old, FRESH(), { rhythm: null })
 export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: 1 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
+export const save = () => { try { if (!replay) localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
+// Store only the two gaps between deliberate taps. Old saves and assisted
+// demonstrations keep the original scene timing.
+export function crateRhythm() {
+  const r = saved.rhythm
+  return Array.isArray(r) && r.length === 2 && r.every(v => Number.isFinite(v) && v >= .06 && v <= .96) ? r : null
+}
 export const G = {}
 export function newNight(real) {
   for (let k in G) delete G[k]   // nothing from the last night may leak into this one

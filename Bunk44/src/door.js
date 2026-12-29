@@ -5,7 +5,7 @@ import { W, fig, V as point } from './world'
 import { rig, ST, turnTo, clamp, go } from './rig'
 import { play, line, level, dread, hush } from './audio'
 import { clock, wait, until } from './clock'
-import { G, saved } from './state'
+import { G, saved, crateRhythm } from './state'
 import { memory, caption, tip, untip, eyes, showMark } from './ui'
 import { touch, on, hangUp, putBack, buzz } from './touch'
 import { V, arrive, leave, walkTo, knock, shove } from './visitor'
@@ -41,7 +41,10 @@ export function creep(secs, cap = 1) { if (G.pressing) { shove(.7); return } let
 
 // ---- the range nights: it is at the door, Ravi is on the phone ----------------
 async function copyOutside() {
-  await knock([.62, .62]); await beat(1.8); await tell('ours'); await beat(.6); await atDoor('h_lee'); await beat(2.4)
+  const gaps = crateRhythm()
+  if (gaps) await knock(gaps, { sound:'knock1', rate:1.15, text:'(The same three knocks I made on the crate.)' })
+  else await knock([.62, .62])
+  await beat(1.8); await tell('ours'); await beat(.6); await atDoor('h_lee'); await beat(2.4)
   if (G.hurry) { await atDoor('h_dont', 1.1); await beat(2.4); reveal('ring'); return }
   await atDoor('h_come'); await beat(4); await call(realCall); await beat(2.5)
   await tests()
@@ -61,7 +64,14 @@ async function raviOutside() {
   await knock([.9, 1.15], { g: .7, low: true }); await beat(2); await tell('ours'); await atDoor('d_lah', .95); await beat(4)
   if (G.hurry) { await atDoor('d_cold', .85); await beat(2.4); reveal('ring'); return }
   await knock([.95, 1.2], { g: .6, low: true }); await beat(2.4); await atDoor('d_cold', .85); V.down = 1; play('thump', { at: [0, .4, -.1], via: 'out', g: .5 }); W.rattle = .5; caption('(Something slides down the door.)', '', 3, 2); await beat(4)
-  if (await call(copyCall) && !W.held) await afterwards()
+  if (await call(copyCall)) {
+    if (W.held) {
+      tip('Put the receiver down', 5)
+      await until(() => !W.held || over(), 6)
+      untip()
+    }
+    if (!over() && !W.held) await afterwards()
+  }
   await beat(1.5); await atDoor('d_hear', .8); await beat(2.5)
   await tests()
   await beat(5); await knock([1.0, 1.35], { g: .5, low: true }); await beat(5); await atDoor('d_leave', .75); await beat(G.result ? 16 : 11)
@@ -76,7 +86,20 @@ export async function copyCall() {
   if (!await phone('h_dont', .3)) return; await crackle(.8, .8); tone()
 }
 /** It does not need the receiver to be off the hook. */
-async function afterwards() { await beat(1.6); play('crackle', { at: PHONE, g: .6 }); caption('(The phone is on its cradle.)', '', 2.4, 2); await beat(1.3); await wire('h_come', .3, { who: 'Phone, hung up' }); dread(.35, .4); later(3, () => over() || dread(.15)) }
+async function afterwards() {
+  await beat(1.6)
+  const gaps = crateRhythm()
+  if (gaps && !W.held) {
+    caption('(My three knocks. Inside the receiver.)', '', 2.4, 2)
+    for (const gap of [...gaps, 1.2]) {
+      if (W.held) return
+      play('knock1', { at: PHONE, g: 1.1, rate: 1.15 })
+      buzz(12)
+      await beat(gap)
+    }
+  }
+  if (W.held) return
+  play('crackle', { at: PHONE, g: .6 }); caption('(The phone is on its cradle.)', '', 2.4, 2); await beat(1.3); if (W.held) return; await wire('h_come', .3, { who: 'Phone, hung up' }); dread(.35, .4); later(3, () => over() || dread(.15)) }
 
 // ---- the three tests -------------------------------------------------------------
 /** Three taps on the receiver. Either of them can finish it. */
@@ -101,7 +124,15 @@ on.knock = async t => {
 async function tests() {
   let first = saved.nights < 2
   if (!G.doorKnows) { if (rig.at === 'desk') turnTo(0, 1.25, 0, .9); await until(() => over() || G.doorKnows, 6); if (over()) throw CUT; if (!G.doorKnows) { tip(['door', 'press'].includes(rig.at) ? 'Knock three times' : 'Knock on the door, three times', 9); await until(() => over() || G.doorKnows, 15); untip(); if (over()) throw CUT } }
-  await beat(.9); if (G.doorKnows) { await tell('t_loud', .8) } if (over()) throw CUT; await tell('t_never', .3); G.tested = true
+  await beat(.9); if (G.doorKnows && G.phoneKnows) {
+    await memory('Two back from the phone. Two back from the door.', 3.2)
+    await tell('t_loud', .8)
+  } else if (G.doorKnows || G.phoneKnows) {
+    await memory('Anyone listening at the range would know the answer.', 3.3)
+  }
+  if (over()) throw CUT
+  await tell('t_never', .3)
+  G.tested = true
   if (G.match === 'desk') { W.flicker = .5; if (rig.at === 'desk') turnTo(1.585, .78, .55, 1.2); later(first ? 15 : 17, () => { if (!over() && G.match === 'desk') tip('The match, on the desk', 8) }) } else if (G.match === 'pocket') later(4, () => { if (!over() && G.match === 'pocket') tip('Push it under the door', 8) })
   await until(() => over() || G.result, G.match === 'under' ? 8 : first ? 34 : 26); if (over()) throw CUT
 }
