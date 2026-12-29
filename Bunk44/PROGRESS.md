@@ -1,6 +1,6 @@
 # Bunk 44: progress
 
-`main` is the live site. The baseline f6cb630 went live on 29 Dec 2026. This revision is on `bunk44-touch-and-roll-call` for review. Ask before the next release. The version before the rebuild is commit 473f009.
+Bunk 44 uses the live GitHub Pages site as its development environment. Work on a branch, build and test, then publish each tested update to `main` without waiting for separate approval. Verify the served build at https://zackontherun.github.io/zacs-games/Bunk44/ and share the play link. Keep changes scoped to `Bunk44/`.
 
 ## Start here (handover, 29 Dec 2026)
 - **Play order on a first visit:** cover, the evening before (`src/evening.js`, about two minutes), roll call, the night (`src/story.js`), one of ten endings, sometimes a morning scene. Anyone whose save has no `met` gets the evening once.
