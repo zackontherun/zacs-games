@@ -35,26 +35,27 @@ Both were long. He sent Lee back first on purpose. That is the fair test (only R
 ## Act 2. The drain
 The patrol catches them. `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, LEE: I'll come back. `h_prom`, the whistle, *let go*, `h_dont`. From the trees ahead, the exact greeting from the hut, `h_lee`. Look back. Ravi is still below you looking at the trees.
 
-## Act 3. The lie, 2230
-- SERGEANT: Lee. Why are you all wet? `s_wet` LEE: The toilet, Sergeant. `y_toilet` SERGEANT: The toilet got mud? `s_mud` Nobody laughs.
-- Lee is keeping count. If he reports the breach they’ll lose their first book-out and miss Ravi’s mum’s birthday. Roll call. Nobody answers for Ravi. *The player ticks his box.* LEE: Present, Sergeant. `present` SERGEANT: Eight. All present. Lights out. `s_out`
-- Alone with the phone. *The player lifts it and dials nine.* GUARDROOM: Guardroom. `g_1` Lee says nothing, and puts it down.
-- From Ravi's empty bed, the player’s three knocks with their own pauses, then the same words in the same voice: **Thank you, Lee.** `h_thank` The lamp dies. Title.
+## Act 3. The count, 2230
+- Lee says he got wet in the toilet. Sergeant asks how he picked up mud. Then he gets to Ravi’s name. No answer. He comes closer. The book waits indefinitely.
+- *Tap Ravi’s name.* Lee reports the accident. Sergeant heads for the drain and leaves Lee to get a stretcher. Dial nine. The guardroom asks Lee to count again. From Ravi’s bunk comes Lee’s own “Present, Sergeant.” Lee insists on seven. The jeep goes out. Cut to the recovered match at first parade (Strength seven). The voice has heard Lee answer his own name, but there is no false entry to take.
+- *Tick Ravi’s box.* Lee answers for him so they can still book out for his mum’s birthday. Sergeant accepts eight. At 2245 Lee dials nine to get help. Behind him the latch lifts, wet boots cross the floor, Ravi’s bed creaks. The player’s three knocks come back with their own pauses, then “Thank you, Lee.” He hangs up, convinced Ravi made it back.
 
-## Act 4. 0158 (free by about minute five)
+## Act 4. 2258
 Somebody is breathing in Ravi's bed. The player goes where they like. Things change only while nobody is looking at them, and not the same ones every night:
 - the blanket that was pulled off is back on, and tucked in
 - the birthday card is signed "Lee"
 - one more person stands behind the platoon in the photograph, in the sea
 - a sleeper asks: Why did you bring him back? `m_back` / Lee? You are already in bed. `m_bed`
 - wet prints stop at each door, and none go back
-- the log shows Lee crossed out a call for a stretcher. Hafiz takes over at two.
+- the log shows Lee crossed out a call for a stretcher. At 2246 he wrote that Ravi was back in bed.
 - the log of 1987: the same lie, and how it was stopped
 
 **Back from the corridor.** Lee pulls the door shut. The bolt is still his responsibility. A call left ringing outside waits for him. If he misses it inside he can ring the range on 5.
 
 **The phone.** `y_hello`, `p_lee`, `y_where`, `p_hut`, `p_said`, `y_count`, RAVI: Eight? But I'm here. So who is number eight? `p_who` If nobody comes, I'll crawl back myself. `p_crawl`
-HAFIZ, half asleep: Lee. Who called? `m_who` LEE: Wrong number. `y_wrong` *(his third lie, and the one it keeps)*
+Lee remembers the sound of someone climbing into bed. If he already pulled back the blanket he remembers finding it empty.
+
+After the call or Hafiz’s message, reading Faizal’s 1987 entry lets Lee act before the visitor arrives. Swipe down to the roll and hold the tick. The breathing stops. Dial nine and insist on seven. Searchers find Ravi on the track. Otherwise the footsteps keep coming.
 
 Bunk 42's handle. Bunk 43's handle.
 
@@ -85,10 +86,10 @@ Once the visitor arrives, dial nine or wait for the guardroom call. Trying to er
 2. **The wrong Ravi.** Morning reveals an empty uniform. Lee leads the search party from the drain to the hut at 0640. The medic checks Ravi’s wrist. His match was long too. The impostor goes home to his mother.
 3. **Nobody went looking.** Lee keeps the door shut until dawn. He finally tells Sergeant. At 0640 they reach Ravi too late. His mother asks whether he died alone.
 4. **Two of us.** You let the real Ravi in and never told anyone. At first parade Sergeant calls his name and two voices answer. The phone rings, and goes on ringing after you both go home.
-5. **Strength seven.** You rub it out and say his name. They bring him back. Two weeks' confinement each. He opens his fist. Both also long. You never check. `e_long` The count is seven at lights out and eight only after the rescue. No further ghost knock.
+5. **Strength seven.** You leave the box blank, correct it after reading Faizal’s log or confess at the third door. They bring him back. Two weeks' confinement each. He opens his fist. Both also long. You never check. `e_long` The count is seven at lights out and eight only after the rescue. No further ghost knock.
 
 ## Plot-hole check
-- *How does it know "Thank you, Lee" and "Wrong number"?* It heard both said aloud, once each.
+- *How does it know "Thank you, Lee"?* Ravi said it at the range.
 - *Why does the knock fail?* He taught it out loud, with somebody standing behind Lee.
 - *Why does the match work?* They were hiding from Sergeant, so nobody spoke. Lee's narration must never have him say it aloud either.
 - *Could it be at the door and in front of Sergeant?* No. The door goes quiet before the call connects. There is only ever one of it.

@@ -77,10 +77,15 @@ const copy = c => { let d = document.createElement('canvas'); d.width = c.width;
 export function newRoll(ticks, morning = false) { let r = rollPage; r.base = paper.roll([], morning); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = 0; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
+  if (G.deciding) {
+    g.save(); g.fillStyle = 'rgba(172,65,20,.15)'; g.fillRect(102,599,400,56)
+    g.strokeStyle = '#872f1b'; g.lineWidth = 4; g.strokeRect(617,600,66,55); g.restore()
+  }
+  if (G.phase === 'roll' && G.verdict === 'missing') paper.write(g,'MISSING',476,638,25,'form','#84291f')
   r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1) } })
   if (r.smudge && !r.ticks[5]) { let b = boxAt(5); paper.tick(g, b.x, b.y, 1, `rgba(27,36,80,${r.smudge < 1 ? .80 - .46 * r.smudge : .05})`); g.fillStyle = `rgba(196,186,160,${.55 * r.smudge})`; for (let i = 0; i < 16; i++) { g.save(); g.translate(b.x + (i * 37 % 60) - 30, b.y + (i * 23 % 44) - 22); g.rotate(-.5); g.fillRect(-18, -3, 36, 5); g.restore() } g.fillStyle = `rgba(70,60,60,${.16 * r.smudge})`; for (let i = 0; i < 9; i++) { g.save(); g.translate(b.x + (i * 29 % 70) - 35, b.y + (i * 31 % 50) - 25); g.rotate(-.6); g.fillRect(-22, -2, 44, 3); g.restore() } if (r.ticks[5]) paper.tick(g, b.x, b.y) }
   if (r.total) { paper.write(g, '8', 440, 904, 54, 'lee', '#1b2450'); if (!r.seven) paper.write(g, '0', 655, 904, 50, 'lee', '#1b2450') }
-  if (r.seven) { paper.scribble(g, 432, 886, 44, '#3a3836', 5); paper.write(g, '7', 486, 904, 54, 'lee', '#3a3836'); paper.write(g, '1', 658, 904, 50, 'lee', '#3a3836') }
+  if (r.seven) { if (r.total) paper.scribble(g, 432, 886, 44, '#3a3836', 5); paper.write(g, '7', 486, 904, 54, 'lee', '#3a3836'); paper.write(g, '1', 658, 904, 50, 'lee', '#3a3836') }
   let sheet = book.sheets.find(s => s.canvas === r.page); if (sheet) sheet.tex.needsUpdate = true
 }
 const LEAN = V(.80, .46, .60).normalize()
@@ -285,6 +290,10 @@ const TARGETS = [
   { id: 'push', when: () => free() && G.match === 'pocket', at: ['gap'], hit: () => .001, grab: pushing },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },
+  { id: 'decision', when: () => G.deciding && !G.verdict, at: ['book'],
+    hit: r => { const q = bookPoint(r); return q && Math.abs(q.v * PH - 628) < 49 && q.u > 0 && q.u <= 1 ? .001 : null },
+    tap: p => { const q = bookPoint(rayAt(p.x0,p.y0)); if (q) { G.verdict = q.u < .68 ? 'missing' : 'present'; buzz(18) } }
+  },
   { id: 'tick', when: () => G.phase === 'roll' || G.phase === 'last' && rig.at === 'book', at: ['book'], hit: r => { let q = bookPoint(r); if (!q || q.u < -.02 || q.u > 1.04) return null; let i = Math.round((q.v * PH + 12 - paper.row(0)) / 62); if (i < 0 || i > 7 || q.v < .26) return null; TARGETS.row = i; return .01 }, tap: () => on.tick(TARGETS.row) },
   { id: 'rub', when: () => G.phase === 'night' && free() && !G.corrected && book.sheets[book.top]?.canvas === rollPage.page && book.sheets[book.top].f < .05, at: ['book'], hit: r => { let q = bookPoint(r), b = boxAt(5); return q && abs(q.u - b.x / PW) < .12 && abs(q.v - b.y / PH) < .052 ? .01 : null }, grab: rubbing },
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },

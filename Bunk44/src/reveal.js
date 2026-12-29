@@ -12,7 +12,7 @@ import { V, leave } from './visitor'
 import { tell, you, wire, crackle, speak, quiet, holdBreath, later } from './speech'
 import { wake } from './men'
 import { creep } from './door'
-import { face, pageTurn } from './story'
+import { earlyReport, face, pageTurn } from './story'
 import { allPresent, nobodyLooked, strengthSeven } from './endings'
 
 
@@ -79,6 +79,7 @@ export async function confess() {
   if (G.confessing) return; G.confessing = true; let t = clock.now; until(() => { G.rubMax = clamp(.45 + (clock.now - t) / 9, 0, .96); return G.rubMax >= .96 }); await tell('scared', .25); await tell('present', .3); G.rubMax = 1
 }
 on.rubbed = async () => {
+  if (G.early) return earlyReport()
   G.corrected = true; W.creep = 0; G.waiting = false; untip(); pen.rub = false; face('p_orders', 0); hush(0, .05); dread(0, .2); W.corrF = 1; caption('(Everything stops.)', '', 2.4, 2)
   await wait(.3); play('write', { at: [1.44, .78, .52], g: .9 }); pen.tu = 502 / 768; pen.tv = 890 / 1040; pen.tup = .001; await wait(.45); rollPage.seven = 1; drawRoll(); buzz(18); await wait(.6); penRest(); await wait(1.3)
   // one pair of boots, and he is running

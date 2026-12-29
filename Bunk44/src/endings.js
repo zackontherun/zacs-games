@@ -85,7 +85,7 @@ export async function allPresent(how) {
 
 // ---- 2. the wrong Ravi -------------------------------------------------------------
 export async function wrongRavi() { if (U.shut.value < .9) await eyes(1, 1); await found(true); finish('wrong') }
-/** Where he was all night. The line to the bunk has been open since two in the morning. */
+/** Where he was all night. The line to the bunk has been open since the night before. */
 async function found(hand) {
   await memory(hand ? 'At dawn I checked the bed. The uniform was there. Nobody in it.' :
     'I held the door until dawn. Only then did I tell Sergeant where I’d left Ravi.', 4.5)
@@ -136,11 +136,17 @@ export async function strengthSeven() {
   const at = [.2, 1.6, -.4]
   if (range) { await sergeant('s_seven', at, .5); await sergeant('x_who', at, .6); await tell('truth', .4); await you('y_name', .7); await sergeant('x_go', at, .3) } else { fig.ravi.on = true; Object.assign(fig.ravi, { x: -.24, z: -.62, yaw: 0, y: -.42, rz: .2, warm: .34 }); turnTo(-.24, .62, -.62, 1.2); await wait(1.2); await you('y_ravi', .7); await sergeant('s_seven', at, .5); await tell('truth', .5) }
   play('buzz', { at: [0, 3, 3.7], g: .6 }); W.T.tube = .95; for (let v of [.3, 1, .2]) { W.tubeF = v; await wait(.09) } W.tubeF = 1; glare.on = false; for (let i = 0; i < 8; i++) play('boot' + i % 3, { at: [-1 + random() * 2, .1, 2 + random() * 3], g: .7, delay: .3 + i * .17 }); await wait(1.4); await eyes(1, 1.5); fig.ravi.on = false; W.T.tube = 0; W.doorTo = W.door = 0
-  await titleCard('0600', range ? 'Bunk 44 · The search party brought Ravi back at 0340.' : 'Bunk 44 · The medic dressed Ravi’s leg. He slept in his own bed.', 3.2)
+  return rescueMorning()
+}
+export async function rescueMorning(report) {
+  G.rescue = report
+  await titleCard('0600', report === 'honest' ? 'Bunk 44 · Sergeant found Ravi in the drain. One hand was clenched shut.' :
+    report === 'evidence' ? 'Bunk 44 · The search party found Ravi on the track from the range.' :
+    G.real === 'range' ? 'Bunk 44 · The search party brought Ravi back in the jeep.' : 'Bunk 44 · The medic dressed Ravi’s leg. He slept in his own bed.', 3.2)
   await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.60, .80, 2.57], [.88, -.40, -.16], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
   await memory('I asked him why he’d let me go first.', 3.2); h = await speak('e_why', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.6)
   hush(.05, .1); G.breath = false; V.x = 0; await memory('Sergeant made me read both entries out loud.', 4.2)
-  await memory('Seven at lights out. Eight only when Ravi came back.', 4.3)
+  await memory('Seven at last parade. Eight only when Ravi came back.', 4.3)
   await eyes(1, 1.4); fist.on = fist.bare = false; fist.k = 0; finish('seven')
 }
 
@@ -181,12 +187,16 @@ async function finish(id) {
   sheet.querySelector('h1').textContent = name
   sheet.querySelector('p').textContent = id === 'present' && G.lockedOutside ? 'I was locked outside. When Sergeant called my name, someone inside answered in my voice.' : id === 'seven' && G.real === 'door' ?
     'I corrected the count and told Sergeant what happened. He found Ravi against our door and called the medic. Two weeks’ confinement for both of us.' : account
+  if (G.rescue) sheet.querySelector('p').textContent = G.rescue === 'honest' ?
+    'I left Ravi’s box empty. Sergeant got to him before he had to crawl out. We both got two weeks’ confinement.' :
+    'Faizal’s entry showed me how to stop it. I corrected the count and called for help. We both got two weeks’ confinement.'
+  sheet.querySelector('#retry').textContent = G.rescue === 'honest' ? 'What if I’d covered for Ravi? · 22:58' : 'Replay from 22:58 · Bunk 44'
   sheet.querySelector('aside').textContent = after
   const restart = full => {
     if (!G.turnable) return
     G.turnable = false
     sheet.hidden = true
-    saved.resume = full ? null : {real: G.real === 'range' ? 'door' : 'range'}
+    saved.resume = full ? null : {real: G.rescue === 'honest' ? 'range' : G.real === 'range' ? 'door' : 'range'}
     saved.met = !full
     save()
     title()
