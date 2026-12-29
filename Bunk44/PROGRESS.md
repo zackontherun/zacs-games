@@ -1,6 +1,6 @@
 # Bunk 44: progress
 
-`main` is the live site: https://zackontherun.github.io/zacs-games/Bunk44/ . Work on a branch, build, test, then ask Zachary before each release. Keep changes inside `Bunk44/`.
+`main` is the live site: https://zackontherun.github.io/zacs-games/Bunk44/ . Work on a branch, batch related changes, run npm run build and test. After checks pass, deploy to main without asking again and verify the live build. Keep changes inside `Bunk44/`.
 
 ## Start here (handover, 29 Dec 2026, "The Missing Man")
 - **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It holds the five hidden rules, every line and what each night is testing. Older notes below describe earlier versions. Where they differ, the screenplay and the code win.
@@ -32,7 +32,7 @@ Open `?range` for a fresh run that leaves normal saves and settings untouched. P
 4. Test Safari, actual phone performance, sound and human reactions. Verify the timing of the new footsteps and echoing phone.
 5. The drawer sticks and answers once. Try two separate padlocks and listen for the first. These are responses, not storage or inventory.
 
-Automated checks on the branch used accelerated Chromium with software WebGL. At 390×844, checked the torch drag, field phone, match, knock, drawer, six cupboard locks and a staged night-two rescue. At 844×390, checked the torch and staged all five endings through replay. No human review score. Build and test before publishing with approval.
+Automated checks on the branch used accelerated Chromium with software WebGL. At 390×844, checked the torch drag, field phone, match, knock, drawer, six cupboard locks and a staged night-two rescue. At 844×390, checked the torch and staged all five endings through replay. No human review score. Deploy tested batches automatically.
 
 ## Previous critic list (before this branch)
 1. **Ravi looks like a clay puppet.** Stiff face, splayed fingers, uniform melting into his neck at the range (`ravi_sit`, the RAVI and RAVI_SIT parts of `gfx.js`). Keep him darker and closer, lit by the match. His walk to the door works because it is dark.
