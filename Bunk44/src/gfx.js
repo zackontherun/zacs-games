@@ -38,8 +38,15 @@ uniform vec4 expression,gesture,offer;
 uniform vec2 gaze,focus;
 out vec3 features;
 #endif
+#ifdef RECRUIT
+in vec4 anatomy;
+out vec4 anatomical;
+#endif
 out vec3 P,N,O;out vec2 T;out vec4 S;
 void main(){vec3 p=position,n=normal;
+#ifdef RECRUIT
+anatomical=anatomy;
+#endif
 #ifdef MORPH
 p=mix(p,pos2,blend);n=normalize(mix(n,nor2,blend));
 #endif
@@ -60,7 +67,12 @@ float jaw=(1.-smoothstep(.025,.064,side))*smoothstep(-.035,.012,depth)*
           smoothstep(.059,.072,-height)*(1.-smoothstep(.099,.146,-height));
 p-=(upFace*.012+faceAxes[2]*.002)*jaw*expression.y;
 float corners=(1.-smoothstep(.004,.018,abs(side-.020)))*(1.-smoothstep(.003,.018,abs(height+.066)));
-p+=upFace*front*corners*.004*expression.w;
+// Lift the cheek with the mouth, with a slightly stronger smile on one side.
+float smile=expression.w*front*(1.+.16*sign(features.x));
+float cheekPad=(1.-smoothstep(.004,.029,abs(side-.037)))*(1.-smoothstep(.008,.033,abs(height+.032)));
+p+=upFace*(corners*.007+cheekPad*.003)*smile;
+p+=faceAxes[0]*sign(features.x)*corners*.0025*smile;
+p+=faceAxes[2]*cheekPad*.0018*smile;
 #ifdef RAVI_SIT
 // Lower the forearm from the elbow. Taper into the sleeve, leaving the thigh still.
 float arm=smoothstep(.29,.355,p.z)*smoothstep(.31,.475,p.y)*smoothstep(.015,.17,p.x);
@@ -93,6 +105,12 @@ const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;unif
 in vec3 features;
 uniform vec4 expression;
 #endif
+#ifdef RECRUIT
+in vec4 anatomical;
+uniform sampler2D portrait;
+uniform vec3 eyeMap,mouthMap,complexion,crop,fabric;
+uniform float hairline;
+#endif
 float tube1(float x,float t){return smoothstep(.75+.22*t,.25,abs(x));}   // water draws a light out towards whoever looks at it
 float box(vec2 p,vec2 c,vec2 h,float s){vec2 q=(abs(p-c)-h)/s;return smoothstep(1.,-1.,q.x)*smoothstep(1.,-1.,q.y);}
 void main(){
@@ -120,6 +138,51 @@ void main(){
   float scale=kind<.5?1.7:kind<1.5?11.:kind<2.5?2.6:1.5;if(kind>2.5&&a.y>a.x&&a.y>a.z)uvd=uvd.yx;vec4 dt=texture(tDet,uvd*scale);
   float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;float near=smoothstep(7.,1.,dist)*smoothstep(.07,.36,dist);
   if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near)*smoothstep(.02,.30,dist);
+#ifdef RECRUIT
+  // Bind the face map to the rest mesh. Leave eyes and lids free to move.
+  vec3 rest=anatomical.xyz;
+  float ax=abs(rest.x);
+  if(abs(anatomical.w-1.)<.1){
+    float lower=smoothstep(.018,.064,-rest.y);
+    vec2 centre=mix(eyeMap.xy,mouthMap.xy,lower);
+    float u=mix(eyeMap.z/.029,mouthMap.z/.022,lower);
+    float v=rest.y<0.?(mouthMap.y-eyeMap.y)/.065:4.38;
+    vec2 uv=vec2(centre.x+rest.x*u,eyeMap.y-rest.y*v);
+    vec3 texel=texture(portrait,clamp(uv,vec2(.04,.045),vec2(.96,.92))).rgb;
+    float limit=.061-.020*smoothstep(.066,.12,-rest.y);
+    float mask=(1.-smoothstep(limit-.013,limit+.006,ax))*smoothstep(-.043,.011,rest.z)*smoothstep(-.119,-.098,rest.y);
+    vec2 orbit=vec2(ax-.029,rest.y+.001);
+    float socket=length(orbit*vec2(.47,1.));
+    // The eyeballs have their own geometry. Don't paint a second iris on the eyelid.
+    float lid=1.-smoothstep(.005,.008,socket);
+    vec3 skin=mix(texel*texel,vec3(.31,.144,.085),lid*.92);
+    float wet=1.-smoothstep(.006,.021,abs(rest.x));
+    alb=mix(alb,skin*complexion,mask);
+    float scalp=hairline-.012*smoothstep(.025,.06,ax)-.074*smoothstep(.005,.11,-rest.z);
+    float cropMask=smoothstep(scalp-.006,scalp+.005,rest.y+.004*(dt.r-.5));
+    alb=mix(alb,crop*(.66+.85*dt.g),cropMask);
+    rough=mix(.68,.46,wet*mask);
+  } else if(abs(anatomical.w-2.)<.1){
+    float chest=smoothstep(.015,.038,rest.z)*(1.-smoothstep(.132,.185,rest.z))*(1.-smoothstep(.14,.18,ax));
+    float bib=1.-smoothstep(.055,.069,ax-.36*rest.y);
+    float seam=1.-smoothstep(.0008,.0028,abs(ax-.016));
+    float flap=1.-smoothstep(.002,.004,abs(rest.y+.117+.09*abs(ax-.09)));
+    float pocket=smoothstep(.032,.035,ax)*(1.-smoothstep(.141,.145,ax));
+    float disc=length(vec2(rest.x,mod(rest.y+.024,.081)-.0405));
+    float button=1.-smoothstep(.005,.007,disc);
+    alb*=fabric*(.77+dt.g*.43);
+    alb=mix(alb,vec3(.023,.032,.017)*(.8+.32*dt.g),bib*chest);
+    float front=chest*smoothstep(-.35,-.30,rest.y)*(1.-smoothstep(-.089,-.064,rest.y));
+    alb*=1.+front*(.43*seam-.54*flap*pocket-.72*button);
+  } else if(anatomical.w>4.9){
+    alb*=complexion*vec3(.92,.95,1.);
+  } else if(anatomical.w>3.9){
+    float edge=min(T.x,min(T.y,1.-T.y));
+    alb=fabric*vec3(.064,.083,.045)*(.73+.45*dt.g)*(.65+.48*T.x);
+    alb*=1.+.5*(1.-smoothstep(.008,.025,abs(edge-.044)));
+    rough=.84;
+  }
+#endif
   vec3 dx=dFdx(P),dy=dFdy(P);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,n),r2=cross(n,dx);float dd=dot(dx,r1);
   vec3 bn=normalize(abs(dd)*n-(kind>2.5?.0008:kind>1.5?.0016:kind>.5?.0011:.0022)*det*near*sign(dd)*(hx*r1+hy*r2));
   vec3 l1=vec3(0),l2=vec3(0);
@@ -192,23 +255,34 @@ void main(){
   float face=smoothstep(-.05,.01,features.z)*(1.-smoothstep(.068,.1,cheek));
   vec2 socket=vec2(abs(features.x)-.029,features.y);
   float shade=1.-smoothstep(.007,.026,length(socket*vec2(.77,1.18)));
-  float mouth=abs(features.y+.065+.005*expression.y-.002*expression.w*smoothstep(.005,.021,abs(features.x)));
+  float mouth=abs(features.y+.065+.002*expression.y);
   float lip=(1.-smoothstep(.001,.0035+.004*expression.y,mouth))*(1.-smoothstep(.012,.025,abs(features.x)));
-  col*=1.-face*(.37*shade+.69*lip);
+  col*=1.-face*(.25*shade+.57*lip);
   col*=vec3(.87,.89,.92);
+#ifdef RAVI_LEAN
+  col/=1.+col*vec3(1.4,1.75,1.8);
+#endif
 #ifdef RAVI_SIT
   // Warm spill from the cigarette side, cool edge from the open range.
   float sideLight=smoothstep(-.36,.92,dot(bn,normalize(vec3(-.64,.23,.73))));
   float collar=smoothstep(-.18,-.117,features.y)*(1.-smoothstep(-.11,-.073,features.y));
   float falloff=smoothstep(.34,.99,P.y);
-  col*=mix(vec3(.24,.31,.40),vec3(1.04,.84,.64),sideLight)*mix(.33,.95,falloff);
-  col*=1.-.58*collar*(1.-smoothstep(.05,.115,abs(features.x)));
+  col*=mix(vec3(.38,.44,.53),vec3(1.04,.94,.85),sideLight)*mix(.33,.95,falloff);
+  col*=1.-.28*collar*(1.-smoothstep(.05,.115,abs(features.x)));
   col+=vec3(.013,.019,.026)*pow(1.-clamp(dot(n,V),0.,1.),3.)*falloff;
 #endif
 #ifdef RAVI_FALLEN
-  col/=1.+col*vec3(1.5,1.85,2.);
+  col/=1.+col*vec3(2.25,2.55,2.85);
 #endif
   col+=vec3(.007,.009,.014)*(.4+.6*max(0.,n.y));
+#ifdef RECRUIT
+  // Damp iris catchlight and shadow cast by the upper lid.
+  if(anatomical.w>2.9 && anatomical.w<3.1 && abs(features.y)<.013){
+    col*=.58+.27*smoothstep(-.001,.007,-features.y);
+    vec2 pin=vec2(abs(features.x-.0016)-.029,features.y-.002);
+    col+=vec3(.29,.26,.21)*(1.-smoothstep(.0002,.0019,length(pin)))*(1.-expression.x);
+  }
+#endif
 #endif
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
@@ -281,7 +355,7 @@ export const glassMat = () => new RawShaderMaterial({ glslVersion: GLSL3, vertex
 export const skyMat = side => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: SKY, side: DoubleSide, uniforms: uni({ side: { value: side } }) })
 export const flatMat = (body, extra = {}, opt = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: HEAD + 'in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;' + POST + body, side: DoubleSide, uniforms: uni(extra), ...opt })
 const tex_ = {}
-function image(url, tick) {
+export function image(url, tick) {
   return get(url).then(b => createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { let i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b) }))).then(im => { tick(); let t = new Texture(im); t.flipY = false; t.colorSpace = NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t })
 }
 export function canvasTex(c) { let t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; return t }

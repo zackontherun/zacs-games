@@ -11,7 +11,7 @@ import { fetchAudio, start, listen, play, volume, A } from './audio'
 import * as touch from './touch'
 import { stepVisitor, V } from './visitor'
 import { title, stepStory, setAudio, lightning } from './story'
-import { stepHut, loadHutNow, H, show, pose, chest } from './hut'
+import { recruit, stepHut, loadHutNow, H, show, pose, chest } from './hut'
 import { fetchMen, stepMen, wake, awake } from './men'
 import { buildMatches, stepFist, fist, lay, slide, carry } from './match'
 import { E, evening } from './evening'
@@ -41,5 +41,5 @@ async function boot() {
     frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHutNow(); fetchMen()
   } catch (e) { console.error(e); cannotOpen('Bunk 44 could not finish loading. Check your signal, then tap to try again.') }
 }
-if (/[?&]test/.test(location.search)) window.B = { H, E, wake, awake, fist, match: { lay, slide, carry }, hut: { show, pose, chest, evening }, endings, reveal, glare, reach, drop, G, W: world.W, U, V, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
+if (/[?&]test/.test(location.search)) window.B = { H, E, wake, awake, fist, match: { lay, slide, carry }, hut: { show, pose, chest, evening, recruit }, endings, reveal, glare, reach, drop, G, W: world.W, U, V, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
 boot()

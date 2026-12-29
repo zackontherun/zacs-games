@@ -9,8 +9,21 @@
 - **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test`, and drive `window.B`: `B.saved.met = true` skips the range, `B.G.real = 'range'` or `'door'` picks the night, `await B.run(5)` steps five seconds, `B.endings.strengthSeven()` jumps to an ending. Never `await B.touch.walk()` from a page script: it needs frames and will hang. `B.touch` bypasses the page, so test the pause mark with a real tap.
 - **Zachary will record Ravi.** Today's voices are placeholders. Put each recording in the sprite's `vo/` folder as `<name>.wav` (mono, 44.1 kHz), run `tools/audio/sprite.py work_dir .`, rebuild. The names are in `src/lines.js`. No effects on living people: Zachary said the old whisper "sounds like a demon".
 
+## Reusing Ravi’s model
+The review branch reshapes the existing mesh and adds a projected face texture, folded collar and uniform details. The five calibrated poses are sit, lean, fallen, slump and door. New poses need their own calibration in src/recruit.js. This is not a skeletal rig.
+
+```js
+import { recruit } from './hut'
+const mate = await recruit('sit', { jaw: .90, build: 1.12, hairline: .049, shirt: [.32,.42,.72] })
+scene.add(mate)
+```
+
+Position the new recruit and drive his gaze and expressions independently. Omitted settings come from Ravi. For a new identity, supply a frontal portrait via `texture` and set `eyes: [midX, midY, halfSeparation]` and `mouth: [midX, midY, halfWidth]` in normalised image coordinates from the top left.
+
+Chromium checks covered an independent second recruit sharing the portrait and Ravi’s five poses at 390×844, plus all five staged endings through replay at 844×390.
+
 ## Next, by player impact (review branch, 29 Dec)
-1. Ravi still needs a character art pass, especially his hands and collar. The branch changes camera distance, light falloff, face shadows and doorway reflections. The mesh and voice recordings are unchanged.
+1. Check Ravi on a physical phone, especially lip movement in the match light and finger contact during the grip. The voice recordings are unchanged.
 2. Try counting the boards with the torch on a phone. Check whether the extra one is visible long enough. Test the field phone while Ravi tells the prank story.
 3. Check the rescue from outside as well as inside. The player now reaches for Ravi as he crosses the threshold. His movement is procedural.
 4. Test Safari, actual phone performance, sound and human reactions. Verify the timing of the new footsteps and echoing phone.

@@ -1,6 +1,7 @@
 // The range hut: a second place, on its own layer. It stands where the bunk stands, so only one of them is ever drawn.
-import { Matrix3, Mesh, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
-import { gl, scene, cam, U, obj, loadHut, skyMat, flatMat, mat, quad, geometry } from './gfx'
+import { Mesh, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
+import { ravi, frames, axesFor, fitRecruit, makeRecruit } from './recruit'
+import { image, gl, scene, cam, U, obj, loadHut, skyMat, flatMat, mat, quad, geometry } from './gfx'
 import { W, fig } from './world'
 import * as paper from './paper'
 import { hand } from './hand'
@@ -12,10 +13,18 @@ const V3 = (x, y, z) => new Vector3(x, y, z), POSES = ['lean', 'sit', 'fallen', 
 export const H = { on: false, ready: null, ok: false, pose: '', extra: false, box: false, flame: 0, flameTo: 0, at: V3(.9, 1, .5), ember: 0, emberTo: 0, beam: 0, beamTo: 0, beamAt: V3(4.42, -1.22, -1.46), beamAim: V3(4.02, -.60, -1.78), rain: 1, handset: true, torch: true, morning: false, expo: 2.6, stick: 0 }
 const EMBER = { lean: V3(), sit: V3() }, F = {}
 let names = []
-export const loadHutNow = () => H.ready ||= loadHut().then(n => { names = n; build(); H.ok = true; return true }).catch(e => { console.warn('hut', e); H.ready = null; return false })
+// Call after loadHutNow(). A different character can use any calibrated pose.
+export async function recruit(pose, changes={}) {
+  if (!frames[pose]) throw Error('Unknown recruit pose')
+  if (!await loadHutNow()) throw Error('Character assets unavailable')
+  const source=obj[pose==='door'?'fig_ravi':'ravi_'+pose]
+  const texture=changes.texture ? await image(changes.texture,()=>{}) : undefined
+  return makeRecruit(source,changes,texture)
+}
+export const loadHutNow = () => H.ready ||= Promise.all([loadHut(), image(ravi.texture, () => {}).catch(() => null)]).then(([n, skin]) => { names = n; build(skin); H.ok = true; return true }).catch(e => { console.warn('hut', e); H.ready = null; return false })
 function add(m, name) { m.layers.set(1); m.frustumCulled = false; scene.add(m); F[name] = m; return m }
 const glow = (body, extra) => flatMat(body, extra, { transparent: true, depthWrite: false, blending: AdditiveBlending })
-function build() {
+function build(skin) {
   for (let n of names) { obj[n].layers.set(1); obj[n].visible = true } hand.mesh.layers.enable(1)
   for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2]]) { let s = new Mesh(quad(90, 40), skyMat(-1)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
   // rain off the edge of the zinc, and more of it further out
@@ -32,14 +41,15 @@ function build() {
   for (let k of ['lean', 'sit']) { let b = obj['ravi_' + k]; b.userData.q = b.quaternion.clone(); b.userData.y = b.position.y }
   obj.extra.userData.far = obj.extra.position.clone()
   obj.extra.material.defines.RANGE_VISITOR = 1
-  for (const [pose, [mid, neck, side, front]] of Object.entries(landmarks)) {
-    const material = obj['ravi_' + pose].material
+  for (const [pose, frame] of Object.entries(frames)) {
+    const mesh = obj[pose === 'door' ? 'fig_ravi' : 'ravi_' + pose]
+    if (skin) fitRecruit(mesh, pose, ravi, skin)
+    if (pose === 'slump' || pose === 'door') continue
+    const material = mesh.material
     material.defines.RAVI = material.defines['RAVI_' + pose.toUpperCase()] = 1
-    const right = V3(...side).normalize(), up = V3(...front).cross(right).normalize()
-    const forward = right.clone().cross(up)
-    const axes = new Matrix3().set(right.x,up.x,forward.x,right.y,up.y,forward.y,right.z,up.z,forward.z)
+    const { origin, pivot, axes } = axesFor(frame)
     Object.assign(material.uniforms, {
-      eyeMid: { value: V3(...mid) }, neck: { value: V3(...neck) }, faceAxes: { value: axes },
+      eyeMid: { value: origin }, neck: { value: pivot }, faceAxes: { value: axes },
       expression: { value: new Float32Array(4) }, gesture: { value: new Float32Array(4) },
       offer: { value: new Float32Array(4) }, gaze: { value: new Float32Array(2) }, focus: { value: new Float32Array(2) }
     })
@@ -47,12 +57,7 @@ function build() {
   sleeve(obj.ravi_sit.geometry, sever(obj.ravi_sit.geometry, [.432, .150, .44])); sever(obj.ravi_slump.geometry, [-.346, -.048, -.21])
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
 }
-// Local eye midpoint, neck pivot, right and forward axes of each living pose.
-const landmarks = {
-  sit: [[.21935,.70285,.2398],[.145,.57,.164],[.684,.092,-.724],[.727,0,.687]],
-  lean: [[.2779,.56445,.3251],[.192,.505,.203],[.728,-.067,-.683],[.46,-.75,.48]],
-  fallen: [[.036,.812,.0078],[.017,.677,.005],[-.047,.1,-.994],[.88,.47,0]]
-}
+const landmarks = { sit:true, lean:true, fallen:true }
 /** His open left hand goes last in the index, so that a fist can take its place on the same sleeve. tip: a point on that hand. */
 function sever(g, tip) {
   const p = g.attributes.position.array, I = g.index.array, n = p.length / 3, id = new Int32Array(n), weld = new Map(), par = []
