@@ -24,19 +24,35 @@ const light = o => { Object.assign(W.T, { lamp: 0, corr: 0, moon: .55, tube: 0, 
 
 // ---- the match ------------------------------------------------------------
 /** The head of the match against the side of the box. k runs from one end of the box to the other. */
-const headAt = () => chest(-.030 + .062 * E.k, -.158 + .012 * E.k, -.43)
+const headAt = () => chest(-.068 + .030 * E.k, -.132 + .007 * E.k, -.43)
 function holdMatch() { let b = () => (E.lit ? V3(-.42, .90, -.05) : V3(-.92, .34, -.12)).normalize().transformDirection(cam.matrixWorld); H.stick = 1; reach(() => { let base = H.at.clone().addScaledVector(b(), -.046); H.base = base; return { at: base, up: E.lit ? V3(.75, .55, .35).transformDirection(cam.matrixWorld) : V3(-.3, 1, .2), sx: E.lit ? .44 : .30, sy: E.lit ? -.56 : -.46, sz: E.lit ? -.12 : -.02 } }, 'pinch', 'i') }
 const striking = p => {
-  if (!E.strike) return null; let last = p.y0, lx = p.x0, k0 = E.k, run = 0, fast = 0, done = false
+  const span = Math.min(innerWidth, 430) * .21
+  let done = false, distance = 0, scraped = false
   return {
     move(x, y) {
-      let d = ((x - lx) - (y - last) * .35) / (Math.min(innerWidth, 430) * .34); lx = x; last = y; let k = clamp(E.k + d, -1.1, 1); E.k = k; if (done || !E.strike) return; run += Math.abs(d); fast = max(fast, Math.abs(d)); if (run > .30 && !E.scr) { E.scr = true; play('strike', { at: [.95, .95, .45], g: 1, rate: .95 + random() * .1 }); buzz(10) }
-      if (run > .85) { done = true; E.tries++; E.scr = false; E.tries > 1 ? E.struck = true : spark() }
-    }, up() { E.scr = false; if (!done && run > .12 && E.strike) { E.tries += .5; if (E.tries > 1.4) E.struck = true; else spark() } }
+      if (done || !E.strike) return
+      // Track displacement, so small touch jitter never adds up to a strike.
+      distance = max(distance, Math.hypot(x - p.x0, y - p.y0) / span)
+      E.k = .8 - 1.65 * clamp(distance)
+      if (!scraped && distance > .18) {
+        scraped = true
+        play('strike', { at: [.95, .95, .45], g: 1, rate: .95 + random() * .1 })
+        buzz(10)
+      }
+      if (distance >= 1) { done = true; E.struck = true }
+    },
+    up(q) {
+      if (done || !E.strike) return
+      E.k = .8
+      if (q?.cancelled || !scraped) return
+      E.tries++
+      H.flame = .95
+      buzz(12)
+      tip('Swipe across the box', 3)
+    }
   }
 }
-/** The first one never lights. For a tenth of a second there is a face in front of you. */
-async function spark() { H.flame = .55; H.flameTo = 0; buzz(12); play('strike', { at: [.95, .95, .45], g: .7, rate: 1.2 }); await wait(.09); H.flame = .35 }
 
 // ---- what can be touched ----------------------------------------------------
 const box = (...b) => r => hitBox(r, b)
@@ -57,7 +73,7 @@ export async function evening() {
   await eyes(0, 1.8); await wait(.5); await ravi('h_lee', .5); strikeAt(.22); await wait(.5); await ravi('h_light', .3)
   // a box of matches, and the dark
   H.box = true; for (let i = 0; i <= 12; i++) { H.boxK = i / 12; await wait(.03) } H.at.copy(headAt()); E.lit = false; holdMatch(); E.strike = true; let t = clock.now, hinted = false
-  while (!E.struck && clock.now - t < 24) { H.at.copy(headAt()); if (!hinted && clock.now - t > 1.6 && !E.tries) { hinted = true; tip('Strike the match', 9) } await until(() => E.struck, .001) }
+  while (!E.struck && clock.now - t < 24) { H.at.copy(headAt()); if (!hinted && clock.now - t > 1.6 && !E.tries) { hinted = true; tip('Swipe across the box', 9) } await until(() => E.struck, .001) }
   E.strike = false; untip(); play('flare', { at: [.9, 1, .45], g: 1.1 }); buzz([10, 20, 30]); H.flame = 1.6; H.flameTo = 1; E.lit = true; H.expo = 2.0
   let a = headAt(), b = V3(.375, .925, .285); await wait(.45); for (let i = 1; i <= 40; i++) { H.at.lerpVectors(a, b, smooth(i / 40)).y += .05 * sin(i / 40 * PI); if (i === 8) H.box = false; await wait(.028) }
   await wait(.35); H.emberTo = 1; play('puff', { at: RAVI, g: .5, rate: 1.5 }); await wait(1.1); H.emberTo = .5
@@ -65,11 +81,11 @@ export async function evening() {
   H.flameTo = .55; await wait(.7); H.flame = 0; H.flameTo = 0; play('fizz', { at: [.6, 1, .3], g: .8 }); H.stick = 0; drop(); await wait(.35); pose(''); await wait(.75)
   // his torch, stood on its end so that nobody outside can see it
   pose('sit'); H.expo = 2.5; play('torch', { at: [-.3, .6, .5], g: .9 }); for (let v of [.8, .1, .6, 0]) { W.tubeF = v; W.L.tube = W.T.tube = 1; await wait(.07) } play('tap', { at: [-.3, .6, .5], g: .9 }); await wait(.4); W.tubeF = 1; await wait(1)
-  flicker(); await ravi('h_sunday', 1.1); await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
-  await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); home(); await wait(.6)
+  flicker(); await ravi('h_sunday', 1.1); H.glance = -.42; await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
+  H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
   // the knock
-  await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); await lesson(); home(); await ravi('h_see', 1.2)
-  await ravi('h_why', .7); await lee('h_miss', .9); W.tubeF = .3; await wait(.12); W.tubeF = 1; await ravi('h_extra', 1); H.extra = true; if (!rig.grab) turnTo(-2.5, .75, -10.6, .8); await wait(1.3); strikeAt(1); await wait(1.9); H.extra = false; await wait(.7); home()   // eight. Nobody says so
+  await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .16; await lesson(); H.nod = 0; home(); await ravi('h_see', 1.2)
+  await ravi('h_why', .7); await lee('h_miss', .9); W.tubeF = .3; await wait(.12); W.tubeF = 1; H.glance = -.52; await ravi('h_extra', 1); H.extra = true; if (!rig.grab) turnTo(-2.5, .75, -10.6, .8); await wait(1.3); strikeAt(1); await wait(1.9); H.extra = false; await wait(.7); H.glance = 0; home()   // eight. Nobody says so
   await ravi('h_book', 1); await ravi('h_ans', .7); await lee('h_can', .7)
   await run()
 }

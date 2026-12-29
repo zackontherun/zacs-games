@@ -29,6 +29,9 @@ function build() {
   let far = [[13, 1.1, -9.5, 1.3], [16.5, 1.5, -13, 1], [-15, 2.2, -21, .7]]; for (let [x, y, z, s] of far) { let m = new Mesh(quad(2.6 * s, 2.6 * s), glow('void main(){float d=length(T-.5)*2.;o=vec4(vec3(1.,.55,.20)*(smoothstep(.055,.02,d)+.10*exp(-d*d*9.)*smoothstep(1.,.5,d))*(.9+.1*sin(time*5.+P.x)),1.);}')); m.position.set(x, y, z); add(m, 'camp' + x).face = true }
   let lens = new Mesh(quad(.07, .07), glow('void main(){float d=length(T-.5)*2.;o=vec4(vec3(1.,.88,.62)*(smoothstep(.55,.3,d)+.5*exp(-d*d*4.)*smoothstep(1.,.6,d))*tube.g,1.);}')); lens.position.set(-.35, .578, .52); lens.rotation.x = -PI / 2; add(lens, 'lens')
   for (let k of ['lean', 'sit']) { let b = obj['ravi_' + k]; b.userData.q = b.quaternion.clone(); b.userData.y = b.position.y }
+  const seated = obj.ravi_sit.material
+  seated.defines.RAVI_SIT = 1
+  seated.uniforms.gaze = { value: new Float32Array(2) }
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
 }
 /** Where the end of his cigarette is in each pose (printed by hut.py). */
@@ -38,7 +41,9 @@ function slab(w, h, d) { let q = [[0, 0, d / 2, w, 0, 0, 0, h, 0], [0, 0, -d / 2
 function tube([a, b], r, col) { let p = [], n = [], c = [], I = [], k = 6; for (let [y, i0] of [[a[1], 0], [b[1], k]]) for (let i = 0; i < k; i++) { let t = i / k * 2 * PI; p.push(cos(t) * r, y, sin(t) * r); n.push(cos(t), 0, sin(t)); c.push(...col.map(v => (v / 255) ** 2 * 255), 255); if (!i0) { let j = (i + 1) % k; I.push(i, i + k, j, j, i + k, j + k) } } return new Mesh(geometry(new Float32Array(p), new Float32Array(n), new Float32Array(p.length / 3 * 2), new Uint8Array(c), new Uint16Array(I)), mat({ vcol: true, live: 1 })) }
 /** Step from one place into the other. Only ever called behind closed eyes. */
 export function show(on) { H.on = on; W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
-export const pose = k => { H.pose = k }
+export const pose = k => { H.pose = k; H.glance = H.nod = 0
+  if (k === 'sit') obj.ravi_sit.material.uniforms.gaze.value.fill(0)
+}
 const up = V3(0, 1, 0), t0 = V3(), t1 = V3(), q0 = new Quaternion()
 let time = 0
 /** Point in front of the player's chest, measured with his head. */
@@ -46,13 +51,18 @@ export const chest = (x, y, z) => t0.set(x, y, z).applyMatrix4(cam.matrixWorld).
 export function stepHut(dt) {
   if (!H.on) return; time += dt
   for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a) } }
+  if (H.pose === 'sit') {
+    const gaze = obj.ravi_sit.material.uniforms.gaze.value, ease = 1 - exp(-dt * 5)
+    gaze[0] += (H.glance + .035 * sin(time * 1.6) - gaze[0]) * ease
+    gaze[1] += (H.nod + .023 * sin(time * 2.3) - gaze[1]) * ease
+  }
   obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = !H.handset; obj.huttorch.visible = H.torch; F.lens.visible = H.torch
   for (let k in F) if (k.startsWith('rain')) F[k].visible = H.rain > .02; for (let k in F) if (F[k].face) F[k].quaternion.copy(cam.quaternion), F[k].visible = !H.morning
   H.flame += (H.flameTo - H.flame) * (1 - exp(-dt * (H.flameTo > H.flame ? 16 : 9))); let fl = H.flame * (.90 + .07 * sin(time * 19) + .05 * sin(time * 31 + 1) + .03 * sin(time * 47))
   W.L.lamp = W.T.lamp = 0; U.lamp.value.set(1, .56, .24).multiplyScalar(fl * 1.5); U.lampAt.value.copy(H.at).add(t0.set(.002 * sin(time * 23), .022, .002 * sin(time * 17)))
   F.stick.visible = H.stick > 0; if (F.stick.visible) { F.stick.position.copy(H.base ||= V3(1, 1, .5)); F.stick.quaternion.setFromUnitVectors(up, t1.copy(H.at).sub(H.base).normalize()) }
   F.flame.visible = H.flame > .02; F.flame.position.copy(H.at).y += .021; F.flame.quaternion.copy(cam.quaternion)
-  F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.006, -.176 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
+  F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
   let e = EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
   H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = H.beam * (.94 + .06 * sin(time * 27)); U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize()
   for (let k of POSES) obj['ravi_' + k].material.uniforms.probe.value.set(1, .55, .9)

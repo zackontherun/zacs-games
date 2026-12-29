@@ -1,6 +1,6 @@
 # Bunk 44: progress
 
-`main` is the live site. This version went live on 29 Dec 2026 on Zachary's word. Work on a branch (`bunk44-next`) and ask before the next release. The version before the rebuild is commit 473f009.
+`main` is the live site. The baseline f6cb630 went live on 29 Dec 2026. This revision is on `bunk44-touch-and-roll-call` for review. Ask before the next release. The version before the rebuild is commit 473f009.
 
 ## Start here (handover, 29 Dec 2026)
 - **Play order on a first visit:** cover, the evening before (`src/evening.js`, about two minutes), roll call, the night (`src/story.js`), one of ten endings, sometimes a morning scene. Anyone whose save has no `met` gets the evening once.
@@ -57,13 +57,18 @@ Since then, not scored again: plain voices, about 25 lines rewritten to sound li
 
 Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build; at 320x568, 844x390 and 1280x720 just before the voice change. No console errors.
 
+## Touch and roll call pass, 29 Dec 2026
+
+- The box is clear of the hand. One full swipe lights the match. A short scrape sparks and resets. Ravi turns towards the targets and phone and dips his head during the knock lesson. The seated shader uses the current mesh's local neck position. Recheck the weight mask if the mesh changes.
+- The last parade now uses a clean 0600 first parade sheet. The desk taps and two answering knocks happen before the sergeant calls Ravi. Both choices remain available. An off-page tap can no longer walk away from the decision.
+- Corridor hit testing ignores objects behind the wall. The floor no longer routes through the wall to Bunk 44. Visible papers take priority over the solid locker proxy. Tapping the blanket tugs the fabric. A blocked bolt rattles and explains the restriction. The offered pencil stays in hand when auto-finishing a rub.
+- Chromium with software WebGL and ?test, using accelerated game time. At 390×844 checked a first-swipe light, blocked bolt, picking up the locker note, a Bunk 42 tap, auto-finish erasure, and both final decisions. Staged the corrected state, then opened for Ravi on door and dialled 9 on range. Verified the reply precedes the prompt, a stray tap stays at the book, and the outcomes are eight and seven respectively. Also checked short scrape then full swipe and seated gaze at 320×568, 844×390 and 390×844. No new critic score.
+
 ## Next, by player impact
-1. **A real phone:** frame rate, heat, Safari, sound through headphones. Nobody has checked these.
-2. **The last decision is unreadable.** At the morning roll call the player has learned never to tick for a missing man, then is punished for not ticking. Let us see or hear Ravi beside Lee before his name is called.
-3. **The world ignores touches without a reason.** While the phone rings the bolt will not move, the blanket and the paper in the locker never answer. Give each refusal a sound or a line.
-4. **Ravi barely moves.** He has one still pose at a time. Blinks, a turn of the head and a second hand pose would help more than anything else in the hut.
-5. **Bugs from round 4:** at Bunk 42, a tap on the dark doorway can send you back into Bunk 44; the tick can fade while the pencil lies still; the first match swipe can do nothing.
-6. Smaller: the desk window glows white although the corridor behind it is dim; highlights on the wet floor shimmer; the torch's baked shadow stays on the desk.
+1. Play on a real phone. Check frame rate, heat, Safari, sound through headphones and how a new player understands the last choice.
+2. Recheck the other eight endings and free exploration, especially navigation back along the corridor.
+3. Improve facial and hand performance with a rigged model. The seated head now moves but there are no blinks.
+4. Check the white desk window, wet floor shimmer and baked torch shadow.
 
 ## Rules worth keeping
 - Correcting the book is what ends it. Starting to erase before anything has knocked makes it come running (`G.hurry`).

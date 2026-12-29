@@ -58,16 +58,15 @@ function stepDial(dt) {
 const PW = paper.PAGE[0], PH = paper.PAGE[1]
 export const boxAt = i => ({ x: 650, y: paper.row(i) - 12 })
 export const bookPoint = r => { let p = onPlane(r, 1, book.y + .015); return p && { u: (p.x - book.x) / book.w + .5, v: (p.z - book.z) / book.h + .5, p } }
-export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0, eight: 0 }
+export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0 }
 const copy = c => { let d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d }
-export function newRoll(ticks) { let r = rollPage; r.base = paper.roll([]); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = r.eight = 0; drawRoll(); return r.page }
+export function newRoll(ticks, morning = false) { let r = rollPage; r.base = paper.roll([], morning); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = 0; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
   r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1) } })
   if (r.smudge && !r.ticks[5]) { let b = boxAt(5); paper.tick(g, b.x, b.y, 1, `rgba(27,36,80,${r.smudge < 1 ? .80 - .46 * r.smudge : .05})`); g.fillStyle = `rgba(196,186,160,${.55 * r.smudge})`; for (let i = 0; i < 16; i++) { g.save(); g.translate(b.x + (i * 37 % 60) - 30, b.y + (i * 23 % 44) - 22); g.rotate(-.5); g.fillRect(-18, -3, 36, 5); g.restore() } g.fillStyle = `rgba(70,60,60,${.16 * r.smudge})`; for (let i = 0; i < 9; i++) { g.save(); g.translate(b.x + (i * 29 % 70) - 35, b.y + (i * 31 % 50) - 25); g.rotate(-.6); g.fillRect(-22, -2, 44, 3); g.restore() } if (r.ticks[5]) paper.tick(g, b.x, b.y) }
   if (r.total) { paper.write(g, '8', 440, 904, 54, 'lee', '#1b2450'); if (!r.seven) paper.write(g, '0', 655, 904, 50, 'lee', '#1b2450') }
-  if (r.seven) { paper.scribble(g, 432, 886, 44, '#3a3836', 5); paper.write(g, '7', 486, 904, 54, 'lee', '#3a3836'); if (!r.eight) paper.write(g, '1', 658, 904, 50, 'lee', '#3a3836') }
-  if (r.eight) { paper.scribble(g, 480, 888, 34, '#1b2450', 5); paper.write(g, '8', 500, 856, 58, 'lee', '#1b2450'); paper.write(g, '0', 655, 904, 50, 'lee', '#1b2450') }
+  if (r.seven) { paper.scribble(g, 432, 886, 44, '#3a3836', 5); paper.write(g, '7', 486, 904, 54, 'lee', '#3a3836'); paper.write(g, '1', 658, 904, 50, 'lee', '#3a3836') }
   let sheet = book.sheets.find(s => s.canvas === r.page); if (sheet) sheet.tex.needsUpdate = true
 }
 const LEAN = V(.80, .46, .60).normalize()
@@ -96,7 +95,7 @@ function stepPen(dt) {
 let rubs = null
 function rubbing(p) {
   let lx = p.x0, ly = p.y0, t0 = clock.now, path = 0, page = null; const b = boxAt(5), home = { u: b.x / PW, v: b.y / PH }
-  rubs = { at: { ...home }, home, begun: false, sound: 0, alone: false }; G.rubbing = pen.rub = true; penHold(); pen.tup = .001; pen.tu = home.u; pen.tv = home.v
+  pen.offer = false; rubs = { at: { ...home }, home, begun: false, sound: 0, alone: false }; G.rubbing = pen.rub = true; penHold(); pen.tup = .001; pen.tu = home.u; pen.tv = home.v
   return {
     step(dt) { if (!page && (rubs?.begun || clock.now - t0 > .4)) stepRub(dt) },
     move(x, y) {
@@ -170,7 +169,12 @@ function bolting(p) {
       if (dir * (k - turn) > 0) turn = k; else if (abs(k - turn) > .07) { dir = Math.sign(k - turn); turn = k } set(k)
     },
     up(q) {
-      G.bolting = false; letGo(.15); let k = W.bolt, end = !G.allowBolt || q?.cancelled ? (k > .95 && G.allowBolt ? 1 : 0) : k > .97 ? 1 : k < .1 || dir <= 0 ? 0 : k > .4 ? 1 : 0
+      G.bolting = false; letGo(.15)
+      if (!G.allowBolt && moved && W.bolt > was && !q?.cancelled) {
+        play('rattle', { ...BOLT, g: .6 })
+        on.locked('bolt')
+      }
+       let k = W.bolt, end = !G.allowBolt || q?.cancelled ? (k > .95 && G.allowBolt ? 1 : 0) : k > .97 ? 1 : k < .1 || dir <= 0 ? 0 : k > .4 ? 1 : 0
       if (end !== k) { play('bolt_clack', { ...BOLT, g: .9 }); buzz(18) } W.bolt = end; if (!end) W.creep = 0; if (end === 1 && was < .97) on.unbolt()
     }
   }
@@ -200,19 +204,28 @@ export function coverAt(o, k) { let px = o.userData.x ??= o.position.x; o.scale.
 /** The stuffed bag stays low until the blanket has moved off it, so it never shows through. */
 function bagUnder(covered, k) { let b = obj.kitbag; b.position.y = W.bagY - (covered ? .10 * (1 - smooth(clamp(k * 1.3))) : 0); if (covered) b.visible = k > .08 }
 function blanketPull(p) {
-  let cover = obj.ravishape.visible ? obj.ravishape : obj.ravicover, k = 0, done = false; reach(() => ({ at: V(2.38 - 1.2 * k, .90 - .12 * k, 2.42), up: V(0, 1, 0) }), 'grip', 'm'); handOff = Infinity; let last = 0
+  pulled = null; let cover = obj.ravishape.visible ? obj.ravishape : obj.ravicover, k = 0, done = false; reach(() => ({ at: V(2.38 - 1.2 * k, .90 - .12 * k, 2.42), up: V(0, 1, 0) }), 'grip', 'm'); handOff = Infinity; let last = 0
   return {
     move(x, y) { if (done) return; k = clamp(hypot(x - p.x0, y - p.y0) / (innerHeight * .24)); if (abs(k - last) > .3) { last = k; play('blanket', { at: [1.7, .8, 2.5], g: .6 }) } coverAt(cover, smooth(k) * .9); if (k >= 1) { done = true; letGo(.1); coverAt(cover, 0); on.pull(cover === obj.ravishape ? 'shape' : 'cover') } },
-    up() { if (!done) { letGo(.1); pulled = { o: cover, k: smooth(k) * .9 } } }
+    up(q) { if (!done) {
+      if (k < .3 && !q?.cancelled) {
+        k = .25
+        play('blanket', { at: [1.7, .8, 2.5], g: .55 })
+        coverAt(cover, smooth(k) * .9)
+        buzz(9)
+      }
+      letGo(.1); pulled = { o: cover, k: smooth(k) * .9 } } }
   }
 }
 
 // ---- everything that can be touched --------------------------------------
 const box = (...b) => r => hitBox(r, b)
 const lq = new Quaternion(), lo = new Vector3(), ld = new Vector3()
-const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMatrix(true, false); m.getWorldQuaternion(lq).invert(); lo.copy(r.origin).sub(wp.setFromMatrixPosition(m.matrixWorld)).applyQuaternion(lq); ld.copy(r.direction).applyQuaternion(lq); let t = -lo.z / ld.z; if (!(t > 0)) return null; let x = lo.x + ld.x * t, y = lo.y + ld.y * t; return abs(x) < pics[name].w / 2 + pad && abs(y) < pics[name].h / 2 + pad ? t - .05 : null }
+const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMatrix(true, false); m.getWorldQuaternion(lq).invert(); lo.copy(r.origin).sub(wp.setFromMatrixPosition(m.matrixWorld)).applyQuaternion(lq); ld.copy(r.direction).applyQuaternion(lq); let t = -lo.z / ld.z; if (!(t > 0)) return null; let x = lo.x + ld.x * t, y = lo.y + ld.y * t; if (abs(x) >= pics[name].w / 2 + pad || abs(y) >= pics[name].h / 2 + pad) return null
+  // The solid locker is a proxy box. Its front can hide the paper behind it.
+  return name.startsWith('p_str') ? t - .05 : .01 + t * .001 }
 export const SLEEPERS = [['L', 2.55, 0, 'chin'], ['L', 2.55, 1, 'goh'], ['L', 5.55, 0, 'hafiz'], ['L', 5.55, 1, 'lim'], ['R', 5.55, 0, 'tan'], ['R', 5.55, 1, 'wee']].map(([s, z, l, n], i) => ({ n, i, at: [(s === 'L' ? -1 : 1) * 2.35, l ? 1.62 : .75, z], box: [(s === 'L' ? -1 : 1) * 1.95, l ? 1.55 : .68, z, 1.9, .5, .9] }))
-const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'end'
+const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'last' && G.phase !== 'end'
 const free = () => calm() && !G.busy
 const shutNow = () => free() && W.door < .15, mine = () => shutNow() || G.morning === 1 && W.door < .15   // the last thing he does is open it himself
 const TARGETS = [
@@ -242,11 +255,15 @@ const TARGETS = [
   { id: 'doorway', when: () => free() && !['door', 'open'].includes(rig.at) && !ST[rig.at].out && W.door > .7, hit: box(0, 1.03, 0, .94, 2.06, .06), go: 'open' },
   { id: 'lever', when: free, at: ['desk', 'dial'], hit: box(1.575, 1.66, .02, .12, .26, .08), tap: () => { play('rattle', { at: [1.57, 1.66, 0], g: .3, rate: 1.4 }); buzz(8); on.lever() } },
   { id: 'orders', when: free, hit: box(.725, 1.53, .01, .27, .36, .05), go: 'orders' },
-  ...['p_note', 'p_photo'].map(n => ({ id: n, when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit(n), tap: () => inspect(n) })),
+  ...['p_note', 'p_photo'].map(n => ({ id: n, when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit(n, .026), tap: () => inspect(n) })),
   { id: 'p_birthday', when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit('p_birthday', .03), tap: () => inspect('p_birthday') },
   { id: 'p_cig', when: () => free() && abs(W.lockLee) > 1, at: ['lockLee'], hit: quadHit('p_cig', .03), tap: () => inspect('p_cig') },
   { id: 'boots', when: () => free() && abs(W.lockLee) > 1, at: ['lockLee', 'low'], hit: box(-1.6, .20, .30, .5, .30, .5), tap: async () => { if (rig.at !== 'low' && !await walk('low')) return; touch(V(-1.52, .20, .46), 'point', 'i', .9); play('drip', { at: [-1.5, .2, .4], g: .8 }); on.find('boots') } },
-  ...[['lockRavi', -1.0], ['lockLee', -1.6]].map(([n, cx]) => ({ id: n, when: free, hit: box(cx, .97, .28, .58, 1.85, .54), tap: async () => { if (rig.at !== n) { let far = !['lockRavi', 'lockLee', 'low'].includes(rig.at); if (!await walk(n)) return; if (abs(W[n + 'To']) > 1 || far && G.found.size < 1) { if (n === 'lockRavi' && abs(W.lockRaviTo) > 1) turnTo(-.76, 1.27, .50, .9); return } } if (abs(W[n + 'To']) < 1) swing(n, cx) } })),
+  ...[['lockRavi', -1.0], ['lockLee', -1.6]].map(([n, cx]) => ({ id: n, when: free, hit: box(cx, .97, .28, .58, 1.85, .54), tap: async () => { if (rig.at !== n) { let far = !['lockRavi', 'lockLee', 'low'].includes(rig.at); if (!await walk(n)) return; if (abs(W[n + 'To']) > 1 || far && G.found.size < 1) { if (n === 'lockRavi' && abs(W.lockRaviTo) > 1) turnTo(-.76, 1.27, .50, .9); return } } if (abs(W[n + 'To']) < 1) swing(n, cx)
+    else if (n === 'lockRavi') {
+      play('page', { g: .25 })
+      turnTo(-.76, 1.27, .50, .9)
+    } } })),
   { id: 'blanket', when: () => free() && !G.bare, at: ['bed'], hit: box(1.95, .68, 2.55, 1.95, .60, 1.0), grab: blanketPull },
   { id: 'bedRavi', when: free, hit: box(1.95, .62, 2.55, 1.95, .60, 1.0), go: 'bed' },
   ...SLEEPERS.map(s => ({ id: 'sleep', when: free, hit: box(...s.box), tap: async () => { let d = hypot(cam.position.x - s.at[0], cam.position.z - s.at[2]); if (d > 2.9) { if (await walk(s.at[2] > 4 ? 'aisle' : 'bed')) turnTo(...s.at) } else on.murmur(s) } })),
@@ -256,10 +273,14 @@ const TARGETS = [
 export const addTargets = list => TARGETS.unshift(...list)
 function swing(n, cx) { let open = abs(W[n + 'To']) < 1; W[n + 'To'] = open ? 2.6 * (W.lockSign || 1) : 0; touch(V(cx + .22, 1.15, .56), 'pinch', 'i', .5); play(open ? 'locker_open' : 'locker_shut', { at: [cx, 1.2, .5], g: .7 }); buzz(12); if (open) { on.find(n); if (n === 'lockRavi') turnTo(-.76, 1.27, .50, .9) } }
 const STAND = ['door', 'lockRavi', 'lockLee', 'bed', 'aisle', 'window', 'desk']
-function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at].out) return p.z > -.1 ? 'open' : p.x > -2.6 ? 'd44' : p.x > -9.6 ? 'd43' : 'd42'; if (!p || p.z < .1 || p.z > 7.3 || abs(p.x) > 2.9) return null; let best = null, bd = 9; for (let s of STAND) { let d = hypot(ST[s].p[0] - p.x, ST[s].p[2] - p.z); if (d < bd) { bd = d; best = s } } return best }
+function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at].out) {
+    // A ray through a wall is not a path through Bunk 44's doorway.
+    if (p.z > -.1) return null
+    return p.x > -2.6 ? 'd44' : p.x > -9.6 ? 'd43' : 'd42' } if (!p || p.z < .1 || p.z > 7.3 || abs(p.x) > 2.9) return null; let best = null, bd = 9; for (let s of STAND) { let d = hypot(ST[s].p[0] - p.x, ST[s].p[2] - p.z); if (d < bd) { bd = d; best = s } } return best }
+const corridorTargets = new Set(['in', 'chalk42', 'chalk44', 'count43', 'd42', 'd43', 'knockout', 'putback'])
 export function pick(x, y) {
   let best = null, bd = Infinity
-  for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
+  for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (G.phase === 'night' && ST[rig.at].out && !corridorTargets.has(t.id)) continue; if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
   return best
 }
 

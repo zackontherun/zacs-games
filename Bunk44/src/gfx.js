@@ -31,10 +31,23 @@ const VERT = `precision highp float;in vec3 position,normal;in vec2 uv;in vec4 p
 #ifdef MORPH
 in vec3 pos2,nor2;uniform float blend;
 #endif
+#ifdef RAVI_SIT
+uniform vec2 gaze;
+#endif
 out vec3 P,N,O;out vec2 T;out vec4 S;
 void main(){vec3 p=position,n=normal;
 #ifdef MORPH
 p=mix(p,pos2,blend);n=normalize(mix(n,nor2,blend));
+#endif
+#ifdef RAVI_SIT
+// In seated hip coordinates, blend up the neck and exclude the raised hand.
+vec3 neck=vec3(.145,.57,.164);
+float weight=smoothstep(.51,.625,p.y)*(1.-smoothstep(.30,.365,p.z));
+vec2 a=gaze*weight;
+mat2 nod=mat2(cos(a.y),sin(a.y),-sin(a.y),cos(a.y));
+mat2 turn=mat2(cos(a.x),-sin(a.x),sin(a.x),cos(a.x));
+p-=neck;p.yz=nod*p.yz;p.xz=turn*p.xz;p+=neck;
+n.yz=nod*n.yz;n.xz=turn*n.xz;
 #endif
 vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;O=p;N=mat3(modelMatrix)*n;T=uv;S=prop;gl_Position=projectionMatrix*viewMatrix*w;}`
 const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `

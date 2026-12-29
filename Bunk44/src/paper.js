@@ -29,9 +29,9 @@ function form(title, right, holes = true) {
   if (holes) for (let x of [W * .3, W * .7]) { g.fillStyle = '#191410'; g.beginPath(); g.arc(x, 34, 15, 0, 7); g.fill() }
   write(g, title, 56, 122, 40, 'form', '#22262c'); write(g, right, 56, 164, 25, 'form', '#3b3f45'); rule(g, 50, 182, W - 50, 182, 4); return [c, g]
 }
-export function roll(ticks = []) {
+export function roll(ticks = [], morning = false) {
   let [c, g] = form('STRENGTH STATE', 'BUNK 44    A COY    INF TRG DEPOT, P. TEKONG')
-  write(g, 'DATE', 56, 232, 24, 'form', '#3b3f45'); write(g, '28 Aug 96', 134, 232, 36); write(g, 'LAST PARADE', 400, 232, 24, 'form', '#3b3f45'); write(g, '2230 h', 582, 232, 36)
+  write(g, 'DATE', 56, 232, 24, 'form', '#3b3f45'); write(g, morning ? '29 Aug 96' : '28 Aug 96', 134, 232, 36); write(g, morning ? 'FIRST PARADE' : 'LAST PARADE', 400, 232, 24, 'form', '#3b3f45'); write(g, morning ? '0600 h' : '2230 h', 582, 232, 36)
   write(g, 'S/N   RECRUIT', 56, 282, 23, 'form', '#3b3f45'); write(g, 'PRESENT', 596, 282, 23, 'form', '#3b3f45')
   NAMES.forEach((n, i) => { rule(g, 50, row(i) + 18, W - 50, row(i) + 18, 1.5, 'rgba(40,50,60,.35)'); write(g, i + 1 + '', 66, row(i), 29, 'form', '#22262c'); write(g, 'REC ' + n, 126, row(i), 29, 'form', '#22262c'); g.strokeStyle = 'rgba(40,50,60,.7)'; g.lineWidth = 2.5; g.strokeRect(630, row(i) - 32, 40, 40) })
   rule(g, 50, 840, W - 50, 840, 4); write(g, 'STRENGTH', 56, 898, 28, 'form', '#22262c'); write(g, 'PRESENT', 300, 898, 28, 'form', '#22262c'); write(g, 'ABSENT', 540, 898, 28, 'form', '#22262c'); write(g, '8', 212, 902, 50)

@@ -288,7 +288,12 @@ on.chalk = async n => {
 }
 on.lever = () => caption('(Rusted open.)', '', 2, 2)
 on.dab = () => { if (!G.confessing) tip('Rub it out', 4) }
-on.locked = () => { caption(W.bolt > .5 ? '(Your hand will not turn it.)' : '(The bolt is across.)', '', 2, 2) }
+on.locked = part => {
+  if (part === 'bolt') {
+    if (!G.talking) caption(G.siege ? '(Footsteps outside. I hold the bolt shut.)' : '(The phone. I should get that first.)', '', 2)
+    return
+  }
+  caption(W.bolt > .5 ? '(Your hand will not turn it.)' : '(The bolt is across.)', '', 2, 2) }
 function swing() { G.opened = true; showMark(false); if (G.lifted) putBack(); G.busy = true; G.ringing = false; W.creep = 0; untip(); if (W.held) hangUp(); if (!ajar()) { play('latch', { at: [-.3, 1, 0], g: 1 }); play('door_open', { at: [0, 1, 0], g: 1 }) } hush(.25, .2) }
 async function itComesIn() {
   if (G.opened || G.busy) return; swing(); if (!['door', 'open'].includes(rig.at)) go('open', 1.1); await wait(.35); V.inside = true; W.doorTo = 1.5; W.T.spill = .7; W.T.lamp = .35; W.corrF = .7; dread(.4, .8); await wait(1.5); play('drip', { at: [0, .1, -.6], g: .8 }); caption('(Nobody.)', '', 1.6, 2); await wait(1.7); await appear(); await wait(.5)
@@ -351,15 +356,35 @@ async function guardroom() {
 // ---- morning ---------------------------------------------------------------
 function dawn() { W.dawn = 1; Object.assign(W.T, { lamp: 0, corr: 2.1, moon: 2.3, tube: .10, spill: 0, amb: 2 }); Object.assign(W.L, W.T); W.doorTo = W.door = 0; W.fan = 1; W.bolt = 0; W.minutes = 360; W.creep = 0; G.still = false; G.siege = false; G.ringing = false; U.hut.value = 0; W.torch = false; leave(); hush(.35, 1); level('night', .3); dread(0) }
 async function dawnBreak(id, says) { if (G.opened || G.ended) return; G.busy = true; G.ringing = false; if (W.held) hangUp(); await eyes(1, 2.2); await wait(1); finish(id, says) }
+async function morningKnocks() {
+  caption('(I tap the desk three times.)', '', 1.7)
+  for (let i = 0; i < 3; i++) {
+    play('tap', { at: [1.3, .77, .5], g: 1.1, rate: .7 })
+    buzz(12)
+    await wait(.42)
+  }
+  await wait(.6)
+  play('blanket', { at: RBED, g: .45 })
+  caption('(Two knocks from Ravi’s bunk. Just like he promised.)', '', 3)
+  for (let i = 0; i < 2; i++) {
+    play('knock2', { at: RBED, g: .95, rate: 1.05 })
+    await wait(.36)
+  }
+  await wait(2.4)
+}
 async function lastParade(say_) {
   if (W.held) hangUp(); if (U.shut.value < .9) await eyes(1, 1); dawn(); G.phase = 'last'; G.done = G.expect = -1; G.bare = true; beds('shape'); G.shape = false; G.breath = true; breathing(RBED, 1, () => G.phase === 'last')
-  pages([rollPage.page, paper.blank()[0]]); let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1; rollPage.ticks[5] = 0; drawRoll(); penRest(); resetRig('book'); play('koel', { at: [2, 4, 14], g: .5, ref: 5 }); await wait(1); if (say_) await tell(say_, .4); await eyes(0, 2.6); await wait(1.2)
-  let at = [.3, 1.65, 3.6]; await sergeant('s_lee', at); await you('present', .5); await wait(.5); await sergeant('s_ravi', at); G.expect = 5; penHold(); hover(5); if (await until(() => G.done === 5, 9)) return eight(); await sergeant('s_ravi2', at); if (await until(() => G.done === 5, 11)) return eight()
+  pages([newRoll([1, 1, 1, 1, 1, 0, 1, 1], true), paper.blank()[0]])
+  let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1; penRest(); resetRig('book'); play('koel', { at: [2, 4, 14], g: .5, ref: 5 }); await wait(1); if (say_) await tell(say_, .4); await eyes(0, 2.6); await wait(1.2)
+  let at = [.3, 1.65, 3.6]; await sergeant('s_lee', at); await you('present', .5)
+  // Pay off the range lesson before the player has to decide who is here.
+  await morningKnocks()
+  await sergeant('s_ravi', at); G.expect = 5; penHold(); hover(5); if (await until(() => G.done === 5, 9)) return eight(); await sergeant('s_ravi2', at); if (await until(() => G.done === 5, 11)) return eight()
   G.expect = -1; penRest(); await sergeant('s_seven', at); await wait(2.2); hush(.05, .1); V.x = 0; await knock([.62, .62], { g: 1.1 }); await wait(.8); await tell('beside', .6); await eyes(1, 1.2); finish('seven', [])
 }
 async function eight() {
-  await until(() => rollPage.ticks[5]); await wait(.4); pen.tu = 512 / 768; pen.tv = 850 / 1040; pen.tup = .001; play('write', { at: [1.44, .78, .52], g: .8 }); await wait(.4); rollPage.eight = 1; drawRoll(); await wait(1); penRest(); await wait(1.2)
-  for (let i = 0; i < 3; i++) { play('tap', { at: [1.3, .77, .5], g: 1.1, rate: .7 }); buzz(12); await wait(.42) } caption('(You knock three times on the desk.)', '', 2, 2); await wait(1.5); for (let i = 0; i < 2; i++) { play('knock2', { at: [1.3, .6, 2.4], g: .55, rate: 1.15 }); await wait(.4) } caption('(From Ravi’s bed, two.)', '', 3.4, 2); await wait(3.4); await eyes(1, 1.4); finish('eight', ['truth'])
+  await until(() => rollPage.ticks[5]); await wait(.4); pen.tu = 440 / 768; pen.tv = 890 / 1040; pen.tup = .001; play('write', { at: [1.44, .78, .52], g: .8 }); await wait(.4); rollPage.total = true; drawRoll(); await wait(1); penRest(); await wait(1.2)
+  await eyes(1, 1.4); finish('eight', ['truth'])
 }
 const LOG = {
   present: ['All present', ['0252  Opened for him.', '0600  Strength 8. Present 8.', 'Nobody asked who answered.']],
