@@ -5,6 +5,7 @@ import { W, fig } from './world'
 import * as paper from './paper'
 import { hand } from './hand'
 import { rig, smooth, clamp } from './rig'
+import { stick, forHut } from './match'
 const { sin, cos, exp, random, max, min, PI, abs } = Math
 const V3 = (x, y, z) => new Vector3(x, y, z), POSES = ['lean', 'sit', 'fallen', 'slump']
 /** What is true in there: which of his four poses is showing, how strong each light is, and where the fire is. */
@@ -22,7 +23,7 @@ function build() {
   for (let [z, d, w] of [[-1.92, .62, 5], [-3.4, .72, 16], [-6.2, .70, 26]]) { let m = new Mesh(quad(w, 7), glow(z < -3 ? R.replace('i<3', 'i<2') : R, { dense: { value: d } })); m.position.set(0, 2.6, z); add(m, 'rain' + z) }
   let side = new Mesh(quad(9, 7), glow(R.replace('i<3', 'i<2'), { dense: { value: .72 } })); side.rotation.y = PI / 2; side.position.set(7.5, 2.4, -2); add(side, 'rainside')
   // the match: a stick, a flame that always faces him, and the box
-  let stick = tube([[0, 0, 0], [0, .042, 0]], .0011, [196, 158, 104]); add(stick, 'stick'); let head = tube([[0, .040, 0], [0, .0455, 0]], .0019, [120, 26, 16]); stick.add(head); head.layers.set(1)
+  let s = stick(); forHut(s.material); forHut(s.head.material); add(s, 'stick'); s.head.layers.set(1)
   add(new Mesh(quad(.13, .17), glow('void main(){vec2 q=(T-vec2(.5,.36))*vec2(1.55,2.);float w=.05*sin(time*17.+q.y*9.)*max(0.,q.y);q.x+=w;float y=q.y+.12,b=.062*smoothstep(-.14,.02,q.y)*smoothstep(.46,.02,q.y)+.002,f=smoothstep(b*1.5,b*.35,abs(q.x))*step(-.14,q.y)*step(q.y,.46);vec3 c=mix(vec3(1.,.50,.10),vec3(1.,.90,.62),f*smoothstep(.36,.02,q.y))*f*2.2;c+=vec3(.08,.20,.9)*smoothstep(.05,.0,length(q-vec2(0.,-.10)))*.8;c+=vec3(1.,.44,.12)*exp(-dot(q,q)*13.)*.30*smoothstep(.5,.2,length(T-.5));o=vec4(c*lamp.r*.42,1.);}')), 'flame')
   add(new Mesh(quad(.05, .05), glow('uniform float k;void main(){float d=length(T-.5)*2.;o=vec4((vec3(1.,.30,.05)*smoothstep(.17,.08,d)*2.+vec3(1.,.25,.04)*exp(-d*d*16.)*.35*smoothstep(1.,.6,d))*k,1.);}', { k: { value: 0 } })), 'ember')
   let box = new Mesh(slab(.053, .015, .036), mat({ tex: paper.tex(label()), pic: true, live: 1, probe: [.1, .1, .3] })); box.material.defines.HUT = 1; add(box, 'box')
@@ -40,9 +41,10 @@ function build() {
     Object.assign(material.uniforms, {
       eyeMid: { value: V3(...mid) }, neck: { value: V3(...neck) }, faceAxes: { value: axes },
       expression: { value: new Float32Array(4) }, gesture: { value: new Float32Array(4) },
-      gaze: { value: new Float32Array(2) }, focus: { value: new Float32Array(2) }
+      offer: { value: new Float32Array(4) }, gaze: { value: new Float32Array(2) }, focus: { value: new Float32Array(2) }
     })
   }
+  sleeve(obj.ravi_sit.geometry, sever(obj.ravi_sit.geometry, [.432, .150, .44])); sever(obj.ravi_slump.geometry, [-.346, -.048, -.21])
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
 }
 // Local eye midpoint, neck pivot, right and forward axes of each living pose.
@@ -51,11 +53,37 @@ const landmarks = {
   lean: [[.2779,.56445,.3251],[.192,.505,.203],[.728,-.067,-.683],[.46,-.75,.48]],
   fallen: [[.036,.812,.0078],[.017,.677,.005],[-.047,.1,-.994],[.88,.47,0]]
 }
+/** His open left hand goes last in the index, so that a fist can take its place on the same sleeve. tip: a point on that hand. */
+function sever(g, tip) {
+  const p = g.attributes.position.array, I = g.index.array, n = p.length / 3, id = new Int32Array(n), weld = new Map(), par = []
+  for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(a => Math.round(p[i * 3 + a] * 2e3)).join(); if (!weld.has(k)) { weld.set(k, par.length); par.push(par.length) } id[i] = weld.get(k) }
+  const top = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a }
+  for (let t = 0; t < I.length; t += 3) { const a = top(id[I[t]]); par[top(id[I[t + 1]])] = a; par[top(id[I[t + 2]])] = a }
+  let best = 1, seed = 0; for (let i = 0; i < n; i++) { const d = Math.hypot(p[i * 3] - tip[0], p[i * 3 + 1] - tip[1], p[i * 3 + 2] - tip[2]); if (d < best) best = d, seed = top(id[i]) }
+  const rest = [], own = []; for (let t = 0; t < I.length; t += 3) (top(id[I[t]]) === seed ? own : rest).push(I[t], I[t + 1], I[t + 2])
+  I.set([...rest, ...own]); g.index.needsUpdate = true; g.parts = [I.length, rest.length]; return { p, n, id, par, rest }
+}
+function sleeve(g, { p, n, id, par, rest }) {
+  // how far along the cloth each point is from the cuff: the sleeve turns with the wrist, the shoulder stays
+  const at = [], next = new Map(), far = new Float32Array(par.length).fill(9); for (let i = 0; i < n; i++) at[id[i]] = V3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2])
+  const edge = new Map(); for (let t = 0; t < rest.length; t += 3) for (let e = 0; e < 3; e++) { const a = id[rest[t + e]], b = id[rest[t + (e + 1) % 3]], k = Math.min(a, b) * 65536 + Math.max(a, b); edge.set(k, (edge.get(k) || 0) + 1); if (!next.has(a)) next.set(a, []); if (!next.has(b)) next.set(b, []); next.get(a).push(b); next.get(b).push(a) }
+  const queue = [], cuff = V3(.43, .24, .305); for (const [k, c] of edge) if (c === 1) for (const a of [k % 65536, k / 65536 | 0]) if (at[a].distanceTo(cuff) < .075 && far[a]) { far[a] = 0; queue.push(a) }
+  while (queue.length) { const a = queue.shift(); for (const b of next.get(a)) { const d = far[a] + at[a].distanceTo(at[b]); if (d < far[b] - 1e-6 && d < .34) { far[b] = d; queue.push(b) } } }
+  const S = g.attributes.prop, w = S.array; for (let i = 0; i < n; i++) w[i * 4 + 3] = 255 * smooth((.30 - far[id[i]]) / .14); S.needsUpdate = true; g.cuffs = far.filter(d => !d).length
+}
+// The forearm as it rests, and as he holds it out: elbow, length and the two directions, in his own space.
+const ELBOW = V3(.35, .32, .07), REST = V3(.314, -.275, .909), OUT = V3(.32, .585, .74).normalize(), AXIS = REST.clone().cross(OUT).normalize(), SWING = Math.acos(REST.clone().normalize().dot(OUT))
+/** Leaves his own left hand out of the picture while the fist stands in for it. */
+export const bareWrist = (k, on) => { const g = obj['ravi_' + k].geometry; g.setDrawRange(0, g.parts[on ? 1 : 0]) }
+/** k: 0 at rest, 1 held out. Returns where the wrist is and which way the forearm runs back. */
+export function offer(k, closed) {
+  const o = obj.ravi_sit, u = o.material.uniforms.offer.value; u[0] = AXIS.x; u[1] = AXIS.y; u[2] = AXIS.z; u[3] = SWING * k; bareWrist('sit', closed)
+  const d = REST.clone().normalize().applyAxisAngle(AXIS, SWING * k); o.updateMatrixWorld(); return { at: ELBOW.clone().addScaledVector(d, .262).applyMatrix4(o.matrixWorld), arm: d.negate().transformDirection(o.matrixWorld) }
+}
 /** Where the end of his cigarette is in each pose (printed by hut.py). */
 const M = { lean: [.31, .895, .23], sit: [.30, .99, .31] }
 function label() { let c = document.createElement('canvas'); c.width = 212; c.height = 144; let g = c.getContext('2d'); g.fillStyle = '#b9261b'; g.fillRect(0, 0, 212, 144); g.fillStyle = '#e8c65a'; g.fillRect(10, 10, 192, 124); g.fillStyle = '#b9261b'; g.fillRect(16, 16, 180, 112); g.fillStyle = '#f0d98a'; g.beginPath(); g.arc(106, 66, 36, 0, 7); g.fill(); g.fillStyle = '#7c1710'; g.beginPath(); g.moveTo(106, 38); g.lineTo(134, 84); g.lineTo(78, 84); g.fill(); g.fillStyle = '#f0d98a'; g.font = '700 15px sans-serif'; g.textAlign = 'center'; g.fillText('SAFETY MATCHES', 106, 120); return c }
 function slab(w, h, d) { let q = [[0, 0, d / 2, w, 0, 0, 0, h, 0], [0, 0, -d / 2, -w, 0, 0, 0, h, 0], [0, h / 2, 0, w, 0, 0, 0, 0, -d], [0, -h / 2, 0, w, 0, 0, 0, 0, d], [w / 2, 0, 0, 0, 0, -d, 0, h, 0], [-w / 2, 0, 0, 0, 0, d, 0, h, 0]], p = [], n = [], u = [], I = []; q.forEach(([x, y, z, ax, ay, az, bx, by, bz], i) => { let N = V3(ax, ay, az).cross(V3(bx, by, bz)).normalize(), top = i === 2 || i === 3; for (let [s, t] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(x + ax * s + bx * t, y + ay * s + by * t, z + az * s + bz * t); n.push(N.x, N.y, N.z); u.push(top ? s + .5 : .5 + s * .02, top ? t + .5 : .06) } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3) }); return geometry(new Float32Array(p), new Float32Array(n), new Float32Array(u), new Uint8Array(p.length / 3 * 4).fill(255), new Uint16Array(I)) }
-function tube([a, b], r, col) { let p = [], n = [], c = [], I = [], k = 6; for (let [y, i0] of [[a[1], 0], [b[1], k]]) for (let i = 0; i < k; i++) { let t = i / k * 2 * PI; p.push(cos(t) * r, y, sin(t) * r); n.push(cos(t), 0, sin(t)); c.push(...col.map(v => (v / 255) ** 2 * 255), 255); if (!i0) { let j = (i + 1) % k; I.push(i, i + k, j, j, i + k, j + k) } } return new Mesh(geometry(new Float32Array(p), new Float32Array(n), new Float32Array(p.length / 3 * 2), new Uint8Array(c), new Uint16Array(I)), mat({ vcol: true, live: 1 })) }
 /** Step from one place into the other. Only ever called behind closed eyes. */
 export function show(on) { H.on = on; W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
 export function pose(k) {
@@ -68,7 +96,8 @@ export function pose(k) {
   H.eyeX = H.eyeY = 0
   if (landmarks[k]) {
     const u = obj['ravi_' + k].material.uniforms
-    for (const key of ['gaze', 'focus', 'expression', 'gesture']) u[key].value.fill(0)
+    for (const key of ['gaze', 'focus', 'expression', 'gesture', 'offer']) u[key].value.fill(0)
+    if (k === 'sit') offer(0)
   }
 }
 function act(dt) {

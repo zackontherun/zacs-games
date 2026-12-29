@@ -24,14 +24,19 @@ export const ST = {
   shut: { p: [.02, 1.52, -1.30], at: [-.07, 1.43, -.15], look: [.6, .5, .5], out: 1 },   // the wrong side of the third door
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
   aisle: { p: [.42, 1.54, 3.35], at: [-1.35, 1.02, 5.75], look: [9, 1.1, 1.1], stand: 1 },
+  turn: { p: [.42, 1.50, .92], at: [-.10, 1.20, 5.2], look: [9, 1, 1], up: 'desk' },   // away from the desk, with the whole room in front of him
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
   // the range hut: on the bench, out through the front, over the plank, on his knees at the edge of the drain
   hut: { p: [1.18, 1.16, .74], at: [-.02, .86, -.33], look: [9, .8, 1], hut: 1 },
+  draw: { p: [1.00, 1.17, .50], at: [.40, .985, .14], look: [.8, .5, .8], hut: 1 },
   hutout: { p: [1.45, 1.55, -1.95], at: [6, 1.1, -2.5], look: [.6, .5, .5], hut: 1, mid: [1.35, 1.5, -.9] },
   plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
   across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
   edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
   back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [.68, .55, .24], at: [.43, .36, .97], look: [.6, .8, .5], hut: 1, mid: [1.35, 1.35, -.9] },
+  bedside: { p: [.98, 1.26, 2.74], at: [1.52, .80, 2.60], look: [.7, .6, .8] },
+  otherhand: { p: [-.36, .64, .98], at: [.05, .06, .99], look: [.5, .5, .5], hut: 1 },
+  hutphone: { p: [.98, 1.47, .66], at: [.42, 1.46, 1.43], look: [.9, .5, 1.1], hut: 1 },
   sill: { p: [.10, .98, .62], at: [-.20, .40, -.42], look: [.6, .7, .5] },   // down on one knee, at our own door
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }

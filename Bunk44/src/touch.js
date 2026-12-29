@@ -8,10 +8,10 @@ import { hand, reach, drop } from './hand'
 import { play, line, A } from './audio'
 import { G } from './state'
 import { clock } from './clock'
-import { smear } from './outside'
+import { lay, slide, carry, DESK } from './match'
 const { abs, min, max, exp, hypot, PI, floor } = Math
 /** The story listens here. */
-export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, locked() {}, press() {}, look() {}, pull() {}, any() {}, lever() {}, dab() {}, shut() {}, other() {}, chalk() {}, dust() {} }
+export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, locked() {}, press() {}, look() {}, pull() {}, any() {}, lever() {}, dab() {}, shut() {}, other() {}, dust() {}, take() {}, push() {}, tapped() {} }
 export const buzz = p => { try { navigator.vibrate?.(p) } catch {} }
 const UP = V(0, 1, 0), TABLE = { sx: .20, sy: -.42, sz: -.30 }   // over the desk the arm comes in low, from the right
 let handOff = 0
@@ -91,7 +91,7 @@ export function penRest() { pen.on = false; pen.lay = true; letGo(0) }
 let writing = null
 /** Back at the roll, once he has read why it matters, the pencil is already in his hand with the rubber end down over Ravi's tick. */
 function offer() {
-  let want = G.phase === 'night' && !G.busy && !G.corrected && rig.at === 'book' && rig.t >= 1 && book.top === 1 && book.sheets[1]?.f < .05 && G.read.has('faizal') && !ptr?.h && !rubs
+  let want = G.phase === 'night' && !G.busy && !G.corrected && rig.at === 'book' && rig.t >= 1 && book.top === 1 && book.sheets[1]?.f < .05 && (G.reveal || G.read.has('faizal')) && !ptr?.h && !rubs
   if (want && !pen.on) { let b = boxAt(5); pen.offer = pen.rub = true; pen.tu = b.x / PW + .02; pen.tv = b.y / PH + .03; pen.tup = .012; penHold() }
   else if (!want && pen.offer) { pen.offer = false; if (!ptr?.h) { pen.rub = false; penRest() } else if (!G.rubbing) { pen.on = pen.rub = false; pen.lay = true } }
 }
@@ -192,13 +192,11 @@ function bolting(p) {
   }
 }
 /** Tap it, hold it or drag it: if the bolt is back the door opens, and if it is not the bolt can be seen and heard to stop it. */
-/** A finger on the strength board: the figures are only chalk. Holding still works, scrubbing is faster. */
-function chalking(n, p0) {
-  let b = pic['p_str' + n].position, z = b.z - .004, at, q, snd = 0, path = 0, told = false
-  const aim = (x, y) => { let p = onPlane(rayAt(x, y), 2, z); if (!p) return; at = V(clamp(p.x, b.x - .16, b.x + .16), clamp(p.y, b.y - .20, b.y + .12), z); q = { u: .5 - (at.x - b.x) / .36, v: .5 - (at.y - b.y) / .46 } }
-  const rub = d => { if (G.board[n] || !q || abs(q.u - .79) > .16 || abs(q.v - .55) > .13) return; if (clock.now > snd) { snd = clock.now + .16; play('rub', { at: [b.x, b.y, z], g: .55, rate: 1.15 + Math.random() * .3 }) } if (!told && G.chalk[n] < .01) { told = true; on.dust(n) } if (smear(n, q.u + Math.random() * .05 - .025, q.v + Math.random() * .04 - .02, d) >= 1) { G.board[n] = 1; letGo(.6); on.chalk(n) } }
-  aim(p0.x0, p0.y0); reach(() => ({ at, up: V(0, .8, .6) }), 'point', 'i'); handOff = Infinity
-  return { step(dt) { rub(dt * .42) }, move(x, y) { let o = at; aim(x, y); if (!at || !o) return; let d = o.distanceTo(at); path += d; rub(min(d, .05) * 1.5) }, up() { letGo(.3) } }
+/** Lee's match, against the gap under the door. It goes when it is pushed. */
+function pushing(p) {
+  let k = 0, gone = false; const send = () => { if (gone) return; gone = true; letGo(.25); buzz(10); on.push() }
+  const show = () => { slide(1, .30, .16, k); }; show(); reach(() => ({ at: V(-.022, .012, .335 - .14 * k), up: V(0, 1, .2), sx: .10, sy: .02, sz: .3 }), 'point', 'i'); handOff = Infinity; play('tap', { at: [0, .02, .3], g: .3, rate: 1.7 })
+  return { step() { if (!gone) show() }, move(x, y) { if (gone) return; k = clamp((p.y0 - y) / (innerHeight * .16)); if (k >= 1) send() }, up(q) { if (!gone && !q?.cancelled) send() } }
 }
 function handling() {
   let t0 = clock.now, free_ = W.bolt > .9 && G.allowBolt, done = false, next = 0; reach(() => ({ at: V(-.33, .995 - .03 * W.handle, .05), up: V(0, .5, 1) }), 'grip', 'm'); handOff = Infinity
@@ -241,17 +239,10 @@ const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll
 const free = () => calm() && !G.busy
 const shutNow = () => free() && W.door < .15, mine = () => shutNow() || G.morning === 1 && W.door < .15   // the last thing he does is open it himself
 const TARGETS = [
-  { id: 'watchPhone', when: () => G.watch === 'ring' || G.watch === 'talk', hit: box(1.72, .87, .26, .36, .28, .34),
-    tap: () => {
-      if (G.watch === 'ring') { G.watch = 'talk'; lift() }
-      else { G.watch = ''; hangUp() }
-    } },
-  { id: 'watchTap', when: () => G.watch === 'tap', hit: () => .01, tap: () => {
-    if (G.signal.length >= 3) return
-    G.signal.push(clock.now)
-    touch(V(-.18, 1.32, .055), 'fist', 'k', .26)
-    play('knock_me', { at: [-.18, 1.32, .055], g: 1 }); buzz(14)
-  } },
+  { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), tap: () => { G.watch === 'lift' ? lift() : hangUp() } },
+  { id: 'tapping', when: () => G.tapping && W.held, hit: r => hitBox(r, [1.72, .85, .26, .26, .16, .22]) ? null : .001, tap: () => { hand.tap = .8; play('tap', { via: 'phone', g: 1.6, rate: .8 }); buzz(12); on.tapped(clock.now) } },
+  { id: 'match', when: () => free() && G.phase === 'night' && G.match === 'desk', at: ['desk', 'book', 'dial'], hit: r => { let h = hitBox(r, [DESK[0], DESK[1], DESK[2] + .01, .085, .04, .075]); return h && .01 }, tap: () => { touch(V(...DESK), 'pinch', 'i', .5, V(.3, 1, .2)); on.take() } },
+  { id: 'push', when: () => free() && G.match === 'pocket', at: ['gap'], hit: () => .001, grab: pushing },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },
   { id: 'endpage', when: () => G.phase === 'end', hit: box(1.40, .78, .475, .30, .04, .42), grab: p => ({ move() {}, up() { on.page('end') } }) },
@@ -259,14 +250,13 @@ const TARGETS = [
   { id: 'rub', when: () => G.phase === 'night' && free() && !G.corrected && book.sheets[book.top]?.canvas === rollPage.page && book.sheets[book.top].f < .05, at: ['book'], hit: r => { let q = bookPoint(r), b = boxAt(5); return q && abs(q.u - b.x / PW) < .12 && abs(q.v - b.y / PH) < .052 ? .01 : null }, grab: rubbing },
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },
   { id: 'book', when: () => free() && rig.at !== 'book', hit: box(1.40, .78, .475, .26, .05, .36), go: 'book' },
-  { id: 'dial', when: () => free() && !spin && !(G.ringing && !W.held), at: ['dial'], hit: r => { const { r: radius } = dialAt(0, 0, r); return radius < .062 && radius > .018 ? .01 : null }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; if (!W.held) lift(); return dialing(i, q.a) } },
+  { id: 'dial', when: () => (free() || G.watch === 'dial') && !spin && !(G.ringing && !W.held), at: ['dial'], hit: r => { const { r: radius } = dialAt(0, 0, r); return radius < .062 && radius > .018 ? .01 : null }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; if (!W.held) lift(); return dialing(i, q.a) } },
   { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; if (await walk(r ? 'desk' : 'dial') && (r || G.ringing)) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial' && !await walk('desk')) return; W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },
   { id: 'leaf', when: () => free() && W.doorTo > .5 && W.door > .7, at: ['open', 'door'], hit: box(.43, 1.03, .45, .12, 2.02, .92), tap: () => { touch(V(.40, 1.0, .80), 'palm', 'p', .5); on.shut() } },
   { id: 'out', when: () => free() && W.door > .7, at: ['open', 'door'], hit: box(0, 1.0, -.6, .90, 2.1, .9), go: 'hall' },
   { id: 'in', when: () => free() && W.door > .7 && ST[rig.at].out, hit: box(0, 1.03, -.12, 1.0, 2.1, .16), go: 'open' },
-  ...[42, 44].map(n => ({ id: 'chalk' + n, when: () => free() && G.phase === 'night' && !G.board[n], at: ['d' + n], hit: quadHit('p_str' + n, .02), grab: p => chalking(n, p) })),
-  { id: 'count43', when: free, at: ['d43'], hit: quadHit('p_str43', .02), tap: () => { let b = pic.p_str43.position; touch(V(b.x - .09, b.y - .04, b.z - .004), 'point', 'i', .6); play('tap', { at: [b.x, b.y, b.z], g: .4 }); on.dust(43) } },
+  ...[42, 43, 44].map(n => ({ id: 'count' + n, when: free, at: ['d' + n], hit: quadHit('p_str' + n, .02), tap: () => { let b = pic['p_str' + n].position; touch(V(b.x - .09, b.y - .04, b.z - .004), 'point', 'i', .6); play('tap', { at: [b.x, b.y, b.z], g: .4 }); on.dust(n) } })),
   ...[42, 43].map(n => ({ id: 'd' + n, when: () => free() && ST[rig.at].out, hit: box(n === 42 ? -12.5 : -6.4, 1.1, -.12, 1.9, 2.3, .14), tap: () => { if (rig.at !== 'd' + n) { walk('d' + n); return } let x = ST[rig.at].at[0] + .5; touch(V(x, 1.32, -.11), 'fist', 'k', .5); for (let i = 0; i < 2; i++) play('knock_me', { at: [x, 1.3, -.1], g: .9, delay: .12 + i * .34 }); on.other(n) } })),
   { id: 'bolt', when: mine, at: ['door'], hit: r => { let h = hitBox(r, [-.385 + W.bolt * .083, 1.15, .035, .30, .15, .09]); return h && h - .2 }, grab: bolting },
   { id: 'handle', when: mine, at: ['door'], hit: r => { let h = hitBox(r, [-.345, .985, .03, .24, .16, .10]); return h && h - .15 }, grab: handling },
@@ -301,7 +291,7 @@ function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at
     // A ray through a wall is not a path through Bunk 44's doorway.
     if (p.z > -.1) return null
     return p.x > -2.6 ? 'd44' : p.x > -9.6 ? 'd43' : 'd42' } if (!p || p.z < .1 || p.z > 7.3 || abs(p.x) > 2.9) return null; let best = null, bd = 9; for (let s of STAND) { let d = hypot(ST[s].p[0] - p.x, ST[s].p[2] - p.z); if (d < bd) { bd = d; best = s } } return best }
-const corridorTargets = new Set(['in', 'chalk42', 'chalk44', 'count43', 'd42', 'd43', 'knockout', 'putback'])
+const corridorTargets = new Set(['in', 'count42', 'count43', 'count44', 'd42', 'd43', 'knockout', 'putback'])
 export function pick(x, y) {
   let best = null, bd = Infinity
   for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (G.phase === 'night' && ST[rig.at].out && !corridorTargets.has(t.id)) continue; if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
@@ -337,4 +327,4 @@ export function stepTouch(dt) {
   A.muffle += ((G.pressing ? 1 : rig.at === 'gap' ? .7 : rig.at === 'door' ? .25 : 0) - A.muffle) * (1 - exp(-dt * 6)); A.inside = smooth(abs(W.door) / 1.2)
   if (clock.now > handOff) { drop(); handOff = Infinity }
 }
-export function resetTouch() { ptr = null; spin = null; writing = null; pulled = null; handOff = 0; pen.on = pen.lay = pen.rub = pen.offer = false; rubs = null; W.dial = 0; if (L) { L.m.material.uniforms.probe.value.copy(L.pr); L.parent.add(L.m); L.m.position.copy(L.p0); L.m.quaternion.copy(L.q0); L = null } G.lifted = null; drop(); W.held = false }
+export function resetTouch() { ptr = null; spin = null; writing = null; pulled = null; handOff = 0; lay(''); pen.on = pen.lay = pen.rub = pen.offer = false; rubs = null; W.dial = 0; if (L) { L.m.material.uniforms.probe.value.copy(L.pr); L.parent.add(L.m); L.m.position.copy(L.p0); L.m.quaternion.copy(L.q0); L = null } G.lifted = null; drop(); W.held = false }

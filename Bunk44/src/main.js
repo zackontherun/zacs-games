@@ -12,10 +12,14 @@ import * as touch from './touch'
 import { stepVisitor, V } from './visitor'
 import { title, stepStory, setAudio, lightning } from './story'
 import { stepHut, loadHutNow, H, show, pose, chest } from './hut'
-import { E, doorstep, found, evening } from './evening'
+import { fetchMen, stepMen, wake, awake } from './men'
+import { buildMatches, stepFist, fist, lay, slide, carry } from './match'
+import { E, evening } from './evening'
+import { stepGlare, glare, reveal } from './reveal'
+import * as endings from './endings'
 import { G, saved, save } from './state'
 const $ = q => document.querySelector(q)
-function frame(dt) { tick(dt); stepStory(dt); stepVisitor(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepHut(dt); moveHand(dt); updateUi(dt); listen(dt) }
+function frame(dt) { tick(dt); stepStory(dt); stepVisitor(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepHut(dt); stepMen(clock.now); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
 let last = 0, skip = 0
 function loop(now) {
   requestAnimationFrame(loop); if (window.HOLD) { last = now; return } let dt = (now - last) / 1000
@@ -32,10 +36,10 @@ function input() {
 async function boot() {
   let bar = $('#load i'), done = 0; const progress = k => { done = Math.max(done, k); bar.style.transform = `scaleX(${done})` }
   try {
-    if (!gl.getContext()) throw Error('webgl'); fetchAudio(); await Promise.all([load(k => progress(k * .95)), loadHand(), fonts(), photos()]); world.build(); addEventListener('resize', () => { resize(); if (paused.on) gl.render(scene, cam) }); resize(); setAudio(async () => { await start(); volume(saved.sound) })
+    if (!gl.getContext()) throw Error('webgl'); fetchAudio(); await Promise.all([load(k => progress(k * .95)), loadHand(), fonts(), photos()]); world.build(); buildMatches(); addEventListener('resize', () => { resize(); if (paused.on) gl.render(scene, cam) }); resize(); setAudio(async () => { await start(); volume(saved.sound) })
     title(); frame(1 / 60); gl.compile(scene, cam); for (let k in obj) obj[k].userData.v = obj[k].visible, obj[k].visible = true; gl.render(scene, cam); for (let k in obj) obj[k].visible = obj[k].userData.v   // upload it all now, not at the first scare
-    frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHutNow()
+    frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHutNow(); fetchMen()
   } catch (e) { console.error(e); cannotOpen('Bunk 44 could not finish loading. Check your signal, then tap to try again.') }
 }
-if (/[?&]test/.test(location.search)) window.B = { H, E, hut: { show, pose, chest, doorstep, found, evening }, reach, drop, G, W: world.W, U, V, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
+if (/[?&]test/.test(location.search)) window.B = { H, E, wake, awake, fist, match: { lay, slide, carry }, hut: { show, pose, chest, evening }, endings, reveal, glare, reach, drop, G, W: world.W, U, V, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
 boot()

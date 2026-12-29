@@ -23,6 +23,14 @@ L = {
  'd_its': (RAVI, .93, 'Lee. It\'s me. It\'s Ravi.'), 'd_open': (RAVI, .94, 'Open, la. Please.'), 'd_crawl': (RAVI, .97, 'I crawled all the way back.'), 'd_sunday': (RAVI, .90, 'Sunday, Lee. I promised her.'), 'd_hear': (RAVI, 1, 'Did you hear me knocking?'), 'd_leave': (RAVI, 1, 'Please don\'t leave me outside again.'),
  'd_cold': (RAVI, .92, 'Lee, I\'m so cold. I can\'t stand already.'), 'y_name': (LEE, .97, 'Ravi. He fell at the range. He is in the hut. He can\'t walk.'),
  'y_hold': (LEE, .97, 'I\'m holding the door shut.'), 'y_ravi': (LEE, .92, 'Ravi?'),
+ # The Missing Man
+ 'h_paint': (RAVI, 1, 'Sergeant made me paint all seven targets today. Then he made me paint them again.'), 'y_what': (LEE, 1, 'What did you do?'), 'h_smile': (RAVI, 1.03, 'Nothing! I smiled only.'),
+ 'h_prank': (RAVI, 1, 'You see that phone? It rings in our bunk. Last week I called at three in the morning. Hafiz stood at attention to answer.'),
+ 'h_cook': (RAVI, 1, 'You\'re coming, right? She\'s cooking for you also.'), 'y_come': (LEE, 1, 'Of course I\'m coming.'), 'h_who': (RAVI, .93, 'Eh, Lee. Who came with you just now?'), 'y_nobody': (LEE, .97, 'Nobody.'), 'h_rain': (RAVI, .95, 'Okay. Maybe it\'s the rain.'), 'h_thank': (RAVI, .8, 'Okay. Thank you, Lee.'),
+ 'y_toilet': (LEE, 1, 'The toilet, Sergeant.'), 'y_wrong': (LEE, .95, 'Wrong number.'), 'p_crawl': (RAVI, .93, 'If nobody comes, I\'ll crawl back myself.'), 'p_notme': (RAVI, 1.04, 'Who is that? Lee, that\'s not me! Don\'t open!'),
+ 'd_lah': (RAVI, .94, 'Lee. Open the door, la. I crawled all the way back.'), 'd_kept': (RAVI, .92, 'You kept it.'), 'y_missing': (LEE, 1, 'Sergeant, Ravi is missing. He\'s still at the range.'), 'y_yes': (LEE, .97, 'Yes, Sergeant.'),
+ 't_loud': (LEE, .95, 'Three, then two. He taught me out loud.'), 't_never': (LEE, .95, 'There was one thing we never said.'), 't_answered': (LEE, .93, 'I answered for him. So it answered for me.'),
+ 'y_itsme': (LEE, .97, 'It\'s Lee. I\'m at the range.'), 'r_ravi': (RAVI, 1, 'Present, Sergeant.'), 'e_long': (RAVI, 1, 'Both also long. You never check.'), 'e_why': (LEE, .97, 'Then you would have waited.'),
 }
 if __name__ == '__main__':
     d, out = sys.argv[1].rstrip('/') + '/', sys.argv[2]; os.makedirs(out, exist_ok=True); only = sys.argv[3].split(',') if len(sys.argv) > 3 else L

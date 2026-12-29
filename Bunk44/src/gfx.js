@@ -34,7 +34,7 @@ in vec3 pos2,nor2;uniform float blend;
 #ifdef RAVI
 uniform vec3 eyeMid,neck;
 uniform mat3 faceAxes;
-uniform vec4 expression,gesture;
+uniform vec4 expression,gesture,offer;
 uniform vec2 gaze,focus;
 out vec3 features;
 #endif
@@ -68,6 +68,9 @@ float angle=arm*gesture.x;
 mat2 bend=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
 vec2 elbow=vec2(.04,.36);
 p.xy=elbow+bend*(p.xy-elbow);n.xy=bend*n.xy;
+// The other forearm turns at its own elbow when he holds something out.
+vec3 fe=vec3(.35,.32,.07),fa=position-fe;float fw=prop.a*offer.w;
+if(fw!=0.){float fc=cos(fw),fs=sin(fw);p=fe+fa*fc+cross(offer.xyz,fa)*fs+offer.xyz*dot(offer.xyz,fa)*(1.-fc);n=n*fc+cross(offer.xyz,n)*fs+offer.xyz*dot(offer.xyz,n)*(1.-fc);}
 float weight=smoothstep(.51,.625,position.y)*(1.-smoothstep(.30,.335,position.z));
 #elif defined(RAVI_FALLEN)
 float weight=smoothstep(.59,.73,p.y)*(1.-smoothstep(.125,.23,p.x));
@@ -290,6 +293,11 @@ function unpack(u8, material) {
 export async function loadHut() {
   let A = 'assets/', none = () => {}, [bin, ...t] = await Promise.all([get(A + 'hut.bin.gz').then(b => b.arrayBuffer()), ...['colD.webp', 'lightD1.jpg', 'lightD2.jpg', 'colQ.webp'].map(f => image(A + f, none))])
   tex_.D = { col: t[0], l1: t[1], l2: t[2] }; tex_.Q = { col: t[3] }; return unpack(plain(new Uint8Array(bin)), m => mat({ atlas: m.atlas, live: m.atlas === 'Q' ? 1 : 0 })).meshes.map(m => m.name)
+}
+/** Six bunkmates in four attitudes. They wait out of sight until one moment in the night. */
+export async function loadMen() {
+  const u8 = plain(new Uint8Array(await (await get('assets/men.bin.gz')).arrayBuffer())), kinds = {}
+  unpack(u8, () => mat({ vcol: true, live: 1, probe: [.10, .10, .42] })).meshes.forEach(({ name }) => { let k = name.slice(4); kinds[k] = obj[name]; scene.remove(obj[name]); delete obj[name] }); return kinds
 }
 const TUBES = { tubeN: 'corr', tubeM: 'vec3(.80,1.,.76)*away.x', tubeF: 'vec3(.80,1.,.76)*away.y' }
 export async function load(progress) {

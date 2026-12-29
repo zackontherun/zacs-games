@@ -3,7 +3,7 @@ import { canvasTex } from './gfx'
 import { get } from './net'
 const F = { form: 'form.woff2', lee: 'lee.woff2', ravi: 'ravi.woff2', yeo: 'yeo.woff2', faizal: 'faizal.woff2', stencil: 'stencil.woff2' }
 let shots = []
-export const photos = () => Promise.all(['photo', 'photo_alone'].map(async (n, i) => { shots[i] = await createImageBitmap(await get(`assets/${n}.jpg`)) }))
+export const photos = () => Promise.all(['photo', 'photo_third'].map(async (n, i) => { shots[i] = await createImageBitmap(await get(`assets/${n}.jpg`)) }))
 export const fonts = () => Promise.all(Object.entries(F).map(([k, f]) => new FontFace('b' + k, `url(assets/fonts/${f})`).load().then(x => document.fonts.add(x)).catch(() => 0)))
 let s = 11; const R = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296
 const INK = '#1b2450', PENCIL = '#3a3836', RED = '#8c2420'
@@ -39,21 +39,10 @@ export function roll(ticks = [], morning = false) {
   ticks.forEach((t, i) => t && tick(g, 650, row(i) - 12)); return c
 }
 const lines = (g, L, y, font, size, step, col) => L.forEach(l => { if (l) { let [t, ...o] = Array.isArray(l) ? l : [l]; write(g, t, 60, y, size, font, col); if (o[0] === 'x') { g.font = `${size}px b${font}`; let w = g.measureText(t).width; scribble(g, 56, y - size * .28, w, col); scribble(g, 60, y - size * .18, w - 10, col, 3) } } y += step })
-export function tonight(real, entry, draft = false, early = false) {   // the night log: things he wrote, then tried to unwrite
+export function tonight() {   // the night log: things he wrote, then tried to unwrite
   let [c, g] = form('OCCURRENCES', '28 AUG 96    DUTY RECRUIT: LEE W. M.')
   for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
-  const notes = {
-    missed: ['2315  Phone. Did not pick up.'],
-    cut: ['2315  Phone. I hung up.'],
-    ravi: ['2315  Ravi called.'],
-    soon: ['2315  Ravi called. Asked if', 'I sent help. I said soon.'],
-    old: ['2315  Phone. Ravi. “I’m still at', 'the range.” I put it down.']
-  }
-  const record = notes[entry || (real === 'range' ? 'missed' : 'old')]
-  const rows = ['2230  Last parade. 8 present.', '2240  Lights out.', ...record.map(t => draft ? t : [t, 'x'])]
-  if (!draft) rows.push('2316  Wrong number.')
-  if (!draft && !early) rows.push('0000  All asleep.', '0100  All asleep.')
-  lines(g, rows, 244, 'lee', 37, 62, INK); return c
+  lines(g, ['2230  Last parade. 8 present.', '2240  Lights out.', ['2315  Phone rang. Ravi.', 'x'], ['          I put it down.', 'x'], '2315  Wrong number.', '0000  All asleep.', '0100  All asleep.'], 244, 'lee', 37, 62, INK); return c
 }
 export function yeo() {
   let [c, g] = form('OCCURRENCES', '19 NOV 94    DUTY RECRUIT: YEO H. L.'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
@@ -61,14 +50,14 @@ export function yeo() {
   for (let i = 0; i < 6; i++) write(g, '0600  Strength 8. Present 8.', 60, 244 + 62 * (4 + i), 44, 'faizal', '#1c1c28', 0); write(g, 'Ahmad was warded that night. — Sgt', 120, 950, 40, 'ravi', RED, -.05); return c
 }
 export function faizal() {
-  let [c, g] = form('OCCURRENCES', '03 MAR 95    DUTY RECRUIT: FAIZAL B. OSMAN'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
-  lines(g, ['0150  Phone. My buddy’s voice.', '0210  Knocking. The same voice.', '0215  It only says what it has', '          heard somebody say.', '0230  Counted. Book 8, beds 7.', '          I marked him present.', '          He was not.', '0240  Rubbed it out. Wrote 7.', '0240  Knocking stopped.', '', 'Whoever reads this, count.'], 244, 'faizal', 50, 62, '#22222c'); return c
+  let [c, g] = form('OCCURRENCES', '03 MAR 87    DUTY RECRUIT: FAIZAL B. OSMAN'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
+  lines(g, ['0150  Phone. My buddy’s voice.', '0210  Knocking. The same voice.', '0215  It only says what it has', '          heard somebody say.', '0230  Book 8, beds 7. I marked', '          him present. He was not.', '0235  Somebody answered', '          to my name.', '0240  Rubbed out the tick.', '0240  Knocking stopped.', '', 'Whoever reads this, count.'], 244, 'faizal', 50, 62, '#22222c'); return c
 }
 export function blank(title = 'OCCURRENCES', sub = '29 AUG 96    BUNK 44') { let [c, g] = form(title, sub); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)'); return [c, g] }
 export function cover() {
   let [c, g] = sheet(W, Hh, '#2c3a2c', 1.6); g.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < 2600; i++) g.fillRect(R() * W, R() * Hh, 1 + R() * 5, 1)
   g.fillStyle = '#c9bf9f'; g.fillRect(114, 560, 540, 330); g.strokeStyle = '#3a2f22'; g.lineWidth = 3; g.strokeRect(126, 572, 516, 306)
-  write(g, 'STRENGTH BOOK', 208, 630, 44, 'form', '#22262c'); write(g, 'A COY', 160, 700, 27, 'form', '#3b3f45'); write(g, 'P. TEKONG', 430, 700, 27, 'form', '#3b3f45'); write(g, 'From  Jan 94', 160, 768, 40); write(g, 'To', 160, 836, 40)
+  write(g, 'STRENGTH BOOK', 208, 630, 44, 'form', '#22262c'); write(g, 'A COY', 160, 700, 27, 'form', '#3b3f45'); write(g, 'P. TEKONG', 430, 700, 27, 'form', '#3b3f45'); write(g, 'From  Jan 87', 160, 768, 40); write(g, 'To', 160, 836, 40)
   g.textAlign = 'center'; g.fillStyle = '#c8bd98'; g.font = '700 250px bstencil,Impact,sans-serif'; g.globalAlpha = .9; g.fillText('44', W / 2, 455); g.font = '700 112px bstencil,Impact,sans-serif'; g.fillText('BUNK', W / 2, 222); g.globalAlpha = 1; g.textAlign = 'left'
   g.globalCompositeOperation = 'multiply'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(30,36,26,${R() * .7})`; g.beginPath(); g.ellipse(R() * W, R() * Hh * .5, R() * 9, R() * 3, R() * 3, 0, 7); g.fill() } g.globalCompositeOperation = 'source-over'; return c
 }
@@ -77,14 +66,14 @@ export const art = {
   p_orders: turned => card(512, 708, '#d2ccb8', (g, w) => { write(g, 'STANDING ORDERS', 60, 70, 43, 'form', '#20242a'); write(g, 'DUTY RECRUIT', 130, 112, 34, 'form', '#20242a'); rule(g, 34, 134, w - 34, 134, 4)
     let y = 190; for (let l of ['1. Lights out 2230 h.', '2. Third door stays bolted', '   after lights out.', '3. Answer the phone by', '   the third ring.', '4. No names through a', '   closed door.', turned ? '5. THE BEDS MUST AGREE' : '5. THE BOOK MUST AGREE', turned ? '   WITH THE BOOK.' : '   WITH THE BEDS.']) { write(g, l, 36, y, 31, 'form', '#262a30'); y += 53 } rule(g, 86, y - 40, 470, y - 40, 4, RED) }),
   p_card: () => card(512, 711, '#d8d2bd', (g, w) => { write(g, 'TELEPHONE', 120, 84, 50, 'form', RED); rule(g, 30, 112, w - 30, 112, 4); [['COY OFFICE', 2], ['MEDICAL', 4], ['RANGE HUT', 5], ['GUARDROOM', 9]].forEach(([a, b], i) => { write(g, a, 40, 220 + i * 118, 47, 'form', '#22262c'); write(g, b + '', 418, 226 + i * 118, 72, 'form', '#22262c'); rule(g, 30, 250 + i * 118, w - 30, 250 + i * 118, 2) }) }),
-  p_calendar: () => card(400, 600, '#ddd6c2', (g, w) => { g.fillStyle = '#7d1f1b'; g.fillRect(0, 0, w, 96); g.fillStyle = '#e8dcbc'; g.font = '44px bform'; g.textAlign = 'center'; g.fillText('AUGUST 1996', w / 2, 66); g.fillStyle = '#1d1d1d'; g.font = '250px bform'; g.fillText('28', w / 2, 350); g.font = '44px bform'; g.fillText('WEDNESDAY', w / 2, 430); g.fillStyle = RED; g.font = '38px serif'; g.fillText('七月十五', w / 2, 500); g.fillText('中元節', w / 2, 552); g.textAlign = 'left' }),
+  p_calendar: later => card(400, 600, '#ddd6c2', (g, w) => { g.fillStyle = '#7d1f1b'; g.fillRect(0, 0, w, 96); g.fillStyle = '#e8dcbc'; g.font = '44px bform'; g.textAlign = 'center'; g.fillText(later ? 'DECEMBER 1998' : 'AUGUST 1996', w / 2, 66); g.fillStyle = '#1d1d1d'; g.font = '250px bform'; g.fillText(later ? '11' : '28', w / 2, 350); g.font = '44px bform'; g.fillText(later ? 'FRIDAY' : 'WEDNESDAY', w / 2, 430); g.fillStyle = RED; g.font = '38px serif'; if (!later) { g.fillText('七月十五', w / 2, 500); g.fillText('中元節', w / 2, 552) } g.textAlign = 'left' }),
   p_nameRavi: () => name('REC RAVI'), p_nameLee: () => name('REC LEE W M'), p_bunk1: () => name('LEE'), p_bunk2: () => name('RAVI'),
   p_torch: () => card(384, 82, '#b9ae8c', g => write(g, 'RAVI C.  4 PLT', 40, 56, 44, 'ravi', '#15151a')),
   p_bag: () => card(380, 96, '#b7b19a', g => { g.font = '700 58px bstencil'; g.fillStyle = '#1c1e1a'; g.textAlign = 'center'; g.fillText('RAVI  4 PLT', 190, 68) }, .6),
   p_44: () => number(44), p_out42: () => number(42), p_out43: () => number(43), p_out44: () => number(44),
   p_str42: () => strength(42, '7', '1'), p_str43: () => strength(43, '8', '-'), p_str44: () => strength(44, '8', '-'),
   p_note: () => card(512, 512, '#d9cf6f', (g, w) => { ['Lee', 'If I’m late on Sat,', 'pick up the cake.', 'Receipt in my wallet.', 'Don’t let Amma pay', 'you back!'].forEach((t, i) => write(g, t, 40, 78 + i * 74, i ? 53 : 62, 'ravi', '#1c2a5c')); write(g, 'Ravi', 350, 494, 46, 'ravi', '#1c2a5c') }, .5),
-  p_birthday: () => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 462, 34, 'ravi', '#1c2a5c') }, .5),
+  p_birthday: other => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 440, 34, 'ravi', '#1c2a5c'); if (other) write(g, 'Lee', 236, 488, 46, 'lee', '#1b2450'); else write(g, 'Ravi', 226, 488, 44, 'ravi', '#1c2a5c') }, .5),
   p_cig: () => card(200, 326, '#d9d6cc', (g, w, h) => { g.fillStyle = '#9b1f1f'; g.fillRect(0, 0, w, 118); g.fillStyle = '#eee7d3'; g.font = '700 46px bstencil'; g.textAlign = 'center'; g.fillText('SINGA', w / 2, 76); g.fillStyle = '#22262c'; g.font = '26px bform'; g.fillText('20 filter', w / 2, 180); g.fillText('2 left', w / 2, 290) }, .5)
 }
 const number = n => card(256, 128, '#1c231e', (g, w, h) => { g.fillStyle = '#b9ad86'; g.font = '700 92px bstencil'; g.textAlign = 'center'; g.fillText(n, w / 2, 97) }, .5)
@@ -112,8 +101,8 @@ export const tex = c => canvasTex(c)
 export function metal() { let c = document.createElement('canvas'); c.width = c.height = 8; let g = c.getContext('2d'); g.fillStyle = '#b8b2a4'; g.fillRect(0, 0, 8, 8); return c }
 export function edge() { let c = document.createElement('canvas'); c.width = 64; c.height = 64; let g = c.getContext('2d'); g.fillStyle = '#b9ae90'; g.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 3) { g.fillStyle = `rgba(60,45,28,${.15 + R() * .3})`; g.fillRect(0, i, 64, 1) } return c }
 // Two boys at the jetty, taken from behind. Someone wrote on it.
-/** The snapshot on Ravi's locker door. `alone` is what it shows later in the night. */
-export function photo(alone) {
-  let [c, g] = sheet(360, 522, '#e4dfd0', .4), p = shots[alone ? 1 : 0]; if (p) g.drawImage(p, 18, 18, 324, 400); let k = g.createLinearGradient(0, 18, 324, 418); k.addColorStop(.35, 'rgba(255,255,255,0)'); k.addColorStop(.5, 'rgba(255,255,255,.07)'); k.addColorStop(.62, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(18, 18, 324, 400)
+/** The snapshot on Ravi's locker door. `third` is what it shows later in the night. */
+export function photo(third) {
+  let [c, g] = sheet(360, 522, '#e4dfd0', .4), p = shots[third ? 1 : 0]; if (p) g.drawImage(p, 18, 18, 324, 400); let k = g.createLinearGradient(0, 18, 324, 418); k.addColorStop(.35, 'rgba(255,255,255,0)'); k.addColorStop(.5, 'rgba(255,255,255,.07)'); k.addColorStop(.62, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(18, 18, 324, 400)
   g.strokeStyle = 'rgba(60,50,35,.35)'; g.lineWidth = 1.5; g.strokeRect(18, 18, 324, 400); write(g, 'First book out!!', 60, 474, 42, 'ravi', '#1c2a5c'); return c
 }

@@ -1,5 +1,5 @@
 """The snapshot in Ravi's locker: first book out, two recruits at the jetty, seen from behind. `python photo.py out_dir`
-Writes photo.jpg, and photo_alone.jpg with one of them gone from it."""
+Writes photo.jpg, and photo_third.jpg with somebody standing past the railing, where there is only sea."""
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np, room, mats
 from kit import OBJ, Obj, b2
@@ -10,9 +10,10 @@ dst = sys.argv[1]; W, HT = 324, 400
 bpy.ops.wm.read_factory_settings(use_empty=True)
 LEE = {'upperarm01.R': [(Z, -28), (Y, -14)], 'lowerarm01.R': [(Z, -14), (Y, -22)], 'upperarm01.L': [(Z, -44)], 'lowerarm01.L': [(X, -12)], 'neck02': [(Z, 5)], 'spine03': [(Z, 2)], 'upperleg01.L': [(Z, -4)], 'upperleg01.R': [(Z, 3)]}
 RAVI = {'upperarm01.L': [(Z, 32), (Y, 14)], 'lowerarm01.L': [(Z, 10), (Y, 34)], 'upperarm01.R': [(Z, 38)], 'lowerarm01.R': [(X, -58), (Y, 20)], 'neck02': [(Z, -9), (Y, 24)], 'spine03': [(Z, -3)], 'upperleg01.L': [(Z, -3)], 'upperleg01.R': [(Z, 9)]}
-for n, rot, x in (('lee', LEE, .27), ('ravi', RAVI, -.29)):
-    p = person('it', rot, n); o = Obj(n, (0, 0, 0), 'P'); at = np.array([x, 0, 0]); o.add(p['cloth'][0] + at, p['cloth'][1], 'uniform', True); o.add(p['skin'][0] + at, p['skin'][1], 'skin', True, tint=p['skin'][2])
-    for sd, q in (('L', 1), ('R', -1)): a = (p['M'][f'foot.{sd}'] @ np.r_[H.end(f'foot.{sd}', 'head'), 1])[:3]; room.boot(o, (a[0] + x, max(0, a[1] - .066), a[2] + .03), 7 * q, 'boot', None, q)
+STILL = {'upperarm01.R': [(Z, 40)], 'upperarm01.L': [(Z, -40)], 'neck02': [(X, 6)], 'head': [(X, 8)]}
+for n, rot, x in (('lee', LEE, .27), ('ravi', RAVI, -.29), ('third', STILL, 0)):
+    p = person('it', rot, 'lee' if n == 'third' else n); o = Obj(n, (2.45, -2.4, 8.7) if n == 'third' else (0, 0, 0), 'P'); at = np.array([2.45, -2.4, 8.7] if n == 'third' else [x, 0, 0]); o.add(p['cloth'][0] + at, p['cloth'][1], 'uniform', True); o.add(p['skin'][0] + at, p['skin'][1], 'skin', True, tint=p['skin'][2])
+    for sd, q in () if n == 'third' else (('L', 1), ('R', -1)): a = (p['M'][f'foot.{sd}'] @ np.r_[H.end(f'foot.{sd}', 'head'), 1])[:3]; room.boot(o, (a[0] + x, max(0, a[1] - .066), a[2] + .03), 7 * q, 'boot', None, q)
 g = Obj('jetty', (0, 0, 0), 'P'); g.box((0, -.06, 0), (9, .12, 3.4), 'cement', .01)
 for y in (.55, 1.02): g.cyl((0, y, 1.45), .024, 9, 'greymetal', 'x', 10)
 for x in (-2.6, -.98, .72, 2.4): g.cyl((x, .5, 1.45), .028, 1.04, 'greymetal', 'y', 10)
@@ -38,7 +39,6 @@ def develop(src, to):
     a = a ** .92 * .86 + .085; a = a * np.array([1.04, .985, .86]) + np.array([.012, .006, .02]); g = np.random.default_rng(2).normal(0, 1, (HT, W, 1)); g2 = np.asarray(Image.fromarray((g[..., 0] * 40 + 128).clip(0, 255).astype('u1')).filter(ImageFilter.GaussianBlur(.7))).astype('f4')[..., None] / 40 - 3.2
     a = a * (1 - .62 * r ** 2.1) + g2 * .020; Image.fromarray((a.clip(0, 1) * 255).astype('u1')).save(to, quality=84)
 def shoot(name): sc.render.filepath = f'/tmp/{name}.png'; bpy.ops.render.render(write_still=True); return f'/tmp/{name}.png'
-develop(shoot('photo'), f'{dst}/photo.jpg')
-out['ravi'].hide_render = True; gone = np.asarray(Image.open(shoot('gone')).convert('RGB')).astype('f4')
-out['ravi'].hide_render = False; out['ravi'].visible_camera = False; shade = np.asarray(Image.open(shoot('shade')).convert('RGB')).astype('f4')   # he is gone from the picture, but not from the ground he stood on
-k = np.clip((np.linspace(0, 1, HT * 2) - .76) / .03, 0, 1)[:, None, None]; Image.fromarray((gone * (1 - k) + shade * k).astype('u1')).save('/tmp/alone.png'); develop('/tmp/alone.png', f'{dst}/photo_alone.jpg')
+out['third'].rotation_euler.z = math.pi; out['third'].hide_render = True
+if not os.environ.get('THIRD'): develop(shoot('photo'), f'{dst}/photo.jpg')
+out['third'].hide_render = False; develop(shoot('third'), f'{dst}/photo_third.jpg')

@@ -24,7 +24,7 @@ function forearm(col, tri) {
   for (let i = 0; i < n; i++) { let k = [0, 1, 2].map(a => Math.round(p[i * 3 + a] * 2e4)).join(); if (!weld.has(k)) weld.set(k, i); id[i] = weld.get(k) }
   for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { let a = tri[t + e], b = tri[t + (e + 1) % 3], k = id[a] < id[b] ? id[a] + '_' + id[b] : id[b] + '_' + id[a]; edges.has(k) ? edges.set(k, null) : edges.set(k, [a, b]) }
   let open = [...edges.values()].filter(Boolean), zmax = Math.max(...open.map(([a]) => p[a * 3 + 2])); open = open.filter(([a, b]) => p[a * 3 + 2] > zmax - .05 && p[b * 3 + 2] > zmax - .05)
-  let ring = [...new Set(open.flat())], at = new Map(ring.map((v, i) => [v, i])), m = ring.length, steps = [[.10, 1.12], [.62, 1.7]], N2 = n + m * steps.length, I = [...tri]
+  let ring = [...new Set(open.flat())], at = new Map(ring.map((v, i) => [v, i])), m = hand.ring = ring.length, steps = [[.10, 1.12], [.62, 1.7]], N2 = n + m * steps.length, I = [...tri]
   open.forEach(([a, b]) => { let r = [a, b], prev = v => v; steps.forEach((_, s) => { let q = v => n + s * m + at.get(v), pa = s ? n + (s - 1) * m + at.get(a) : a, pb = s ? n + (s - 1) * m + at.get(b) : b; I.push(pb, pa, q(a), pb, q(a), q(b)) }) })
   for (let k in P) { let a = new Float32Array(N2 * 3), b = new Float32Array(N2 * 3), c = [0, 0, 0]; a.set(P[k]); b.set(N[k]); for (let v of ring) for (let d = 0; d < 3; d++) c[d] += P[k][v * 3 + d] / m; steps.forEach(([z, w], s) => ring.forEach((v, i) => { let o = (n + s * m + i) * 3; for (let d = 0; d < 3; d++) { a[o + d] = c[d] + (P[k][v * 3 + d] - c[d]) * (d < 2 ? w : 0) + (d === 2 ? z : 0); b[o + d] = N[k][v * 3 + d] } })); P[k] = a; N[k] = b }
   let C2 = new Uint8Array(N2 * 4); C2.set(col); steps.forEach((_, s) => ring.forEach((v, i) => C2.set(col.subarray(v * 4, v * 4 + 4), (n + s * m + i) * 4))); return [C2, new Uint16Array(I)]
@@ -33,6 +33,7 @@ const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M = new Matrix4()
 /** target(): { at: Vector3 point to touch, pose, tip: which part of the hand touches it, up: back-of-hand direction, arm: direction the forearm comes from } */
 export function reach(target, pose, tip = 'i') { if (!hand.mesh) return; if (hand.pose !== pose) { snapshot(); hand.pose = pose; hand.blend = 0 } hand.target = target; hand.tip = tip; if (!hand.on && hand.k < .02) { hand.k = 0; hand.fresh = true } hand.on = true }
 hand.gripPose = () => ({ p: P.grip, n: N.grip })
+hand.poses = () => ({ P, N })
 export const drop = () => { hand.on = false }
 let A, An
 function snapshot() { let g = hand.mesh.geometry; A = g.attributes.position.array.slice(); An = g.attributes.normal.array.slice() }

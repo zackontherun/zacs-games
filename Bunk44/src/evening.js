@@ -1,17 +1,19 @@
-// The evening before, which the player lives through once, and the mornings that follow from it.
-// What it has to leave behind: Ravi's knock, the count, the seven targets, the phone, the promise, and whose finger let go.
+// The evening before, which the player lives through once.
+// What it has to leave behind: Ravi himself, everything he says out loud (something is listening), and one thing he does
+// without a word: two matches in his fist, one drawn, the other never shown.
 import { U, cam, obj } from './gfx'
-import { H, show, pose, warm, loadHutNow, chest } from './hut'
-import { W, V as V3, hitBox, rayAt } from './world'
+import { H, show, pose, warm, loadHutNow, chest, offer } from './hut'
+import { W, V as V3, hitBox, rayAt, screen } from './world'
 import { rig, ST, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
 import { play, level, hush, line, dread } from './audio'
 import { clock, wait, until } from './clock'
 import { G } from './state'
 import { memory, caption, tip, untip, titleCard, eyes } from './ui'
 import { reach, drop } from './hand'
+import { fist, headOf } from './match'
 import { addTargets, touch, buzz } from './touch'
 const { random, hypot, min, max, PI, sin } = Math
-const RAVI = [.2, 1.0, .15], CRATE = [.80, .45, -.06], GATE = [11, 1.5, -6]
+const UP = V3(0, 1, 0), RAVI = [.2, 1.0, .15], CRATE = [.80, .45, -.06], GATE = [11, 1.5, -6]
 export const E = {}   // what the player's hands are doing in here
 let speak
 /** story.js lends its voice, so that one line never talks over another. */
@@ -65,6 +67,13 @@ const box = (...b) => r => hitBox(r, b)
 addTargets([
   { id: 'strike', when: () => H.on && E.strike, hit: () => .001, grab: striking },
   { id: 'crate', when: () => H.on && E.knock, hit: () => .001, tap: p => { E.taps.push(clock.now); let r = rayAt(p.x0, p.y0), t = (CRATE[1] - r.origin.y) / r.direction.y, q = t > 0 ? r.at(t, V3()) : V3(...CRATE); touch(V3(clamp(q.x, .62, .98), CRATE[1], clamp(q.z, -.16, .08)), 'fist', 'k', .5); play('knock1', { at: CRATE, g: 1.2, rate: 1.15 }); buzz(14) } },
+  { id: 'draw', when: () => H.on && E.draw, hit: () => .001, grab: p => {
+    const near = i => { let h = headOf(i), q = screen(h); return Math.hypot(q.x - p.x0, q.y - p.y0) }
+    E.pick = near(0) < near(1) ? 0 : 1; const i = E.pick; pinch(i); buzz(8); let far = 0, auto = false
+    const pull = k => { E.pulled = max(E.pulled, k); fist.pull[i] = E.pulled }
+    E.pulled = 0; fist.pull[1 - i] = 0
+    return { step(dt) { if (auto) pull(min(1, E.pulled + dt * 1.6)) }, move(x, y) { far = max(far, Math.hypot(x - p.x0, y - p.y0)); pull(clamp(far / (innerHeight * .13))) }, up() { if (E.pulled < 1 && E.draw) { const go_ = () => { if (E.pulled < 1 && E.draw) { pull(min(1, E.pulled + .08)); wait(.03).then(go_) } }; go_() } } }
+  } },
   { id: 'run', when: () => H.on && E.run, hit: () => .001, tap: () => { E.gone = true } },
   { id: 'hold', when: () => H.on && E.reach, hit: () => .001, grab: () => { E.holding = true; play('grip', { at: [4.4, -.4, -1.8], g: 1 }); buzz([18, 30, 18]); return { move() {}, up() { E.holding = false } } } },
   { id: 'receiver', when: () => H.on && E.receiver, hit: () => .001, tap: () => { E.lifted = true } }
@@ -88,101 +97,63 @@ export async function evening() {
   // his torch, stood on its end so that nobody outside can see it
   pose('sit'); H.expo = 2.5; play('torch', { at: [-.3, .6, .5], g: .9 }); for (let v of [.8, .1, .6, 0]) { W.tubeF = v; W.L.tube = W.T.tube = 1; await wait(.07) } play('tap', { at: [-.3, .6, .5], g: .9 }); await wait(.4); W.tubeF = 1; await wait(1)
   flicker()
-  await memory('I’d asked why we had to come all this way for a smoke. Ravi knew the place.', 4.9)
-  H.smile = 0; H.tilt = .035; H.arm = -.22; H.brow = .6; H.glance = -.42; await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
-  H.arm = -.55; H.brow = 0; H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
-  await memory('I told him one day he’d get us confined for the weekend.', 3)
-  H.smile = .95; H.tilt = -.075; H.arm = -.52
-  await ravi('h_sunday', 1.1)
-  H.glance = -.22; H.arm = -.68
-  await memory('He’d been putting aside two dollars a day for a cake.', 4.2)
-  H.tilt = .04; H.glance = 0; H.smile = .52
-  await memory('I asked what kind. He said, “The one with the whole tin of peaches on top.”', 5.6)
-  play('puff', { at: RAVI, g: .35 })
-  H.arm = -.12; H.emberTo = 1
-  await memory('He’d counted me in for Sunday lunch. His mum always did.', 4.4)
-  H.emberTo = .45
+  // nothing is wrong yet. He is only somebody you would have known in camp
+  H.smile = .35; H.tilt = .035; H.arm = -.22; H.brow = .5; H.glance = -.3; await ravi('h_paint', .35); H.glance = 0; await lee('y_what', .25)
+  H.smile = 1; H.brow = .95; H.arm = -.6; H.tilt = -.07; await ravi('h_smile', .8)
+  H.arm = -.12; H.emberTo = 1; play('puff', { at: RAVI, g: .5 }); await wait(1.1); H.emberTo = .45
+  H.arm = -.5; H.brow = 0; H.glance = .38; H.smile = .8; if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await ravi('h_prank', .7); H.glance = 0; home(); await wait(.3)
+  H.smile = .55; H.tilt = -.05; H.arm = -.4; await ravi('h_sunday', .5); H.arm = -.68; H.smile = .95; H.brow = .5; await ravi('h_cook', .3); await lee('y_come', .5)
+  await memory('He’d been putting aside two dollars a day for the cake.', 3.8)
+  await company()
   await patrol()
-  H.brow = .9; H.tilt = .045
-  await ravi('h_ans', .7)
-  await lee('h_can', .7)
-  await memory('“Wait. If I hear someone outside, how do I know it’s you?”', 4.2)
-  // the knock
-  H.tilt = -.08; H.brow = -.55; H.arm = -.36
-  await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .2; H.arm = -.67; await lesson(); H.nod = 0; H.smile = .75; H.tilt = .055; home(); await ravi('h_see', 1.2)
-  await eighthTarget()
-  H.arm = -.56; H.tilt = -.06; await ravi('h_book', 1)
-  await memory('“Then I’m leaving your box blank.”', 2.8)
+  H.brow = .6; H.tilt = .045; H.smile = .2; await ravi('h_ans', .5); await lee('h_can', .4); H.smile = .8; H.nod = .12; await ravi('h_thank', 1); H.nod = 0
+  // the knock. He explains it out loud, and that is what is wrong with it
+  H.tilt = -.08; H.brow = -.35; H.arm = -.36
+  await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .2; H.arm = -.67; await lesson(); H.nod = 0; H.smile = .75; H.tilt = .055; home(); await ravi('h_see', 1.1)
   await run()
+}
+
+/** He stops in the middle of being himself. Whoever turns round and counts will find one target too many. */
+async function company() {
+  E.listening = true; H.smile = 0; H.arm = -.12; H.tilt = 0; H.glance = .17; level('zinc', .3, .5); level('rain', .25, .5); level('night', .2, .4); await wait(1.7)
+  H.brow = .8; await ravi('h_who', .9); H.glance = 0; await lee('y_nobody', .6)
+  H.glance = -.42; H.brow = -.3; if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(1.3)
+  H.extra = true; strikeAt(1); await wait(1.5); H.extra = false; await wait(.5); strikeAt(.7, false); await wait(1.1)
+  H.glance = 0; H.brow = .2; home(); level('zinc', 1, .8); level('rain', .7, .8); level('night', .8, .8); await ravi('h_rain', .5); H.smile = .3; E.listening = false; await wait(.5)
 }
 
 // They have to get past the same patrol twice, here and back at the bunk.
 async function patrol() {
   E.listening = true
   H.smile = 0; H.arm = -.7; H.brow = -.8; H.glance = .65
-  play('mud0', { at: [6, 0, -4], g: 1.4, ref: 4 })
-  await wait(.65)
-  play('torch', { at: [-.3, .6, .5], g: .8 })
-  W.tubeF = .025; H.emberTo = .03
-  if (!rig.grab) turnTo(4, 1.1, -5, 1.3)
-  W.T.spill = 1
-  await memory('A torch swept across the gate. Sergeant was doing his rounds.', 4.2)
+  play('mud0', { at: [6, 0, -4], g: 1.4, ref: 4 }); caption('(Boots in the mud.)', '', 2, 2); await wait(.65)
+  play('torch', { at: [-.3, .6, .5], g: .8 }); W.tubeF = .025; H.emberTo = .03; if (!rig.grab) turnTo(4, 1.1, -5, 1.3); W.T.spill = 1
+  await memory('Sergeant. Ten metres away. Neither of us said a word.', 3.4)
   W.T.spill = .22
-  for (let i = 0; i < 5; i++) {
-    play('mud' + i % 3, { at: [6 + i, 0, -4 - i], g: 1.4 - .22 * i, ref: 4 })
-    await wait(.55)
-  }
-  home()
-  H.glance = 0; W.tubeF = .7; E.listening = false
-  await memory('So much for Sunday lunch if he caught us.', 4.7)
-  await memory('We’d go back separately. I was on duty, so I had to get back for roll call.', 4.3)
-  await memory('Ravi would wait here. After lights out I’d have to let him in.', 4.8)
+  await draw()
+  for (let i = 0; i < 5; i++) { play('mud' + i % 3, { at: [6 + i, 0, -4 - i], g: 1.4 - .22 * i, ref: 4 }); await wait(.5) }
+  home(); H.glance = 0; W.tubeF = .7; H.emberTo = .45; E.listening = false; await wait(.7)
 }
+/** Two matches in his fist, and nobody says what they are for. Lee's account must never have anybody say it either. */
+async function draw() {
+  const mid = V3(.62, .84, .16); let out = 0
+  H.glance = 0; H.brow = .2; W.tubeF = .42; go('draw', 1.5); Object.assign(fist, { on: true, open: 0, bare: false, pull: [0, 0], show: [true, true] }); fist.hold = () => { const h = offer(out, true); fist.at.copy(h.at).addScaledVector(h.arm, -.018); fist.arm.copy(h.arm); fist.up.copy(h.arm).cross(UP).normalize().lerp(UP, 1 - out) }; play('cloth', { at: RAVI, g: .5 }); for (let k = 1; k <= 24; k++) { out = smooth(k / 24); await wait(.03) }
+  await wait(.4); E.draw = true; E.pick = -1; E.pulled = 0
+  memory('Long one goes back first. Short one waits.', 4); wait(4.6).then(() => { if (E.draw && E.pick < 0) tip('Pull one out', 8) })
+  await until(() => E.pulled >= 1, 17); E.draw = false; untip()
+  if (E.pulled < 1) { E.pick = max(0, E.pick); pinch(E.pick); while (E.pulled < 1) { E.pulled = min(1, E.pulled + .07); fist.pull[E.pick] = E.pulled; await wait(.03) } }
+  // it comes away in your fingers, and his closes on the other
+  const i = E.pick, from = headOf(i); fist.show[i] = false; buzz(16); play('tap', { at: [mid.x, mid.y, mid.z], g: .5, rate: 1.8 }); const to = chest(.015, -.055, -.38); H.at.copy(from); H.base = null; mine()
+  for (let k = 1; k <= 20; k++) { H.at.lerpVectors(from, to, smooth(k / 20)); await wait(.03) }
+  fist.pull[1 - i] = -.9; await wait(.5); play('cloth', { at: RAVI, g: .4 }); for (let k = 23; k >= 0; k--) { out = smooth(k / 24); await wait(.03) }
+  await memory('Long. He closed his hand. I never saw his.', 3.8)
+  for (let k = 1; k <= 14; k++) { H.at.lerpVectors(to, chest(.12, -.42, -.30), smooth(k / 14)); await wait(.03) } H.stick = 0; drop(); play('cloth', { via: 'head', g: .3 }); fist.show = [false, false]
+  fist.on = false; fist.k = 0; fist.hold = null; offer(0); await go('hut', 1.2)
+}
+const pinch = i => reach(() => ({ at: headOf(i).add(V3(0, .001, 0)), up: V3(-.2, 1, .3), sx: .34, sy: -.40, sz: -.02 }), 'pinch', 'i')
+/** The one you drew, between finger and thumb. */
+const mine = () => { H.stick = 1; reach(() => { const d = V3(-.30, .95, .05).normalize().transformDirection(cam.matrixWorld); H.base = H.at.clone().addScaledVector(d, -.046); return { at: H.base, up: V3(1, .25, .35).transformDirection(cam.matrixWorld), sx: .13, sy: -.52, sz: -.10 } }, 'pinch', 'i') }
 const home = () => { if (!rig.grab) turnTo(-.02, .86, -.33, .8) }
-// The thing can only repeat what it heard. It copies Lee, never Ravi's answer.
-async function eighthTarget() {
-  const copied = E.taps.length === 3
-  const gaps = copied ? [E.taps[1] - E.taps[0], E.taps[2] - E.taps[1]] : [.4, .4]
-  E.listening = true
-  level('zinc', .24, .3)
-  level('rain', .18, .3)
-  await wait(.55)
-  const field = [-1.55, 1.3, -11.75]
-  for (let i = 0; i < 3; i++) {
-    play('knock1', { at: field, g: .94, ref: 9, rate: 1.15, lp: 2200 })
-    if (!i) {
-      H.glance = -.52; H.arm = -.18; H.brow = -.85; H.tilt = 0
-      caption(copied ? '(My three knocks. Out on the range.)' : '(Three knocks from the range.)', '', 2.3, 2)
-    }
-    if (i < 2) await wait(clamp(gaps[i], .14, .9))
-  }
-  await wait(1.1)
-  await memory('I started to get up. Ravi was counting the targets again.', 4)
-  await ravi('h_why', .45)
-  await lee('h_miss', .5)
-  await ravi('h_extra', .35)
-  if (!rig.grab) turnTo(...field, 1.1)
-  await wait(1.1)
-  W.tubeF = .04
-  H.extra = true
-  strikeAt(1)
-  // No visible slide. On the next flash the same figure is inside the line.
-  await wait(.65)
-  H.extra = false
-  await wait(.68)
-  H.near = true
-  H.extra = true
-  strikeAt(.84, false)
-  await wait(.64)
-  H.extra = H.near = false
-  W.tubeF = 1
-  level('zinc', 1, .65)
-  level('rain', .7, .65)
-  E.listening = false
-  await wait(.65)
-  H.glance = 0
-  home()
-}
 async function flicker() { while (H.on && H.pose === 'sit' && W.T.tube) { await wait(5 + random() * 6); if (!W.T.tube) break; if (E.listening) continue; W.tubeF = .25; await wait(.07); W.tubeF = 1; await wait(.09); W.tubeF = .5; await wait(.05); W.tubeF = 1 } }
 /** Three from you, two from him. If the count is wrong he shows you, and waits. */
 async function lesson() {
@@ -222,27 +193,10 @@ async function promise() {
   E.reach = false; untip(); drop(); buzz(24); play('grip', { at: [4.4, -.4, -1.8], g: .5, rate: .8 }); await wait(.5); play('torch', { at: [4.6, -.6, -1.7], g: .6 }); H.beamTo = 0; rig.oy += .1; await wait(.7); go('across', 1.1); ravi('h_dont', .2, { g: 1.6 }); await wait(1.0); await eyes(1, .9)
   for (let i = 0; i < 6; i++) { play('mud' + i % 3, { via: 'head', g: .7 - i * .07 }); await wait(.27) } leave(); await wait(.5)
   await titleCard('2230', 'I had the whole walk back to work out what to tell Sergeant.', 4)
-  await memory('Then I thought of his mum waiting for him on Sunday.', 3.8)
-  await memory('I’d get him back myself. As soon as Sergeant left.', 3.6)
+  await memory('I’d get him back myself. As soon as Sergeant left.', 3.4)
 }
 /** His palm, at the bottom of the drain (printed by hut.py). */
 const HAND = [4.39, -.36, -1.67]
 export const quit = () => { if (H.on) leave() }
-function leave() { show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
+export function leave() { fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
 
-// ---- the morning after -------------------------------------------------------
-/** Where he was all night, for the endings in which nobody was sent. Eyes are shut before and after. */
-export async function found() {
-  if (!H.ok && !await Promise.race([loadHutNow(), wait(8)])) return; for (let k in E) delete E[k]; let phase = G.phase; G.phase = 'hut'; warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, flame: 0, flameTo: 0, stick: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 0, handset: false, torch: false, morning: true, expo: 2.2 }); pose('slump'); W.dawn = 1; Object.assign(W.T, { lamp: 0, corr: 0, moon: 1.5, tube: 0, spill: 0, amb: 2 }); Object.assign(W.L, W.T)
-  level('fan', 0, .1); level('rain', .08, .4); level('rainOut', 0, .1); level('zinc', 0, .1); level('night', .5, .5); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .5 }); resetRig('back'); play('koel', { at: [6, 5, -14], g: .5, ref: 5 }); await eyes(0, 2.4); await wait(1.4); await go('found', 3.4); await wait(1.2)
-  // the line to the bunk has been open since two in the morning
-  E.receiver = true; let t = clock.now; play('crackle', { at: [.45, .2, 1], g: .5 }); wait(5).then(() => { if (E.receiver && !E.lifted) tip('The receiver is still in his hand', 7) }); await until(() => E.lifted, 13); E.receiver = false; untip(); touch(V3(.47, .24, .98), 'grip', 'm', 3.4, V3(0, 1, .3)); play('cloth', { g: .4 }); await wait(1.1); play('crackle', { via: 'phone', g: .4 }); await wait(.8); play('present', { via: 'phone', g: 1.1 }); caption('Present, Sergeant.', 'Phone, in your voice', 2.8); await wait(2.6); line('tone'); await wait(1.3); line(null); await eyes(1, 1.8); leave(); G.phase = phase
-}
-/** He was outside our own door the whole time. The bunk, first light, and a bolt that is still home. */
-export async function doorstep() {
-  if (!H.ok) return; let him = obj.ravi_slump, at = him.position.clone(), turn = him.rotation.y, phase = G.phase; him.position.set(-.36, 0, -.44); him.rotation.y = -1.95; him.layers.enable(0); him.visible = true; U.bare.value = 0
-  G.phase = 'hut'; G.allowBolt = true; G.morning = 1; resetRig('door'); hush(.35, 1); play('koel', { at: [-3, 5, -14], g: .5, ref: 5 }); await eyes(0, 2.6); await wait(.8); play('knock2', { at: [0, .25, -.1], via: 'out', g: .8, rate: .8 }); caption('(One knock. Low down, and slow.)', '', 3, 2)
-  let t = clock.now; wait(4).then(() => { if (G.morning === 1 && W.bolt < .5) tip('Draw the bolt', 8) }); await until(() => G.morning === 2 || W.bolt >= 1 || clock.now - t > 16, 17); untip(); if (W.bolt < 1) { W.bolt = 1; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1 }) } else await wait(.5)
-  G.morning = 2; go('open', .9); W.doorTo = 1.45; play('door_open', { at: [.1, 1, 0], g: .9 }); await wait(.8); turnTo(-.12, .42, -.42, .9); await wait(1.9); go('sill', 1.9); await wait(2.2); await lee('y_ravi', .6); for (let i = 0; i < 2; i++) { play('knock2', { at: [-.1, .05, -.4], g: .8, rate: .85 }); buzz(12); await wait(.75) } caption('(His knuckles, on the floor. Twice.)', '', 3.2, 2); await wait(3.6); await eyes(1, 1.8)
-  him.layers.disable(0); him.position.copy(at); him.rotation.y = turn; him.visible = false; G.morning = 0; G.phase = phase; W.doorTo = W.door = 0; W.bolt = 0
-}
