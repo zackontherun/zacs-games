@@ -12,6 +12,11 @@ export function caption(text, from = '', secs = 2.6, kind = 1) {
   cap.innerHTML = ''; if (from) { let b = document.createElement('b'); b.textContent = from; cap.append(b) }
   let s = document.createElement('span'); s.textContent = text; s.className = kind === 2 ? 'snd' : from ? '' : 'vo'; cap.append(s); cap.className = 'on'; capEnd = clock.now + secs
 }
+// Unspoken parts of Lee’s account are story text, even with audio captions off.
+export async function memory(text, seconds = 4) {
+  caption(text, '', seconds - .25, 0)
+  await wait(seconds)
+}
 export function tip(text, secs = 6) { hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
 export const untip = () => { hintEnd = 0 }
 export async function titleCard(a, b, secs = 4.2) { card.innerHTML = ''; for (let [t, c] of [[a, 'h'], [b, 's']]) { let d = document.createElement('div'); d.className = c; d.textContent = t; card.append(d) } card.className = 'on'; await wait(secs); card.className = ''; await wait(1.1) }

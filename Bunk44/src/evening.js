@@ -6,8 +6,8 @@ import { W, V as V3, hitBox, rayAt } from './world'
 import { rig, ST, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
 import { play, level, hush, line, dread } from './audio'
 import { clock, wait, until } from './clock'
-import { G, saved, save } from './state'
-import { caption, tip, untip, titleCard, eyes } from './ui'
+import { G } from './state'
+import { memory, caption, tip, untip, titleCard, eyes } from './ui'
 import { reach, drop } from './hand'
 import { addTargets, touch, buzz } from './touch'
 const { random, hypot, min, max, PI, sin } = Math
@@ -18,7 +18,7 @@ let speak
 E.hold = () => holdMatch()
 export const lend = f => { speak = f }
 async function ravi(n, gap = .5, o = {}) {
-  const h = await speak(n, 'Ravi', { at: E.voice || RAVI, g: 2.1, wet: .15, ref: 1.2, face: H.pose === 'sit', ...o }, gap)
+  const h = await speak(n, 'Ravi', { at: E.voice || RAVI, g: 2.1, wet: .15, ref: 1.2, face: !!H.pose, ...o }, gap)
   H.voice = h
   await wait(h.len + gap)
   H.voice = null
@@ -87,14 +87,30 @@ export async function evening() {
   H.flameTo = .55; await wait(.7); H.flame = 0; H.flameTo = 0; play('fizz', { at: [.6, 1, .3], g: .8 }); H.stick = 0; drop(); await wait(.35); pose(''); await wait(.75)
   // his torch, stood on its end so that nobody outside can see it
   pose('sit'); H.expo = 2.5; play('torch', { at: [-.3, .6, .5], g: .9 }); for (let v of [.8, .1, .6, 0]) { W.tubeF = v; W.L.tube = W.T.tube = 1; await wait(.07) } play('tap', { at: [-.3, .6, .5], g: .9 }); await wait(.4); W.tubeF = 1; await wait(1)
-  flicker(); await ravi('h_sunday', 1.1); H.glance = -.42; await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
-  H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
+  flicker()
+  H.smile = .95; H.tilt = -.075; H.arm = -.52
+  await ravi('h_sunday', 1.1)
+  H.glance = -.22; H.arm = -.68
+  await memory('He’d been putting aside two dollars a day for a cake.', 4.2)
+  H.tilt = .04; H.glance = 0; H.smile = .52
+  await memory('I asked what kind. He said, “The one with the whole tin of peaches on top.”', 5.6)
+  play('puff', { at: RAVI, g: .35 })
+  H.arm = -.12; H.emberTo = 1
+  await memory('He’d counted me in for Sunday lunch. His mum always did.', 4.4)
+  H.emberTo = .45
+  H.smile = 0; H.tilt = .035; H.arm = -.22; H.brow = .6; H.glance = -.42; await ravi('h_seven', .2, { delay: .2 }); if (!rig.grab) turnTo(-4.6, .75, -8.6, .7); await wait(.9); strikeAt(1); await wait(2.6)
+  H.arm = -.55; H.brow = 0; H.glance = .38; await ravi('h_phone', .4); if (!rig.grab) turnTo(.55, 1.3, 1.5, .8); await wait(2.4); H.glance = 0; home(); await wait(.6)
   // the knock
-  await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .16; await lesson(); H.nod = 0; home(); await ravi('h_see', 1.2)
+  H.tilt = -.08; H.brow = -.55; H.arm = -.36
+  await ravi('h_knock', .3); turnTo(.62, .55, .0, .9); await wait(.3); await ravi('h_try', .1); H.nod = .2; H.arm = -.67; await lesson(); H.nod = 0; H.smile = .75; H.tilt = .055; home(); await ravi('h_see', 1.2)
+  H.smile = 0; H.tilt = -.025; H.brow = .7
   await ravi('h_why', .7)
   await lee('h_miss', .65)
   await eighthTarget()
-  await ravi('h_book', 1); await ravi('h_ans', .7); await lee('h_can', .7)
+  H.arm = -.56; H.tilt = -.06; await ravi('h_book', 1)
+  await memory('I told him to stop trying to scare me. He checked his watch.', 4.1)
+  await memory('Last boat on Saturday. Get caught out here and we’d both miss it.', 4.7)
+  H.brow = .9; H.tilt = .045; await ravi('h_ans', .7); await lee('h_can', .7)
   await run()
 }
 const home = () => { if (!rig.grab) turnTo(-.02, .86, -.33, .8) }
@@ -110,7 +126,7 @@ async function eighthTarget() {
   for (let i = 0; i < 3; i++) {
     play('knock1', { at: field, g: .94, ref: 9, rate: 1.15, lp: 2200 })
     if (!i) {
-      H.glance = -.52
+      H.glance = -.52; H.arm = -.18; H.brow = -.85; H.tilt = 0
       caption(copied ? '(My three knocks. Out on the range.)' : '(Three knocks from the range.)', '', 2.3, 2)
     }
     if (i < 2) await wait(clamp(gaps[i], .14, .9))
@@ -152,7 +168,7 @@ async function lesson() {
 async function run() {
   play('whistle', { at: GATE, g: 1.3, ref: 4 }); caption('(A whistle.)', '', 2, 2); await wait(.6); let v = speak('s_who', 'Sergeant', { at: GATE, g: 2.6, ref: 4, wet: .5 }, .1); W.T.spill = 1; if (!rig.grab) turnTo(4, 1.1, -5, 1.6); await v; await wait(.7)
   W.T.tube = 0; W.tubeF = 0; play('torch', { at: [-.3, .6, .5], g: .9 }); H.emberTo = H.ember = 0; H.torch = false; pose(''); E.run = true; ravi('h_run', .1, { at: [1.2, 1.4, -1.4] }); tip('Run', 6); await until(() => E.gone, 5); E.run = false; untip()
-  dread(.25, .5); rig.breath = 3; H.expo = 3.0; await go('hutout', .95); level('zinc', .35, .6); level('rain', 1.6, .4); buzz(10); await go('plank', 1.25); play('fall', { at: [4.1, -.6, -2.3], g: 1.7, ref: 2 }); go('across', .9); await wait(.35); caption('(The plank. Something heavy, behind you.)', '', 2.6, 2); rig.shake = .5; buzz([30, 40, 60]); await until(() => rig.t >= 1, 2); await wait(.5); pose('fallen'); E.voice = [4.1, -.8, -1.8]; await lee('y_ravi', .1); H.beamTo = 1.5; W.T.spill = .5
+  dread(.25, .5); rig.breath = 3; H.expo = 3.0; await go('hutout', .95); level('zinc', .35, .6); level('rain', 1.6, .4); buzz(10); await go('plank', 1.25); play('fall', { at: [4.1, -.6, -2.3], g: 1.7, ref: 2 }); go('across', .9); await wait(.35); caption('(The plank. Something heavy, behind you.)', '', 2.6, 2); rig.shake = .5; buzz([30, 40, 60]); await until(() => rig.t >= 1, 2); await wait(.5); pose('fallen'); H.brow = -.9; H.tilt = -.12; E.voice = [4.1, -.8, -1.8]; await lee('y_ravi', .1); H.beamTo = 1.5; W.T.spill = .5
   await go('edge', 1.7); dread(0, 1); await wait(.4); await ravi('h_leg', .6); await promise()
 }
 // ---- the promise -----------------------------------------------------------
@@ -169,14 +185,16 @@ async function promise() {
       tip('Hold on until he finishes', 6)
       buzz([12, 70, 12])
     }
-    if (!!E.holding !== grip) { grip = !!E.holding; if (grip) { untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; releasedAt = clock.now; reminded = false; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
+    if (!!E.holding !== grip) { grip = !!E.holding; H.clasp = grip; H.tilt = grip ? -.035 : -.12; H.brow = grip ? .65 : -.9; if (grip) { untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; releasedAt = clock.now; reminded = false; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
     if (!grip && !busy && !held && clock.now - t0 > 2.6 && !told) { told = true; tip('Hold his hand', 9) }
     if ((grip || auto) && !busy && said < 3) { busy = true; lines[said++]().then(() => { busy = false }) }
     if (said >= 3 && !busy) { if (auto) break; if (!grip) break; if (!E.whistled) { E.whistled = clock.now; play('whistle', { at: GATE, g: .8, ref: 4 }); caption('(Last parade.)', '', 2.4, 2) } else if (clock.now - E.whistled > 3.4 && !E.tipped) { E.tipped = true; tip('Let go', 9) } else if (clock.now - E.whistled > 26) break }
   }
   // the torch goes with you
   E.reach = false; untip(); drop(); buzz(24); play('grip', { at: [4.4, -.4, -1.8], g: .5, rate: .8 }); await wait(.5); play('torch', { at: [4.6, -.6, -1.7], g: .6 }); H.beamTo = 0; rig.oy += .1; await wait(.7); go('across', 1.1); ravi('h_dont', .2, { g: 1.6 }); await wait(1.0); await eyes(1, .9)
-  for (let i = 0; i < 6; i++) { play('mud' + i % 3, { via: 'head', g: .7 - i * .07 }); await wait(.27) } leave(); saved.met = true; save(); await wait(.5)
+  for (let i = 0; i < 6; i++) { play('mud' + i % 3, { via: 'head', g: .7 - i * .07 }); await wait(.27) } leave(); await wait(.5)
+  await titleCard('2230', 'I had the whole walk back to work out what to tell Sergeant.', 4)
+  await memory('Then I saw the book in his hand.', 3)
 }
 /** His palm, at the bottom of the drain (printed by hut.py). */
 const HAND = [4.39, -.36, -1.67]

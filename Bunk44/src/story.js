@@ -13,7 +13,7 @@ import { rig, ST, reset as resetRig, turnTo, clamp, smooth, go } from './rig'
 import { play, line, level, dread, hush, silence, A } from './audio'
 import { clock, wait, until, clearScenes } from './clock'
 import { G, newNight, saved, save, ENDINGS } from './state'
-import { caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from './ui'
+import { memory, caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from './ui'
 import { on, walk, newRoll, drawRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, hangUp, putBack, buzz } from './touch'
 import { V, arrive, leave, walkTo, knock, shove } from './visitor'
 import { evening, found, doorstep, lend, quit } from './evening'
@@ -100,13 +100,101 @@ async function roll() {
   await wait(.55); await you('present', .5); level('fan', 1); lightning(.25); await wait(.8)
   if (all) { sergeant('s_tan'); await wait(.55); await r('r_tan'); await marked(6, 9); await wait(.25); sergeant('s_wee'); await wait(.55); await r('r_wee'); await marked(7, 9) }
   await wait(.4); penRest(); await sergeant('s_out'); play('clack', { at: [-.6, 1.3, .1], g: 1 }); W.T.tube = 0; W.tubeF = 0; for (let i = all ? 0 : 2; i < 4; i++) { play('boot' + i % 3, { at: [.2, .1, 1.5 - i * .8], g: .7 - i * .12 }); await wait(.55) } play('door_open', { at: [0, 1, 0], g: .5, rate: 1.15 }); await wait(.5)
-  await eyes(1, all ? 1.6 : .9); play('latch', { at: [0, 1, 0], g: .6 }); hush(.25, .8); await wait(.6); await titleCard('BUNK 44', saved.nights ? AGAIN[min(saved.nights, AGAIN.length) - 1] : 'Pulau Tekong, 1996', all ? 3.4 : 2.6); night()
+  await eyes(1, all ? 1.6 : .9); play('latch', { at: [0, 1, 0], g: .6 }); hush(.25, .8); await wait(.6)
+  if (all || G.eve) await firstWatch()
+  await titleCard('BUNK 44', saved.nights ? AGAIN[min(saved.nights, AGAIN.length) - 1] : '0158  ·  Pulau Tekong', all ? 3.4 : 2.6); night()
+}
+
+// Lee writes the account himself. The crossed-out lines depend on the handset.
+async function firstWatch() {
+  W.minutes = 1360
+  resetRig('desk')
+  hush(.85, 1)
+  await eyes(0, 1.5)
+  await tell('promised', .5)
+  await go('dial', 1.3)
+  await memory('Nine for the guardroom. I had my finger in the dial.', 4)
+  play('boot1', { at: [0, .1, -.45], g: .94 })
+  await wait(.8)
+  play('boot2', { at: [0, .1, -.12], g: .9 })
+  await memory('Sergeant was still outside. I waited for him to go.', 4)
+  for (let i = 0; i < 5; i++) {
+    play('boot' + i % 3, { at: [-i * 1.3, .1, -1], g: .7 - i * .11 })
+    await wait(.52)
+  }
+  await eyes(1, 1.2)
+  await titleCard('2315', 'He’d been gone half an hour. I was still sitting there.', 4)
+  W.minutes = 1395
+  await eyes(0, 1.3)
+  G.watch = 'ring'
+  G.ringing = true
+  setTimeout2(3, () => { if (G.watch === 'ring') tip('Pick up the phone', 7) })
+  const picked = await until(() => G.watch !== 'ring', 12)
+  G.ringing = false
+  untip()
+  G.entry = picked ? 'cut' : 'missed'
+  if (W.held) {
+    line('open')
+    await wait(.5)
+    if (await phone('p_lee', .6)) {
+      G.entry = 'ravi'
+      if (await phone('p_send', 1.2) && await reply('y_soon', .8)) {
+        G.entry = 'soon'
+        await phone('p_still', .5)
+      }
+    }
+    if (W.held) {
+      play('crackle', { via: 'phone', g: .55 })
+      await wait(.8)
+      hangUp()
+    }
+  }
+  G.watch = ''
+  await go('book', 1.2)
+  pages([paper.tonight(G.real, G.entry, true)])
+  const cover = book.sheets[0]
+  cover.f = cover.to = book.top = 1
+  cover.bend()
+  play('write', { at: [1.4, .78, .5], g: .65 })
+  await memory('The duty officer would read this in the morning.', 3.6)
+  for (let i = 0; i < 3; i++) {
+    play('write', { at: [1.4, .78, .5], rate: 1.4, g: .8 })
+    await wait(.26)
+  }
+  book.sheets[1].tex.image = paper.tonight(G.real, G.entry, false, true)
+  book.sheets[1].tex.needsUpdate = true
+  await memory('“Wrong number.” That was the second lie.', 3.6)
+  await go('bed', 2)
+  await wait(1.5)
+  await memory('In the dark I used to tap the bed frame to see if he was awake.', 4.7)
+  G.signal = []
+  G.watch = 'tap'
+  tip('Tap three times', 7)
+  await until(() => G.signal.length === 3, 9)
+  G.watch = ''
+  untip()
+  await wait(1.8)
+  if (G.signal.length === 3) {
+    play('bed2', { at: RBED, g: .85 })
+    await wait(1.2)
+    for (let i = 0; i < 3; i++) {
+      play('tap', { at: RBED, g: 1.5, rate: .7 })
+      if (i < 2) await wait(clamp(G.signal[i+1] - G.signal[i], .12, 1.2))
+    }
+    await memory('His bed tapped back. Three.', 3.2)
+    await memory('Ravi would have given me two.', 3)
+  } else {
+    await memory('I couldn’t bring myself to finish. What if he answered?', 4.2)
+  }
+  await eyes(1, 1.3)
+  hush(.25, .6)
+  if (G.eve) saved.met = true
 }
 
 // ---- 0158 ---------------------------------------------------------------
 async function night() {
-  G.phase = 'night'; saved.resume = { real: G.real }; save(); W.minutes = 118; W.tubeF = 1; U.sat.value = .9; U.hut.value = G.real === 'range' ? 1 : 0; U.hutman.value = G.real === 'range' ? .6 : 0
-  pages([newRoll([1, 1, 1, 1, 1, 1, 1, 1]), paper.tonight(G.real), paper.faizal(), paper.yeo()]); let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1; for (let s of book.sheets) s.bend(); penRest(); resetRig('desk'); rig.oy = -.06
+  G.phase = 'night'; G.entry ||= saved.resume?.entry; saved.resume = { real: G.real, entry: G.entry }; save(); W.minutes = 118; W.tubeF = 1; U.sat.value = .9; U.hut.value = G.real === 'range' ? 1 : 0; U.hutman.value = G.real === 'range' ? .6 : 0
+  pages([newRoll([1, 1, 1, 1, 1, 1, 1, 1]), paper.tonight(G.real, G.entry), paper.faizal(), paper.yeo()]); let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1; for (let s of book.sheets) s.bend(); penRest(); resetRig('desk'); rig.oy = -.06
   hush(1, 1.6); SLEEPERS.forEach((s, i) => { if (i !== 1 && i !== 4) breathing(s.at, i % 3, () => G.breath) }); breathing(RBED, 1, () => G.breath && G.bedBreath); G.breath = true
   let slow = !saved.nights; await wait(slow ? .4 : .3); await eyes(0, slow ? 2 : 1.2); await wait(slow ? .7 : .4); G.ringing = true; G.call = firstCall
   if (!saved.nights) setTimeout2(7, () => { if (!W.held && G.ringing) tip('Lift the receiver', 8) })
@@ -124,11 +212,14 @@ async function firstCall() {
 /** Ravi's torch has always had a loose switch. */
 async function badContact() { if (W.torch) return; W.torchSelf = true; play('torch', { at: [1.9, .8, .48], g: .5 }); for (let i = 0; i < 9; i++) { W.torchF = random() < .5 ? .15 : 1; await wait(.05 + random() * .12) } W.torchF = .85; while (!W.torch) { await wait(4 + random() * 5); if (W.torch) break; W.torchF = .1; await wait(.08); W.torchF = .85 } W.torchSelf = false; W.torchF = 1 }
 // ---- looking around -----------------------------------------------------
-const remember = async () => { if (G.remembered) return; G.remembered = true; if (!G.eve) { await tell('smoke'); await tell('couldnt', .5) } await tell('promised') }
+const remember = async () => { if (G.remembered) return; G.remembered = true; if (G.entry) { await tell('nobody', .6); return } if (!G.eve) { await tell('smoke'); await tell('couldnt', .5) } await tell('promised') }
 on.find = async id => {
   let first = !G.found.has(id); G.found.add(id); if (!first) return
   if (id === 'boots') { await wait(.6); remember() }
-  if (id === 'p_photo') { await wait(.4); play('koel', { via: 'head', g: 0 }) }
+  if (id === 'p_birthday' && !G.siege) {
+    await wait(.55)
+    if (G.lifted === id && clock.now >= voiceEnd) await memory('He’d borrowed my blue pen for that last line. I’d been looking for it all day.', 5)
+  }
 }
 on.pull = what => {
   if (what === 'rub') { if (!G.confessing) { G.confessing = true; G.rubMax = .3; if (!G.t0) { G.ringing = false; G.call = null; badContact(); G.bedBreath = true; explore() } confess() } return }
@@ -147,8 +238,26 @@ async function explore() {
     let from = clock.now, cut = () => ready() || G.ear > from + 6 && clock.now - G.ear > 1.6 && G.pressing; await until(cut, first ? secs : secs * .64); await until(() => cut() || clock.now - (G.foundAt || 0) > 11, first ? 26 : 12)   // nobody is hurried away from something he has just found
   }
   nudges(); if (G.real === 'range') setTimeout2(16 + random() * 10, watcher)
-  await lull(34); if (!G.corrected && !G.siege) await tryDoor(42, ['twoam', 'first'])
-  await lull(34); if (!G.corrected && !G.siege) { await tryDoor(43, ['second']); await wait(2.5); if (!G.siege && !W.held) await remember() }   // whoever never found the wet boots still has to know what he did
+  await lull(28)
+  if (!G.corrected && !G.siege) {
+    await tryDoor(42, ['twoam', 'first'])
+    if (G.entry && !G.siege && !G.corrected && !W.held && !G.busy && !G.board[42]) {
+      await memory('Bunk 42 had a man in hospital. They’d marked him absent.', 4.6)
+      if (!G.siege && !G.corrected && !W.held && !G.busy && !G.board[42])
+        await memory('Seven inside. Seven on the board. The footsteps moved on.', 4)
+    }
+  }
+  await lull(27)
+  if (!G.corrected && !G.siege) {
+    await tryDoor(43, ['second'])
+    await wait(2.5)
+    if (G.entry && !G.siege && !G.corrected && !W.held && !G.busy) {
+      await memory('All eight in Bunk 43 had booked in together. I’d seen them at the jetty.', 5)
+      if (!G.siege && !G.corrected && !W.held && !G.busy)
+        await memory(G.board[44] ? 'I’d fixed the board outside. My tick was still in the book.' : 'Only our book had a man in it who wasn’t in bed.', 4)
+    }
+    if (!G.siege && !W.held && !G.corrected) await remember()
+  }   // whoever never found the wet boots still has to know what he did
   await lull(first ? 24 : 28); await until(() => !G.peek); if (G.corrected && G.real === 'range') return
   siege()
 }
@@ -405,7 +514,23 @@ async function finish(id, says) {
   if (U.shut.value < .9) await eyes(1, 1); if (G.real === 'range' && !G.called && FOUND.includes(id)) await found(); if (id === 'knuckles') { dawn(); await doorstep() } dawn(); G.breath = false; beds(id === 'eight' || id === 'two' ? 'shape' : G.bare ? 'bare' : 'cover'); let [c, g] = paper.blank('OCCURRENCES', '29 AUG 96    DUTY RECRUIT: LEE W. M.'); pages([c]); let cv = book.sheets[0]; cv.f = cv.to = 1; cv.bend(); book.top = 1; let sh = book.sheets[1]; sh.bend(); resetTouch(); resetRig('book'); G.phase = 'end'; setTimeout2(3.2, () => showMark(true))
   if (id !== 'eight') play('koel', { at: [2, 4, 14], g: .4, ref: 5, delay: 1.5 }); await wait(.6); eyes(0, 2.4); await wait(1.4); let [name, rows] = LOG[id], talk = (async () => { for (let s of says) await tell(s, .5) })()
   for (let i = 0; i < rows.length; i++) { let x = 60; for (let w of rows[i].split(/(?<=\S)\s+(?=\S)/)) { g.font = '40px blee'; paper.write(g, w, x, 306 + i * 62, 40, 'lee', '#1b2450'); x += g.measureText(w + (/^\d{4}$/.test(w) ? '  ' : ' ')).width; sh.tex.needsUpdate = true; play('write', { at: [1.4, .78, .45], g: .35, rate: .9 + random() * .3 }); await wait(.2 + w.length * .025) } await wait(.5) }
-  await talk; await wait(.5); play('clack', { at: [1.4, .78, .5], g: .5 }); buzz(14); g.textAlign = 'center'; paper.write(g, name, 384, 660, name.length > 18 ? 48 : 60, 'form', '#7a2320'); g.textAlign = 'left'; paper.write(g, 'NIGHTS ON RECORD', 56, 800, 24, 'form', '#3b3f45')
+  await talk
+  if (G.entry) {
+    const sunday = {
+      eight: ['On Sunday his mum came to the camp gate with a cake.', 'He picked the peaches off my slice. Just like he always did.'],
+      seven: ['On Sunday I took the cake over myself.', '“Where’s Ravi?” she asked. He was standing beside me.'],
+      two: ['On Sunday we ate in her kitchen. The phone rang all through lunch.', 'When she got up, we both grabbed her wrist.'],
+      heard: ['His mum asked me how long he’d been outside.', 'I showed her the book. I kept my thumb over 2315.'],
+      knuckles: ['On Sunday his mum had to feed him his cake.', 'Both hands were bandaged. He told her he’d fallen.'],
+      nobody: ['I took the birthday card home to his mum.', 'She asked me when he’d last called. I knew the exact minute.'],
+      first: ['On Sunday a mother rang from the hospital asking for Bunk 42.', 'She wanted to know who was sleeping in her son’s bed.'],
+      outside: ['On Sunday I rang his mum from the payphone at the jetty.', 'I could hear myself laughing in her kitchen.'],
+      present: ['On Sunday his mum laid out three plates.', 'Through the kitchen window I watched the two of us eat.'],
+      comein: ['On Sunday I heard three taps on her gate.', 'I was halfway through the second knock before I realised who I was answering.']
+    }
+    for (const words of sunday[id]) await memory(words, Math.max(3.8, words.length / 15))
+  }
+  await wait(.5); play('clack', { at: [1.4, .78, .5], g: .5 }); buzz(14); g.textAlign = 'center'; paper.write(g, name, 384, 660, name.length > 18 ? 48 : 60, 'form', '#7a2320'); g.textAlign = 'left'; paper.write(g, 'NIGHTS ON RECORD', 56, 800, 24, 'form', '#3b3f45')
   ENDINGS.forEach((e, i) => { let x = 78 + i * 68; g.strokeStyle = 'rgba(40,50,60,.7)'; g.lineWidth = 2.5; g.strokeRect(x - 20, 830, 40, 40); if (saved.found.includes(e)) paper.tick(g, x, 850) }); sh.tex.needsUpdate = true
   paper.write(g, 'P.T.O.', 640, 985, 30, 'form', '#3b3f45'); sh.tex.needsUpdate = true; await wait(1); G.turnable = true; setTimeout2(7, () => { if (G.turnable) tip('Turn the page', 9999) })
 }

@@ -241,6 +241,17 @@ const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll
 const free = () => calm() && !G.busy
 const shutNow = () => free() && W.door < .15, mine = () => shutNow() || G.morning === 1 && W.door < .15   // the last thing he does is open it himself
 const TARGETS = [
+  { id: 'watchPhone', when: () => G.watch === 'ring' || G.watch === 'talk', hit: box(1.72, .87, .26, .36, .28, .34),
+    tap: () => {
+      if (G.watch === 'ring') { G.watch = 'talk'; lift() }
+      else { G.watch = ''; hangUp() }
+    } },
+  { id: 'watchTap', when: () => G.watch === 'tap', hit: () => .01, tap: () => {
+    if (G.signal.length >= 3) return
+    G.signal.push(clock.now)
+    touch(V(1.02, .59, 2.56), 'fist', 'k', .26)
+    play('tap', { at: [1.02, .59, 2.56], g: 1, rate: .7 }); buzz(14)
+  } },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },
   { id: 'endpage', when: () => G.phase === 'end', hit: box(1.40, .78, .475, .30, .04, .42), grab: p => ({ move() {}, up() { on.page('end') } }) },

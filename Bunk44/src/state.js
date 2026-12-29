@@ -1,6 +1,7 @@
 // What is true tonight, what the player has done about it, and what the phone remembers between nights.
 export const ENDINGS = ['present', 'comein', 'nobody', 'two', 'knuckles', 'heard', 'seven', 'eight', 'outside', 'first']
-const KEY = 'bunk44'
+// A separate playthrough for the testing link. Leave the normal save untouched.
+const KEY = new URLSearchParams(location.search).has('story') ? 'bunk44-story-1' : 'bunk44'
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 export const saved = Object.assign({ nights: 0, found: [], captions: 2, bright: 1, sound: 1, sway: 1, resume: null, met: false }, read())
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }

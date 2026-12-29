@@ -39,10 +39,21 @@ export function roll(ticks = [], morning = false) {
   ticks.forEach((t, i) => t && tick(g, 650, row(i) - 12)); return c
 }
 const lines = (g, L, y, font, size, step, col) => L.forEach(l => { if (l) { let [t, ...o] = Array.isArray(l) ? l : [l]; write(g, t, 60, y, size, font, col); if (o[0] === 'x') { g.font = `${size}px b${font}`; let w = g.measureText(t).width; scribble(g, 56, y - size * .28, w, col); scribble(g, 60, y - size * .18, w - 10, col, 3) } } y += step })
-export function tonight(real) {   // the night log: things he wrote, then tried to unwrite
+export function tonight(real, entry, draft = false, early = false) {   // the night log: things he wrote, then tried to unwrite
   let [c, g] = form('OCCURRENCES', '28 AUG 96    DUTY RECRUIT: LEE W. M.')
   for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
-  lines(g, ['2230  Last parade. 8 present.', '2240  Lights out.', real === 'range' ? ['2315  Phone. Did not pick up.', 'x'] : ['2315  Phone. Ravi. “I’m still at', 'x'], real === 'range' ? '' : ['the range.” I put it down.', 'x'], '2316  Wrong number.', '0000  All asleep.', '0100  All asleep.'], 244, 'lee', 37, 62, INK); return c
+  const notes = {
+    missed: ['2315  Phone. Did not pick up.'],
+    cut: ['2315  Phone. I hung up.'],
+    ravi: ['2315  Ravi called.'],
+    soon: ['2315  Ravi called. Asked if', 'I sent help. I said soon.'],
+    old: ['2315  Phone. Ravi. “I’m still at', 'the range.” I put it down.']
+  }
+  const record = notes[entry || (real === 'range' ? 'missed' : 'old')]
+  const rows = ['2230  Last parade. 8 present.', '2240  Lights out.', ...record.map(t => draft ? t : [t, 'x'])]
+  if (!draft) rows.push('2316  Wrong number.')
+  if (!draft && !early) rows.push('0000  All asleep.', '0100  All asleep.')
+  lines(g, rows, 244, 'lee', 37, 62, INK); return c
 }
 export function yeo() {
   let [c, g] = form('OCCURRENCES', '19 NOV 94    DUTY RECRUIT: YEO H. L.'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')

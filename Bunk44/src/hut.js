@@ -1,5 +1,5 @@
 // The range hut: a second place, on its own layer. It stands where the bunk stands, so only one of them is ever drawn.
-import { Mesh, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
+import { Matrix3, Mesh, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
 import { gl, scene, cam, U, obj, loadHut, skyMat, flatMat, mat, quad, geometry } from './gfx'
 import { W, fig } from './world'
 import * as paper from './paper'
@@ -31,11 +31,25 @@ function build() {
   for (let k of ['lean', 'sit']) { let b = obj['ravi_' + k]; b.userData.q = b.quaternion.clone(); b.userData.y = b.position.y }
   obj.extra.userData.far = obj.extra.position.clone()
   obj.extra.material.defines.RANGE_VISITOR = 1
-  const seated = obj.ravi_sit.material
-  seated.defines.RAVI_SIT = 1
-  seated.uniforms.expression = { value: new Float32Array(2) }
-  seated.uniforms.gaze = { value: new Float32Array(2) }
+  for (const [pose, [mid, neck, side, front]] of Object.entries(landmarks)) {
+    const material = obj['ravi_' + pose].material
+    material.defines.RAVI = material.defines['RAVI_' + pose.toUpperCase()] = 1
+    const right = V3(...side).normalize(), up = V3(...front).cross(right).normalize()
+    const forward = right.clone().cross(up)
+    const axes = new Matrix3().set(right.x,up.x,forward.x,right.y,up.y,forward.y,right.z,up.z,forward.z)
+    Object.assign(material.uniforms, {
+      eyeMid: { value: V3(...mid) }, neck: { value: V3(...neck) }, faceAxes: { value: axes },
+      expression: { value: new Float32Array(4) }, gesture: { value: new Float32Array(4) },
+      gaze: { value: new Float32Array(2) }, focus: { value: new Float32Array(2) }
+    })
+  }
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
+}
+// Local eye midpoint, neck pivot, right and forward axes of each living pose.
+const landmarks = {
+  sit: [[.21935,.70285,.2398],[.145,.57,.164],[.684,.092,-.724],[.727,0,.687]],
+  lean: [[.2779,.56445,.3251],[.192,.505,.203],[.728,-.067,-.683],[.46,-.75,.48]],
+  fallen: [[.036,.812,.0078],[.017,.677,.005],[-.047,.1,-.994],[.88,.47,0]]
 }
 /** Where the end of his cigarette is in each pose (printed by hut.py). */
 const M = { lean: [.31, .895, .23], sit: [.30, .99, .31] }
@@ -44,13 +58,48 @@ function slab(w, h, d) { let q = [[0, 0, d / 2, w, 0, 0, 0, h, 0], [0, 0, -d / 2
 function tube([a, b], r, col) { let p = [], n = [], c = [], I = [], k = 6; for (let [y, i0] of [[a[1], 0], [b[1], k]]) for (let i = 0; i < k; i++) { let t = i / k * 2 * PI; p.push(cos(t) * r, y, sin(t) * r); n.push(cos(t), 0, sin(t)); c.push(...col.map(v => (v / 255) ** 2 * 255), 255); if (!i0) { let j = (i + 1) % k; I.push(i, i + k, j, j, i + k, j + k) } } return new Mesh(geometry(new Float32Array(p), new Float32Array(n), new Float32Array(p.length / 3 * 2), new Uint8Array(c), new Uint16Array(I)), mat({ vcol: true, live: 1 })) }
 /** Step from one place into the other. Only ever called behind closed eyes. */
 export function show(on) { H.on = on; W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
-export const pose = k => { H.pose = k; H.glance = H.nod = 0
+export function pose(k) {
+  H.pose = k
   H.voice = null
-  if (k === 'sit') {
-    const uniforms = obj.ravi_sit.material.uniforms
-    uniforms.gaze.value.fill(0)
-    uniforms.expression.value.fill(0)
-    H.blinkAt = time + 1.35
+  H.glance = H.nod = H.tilt = H.brow = H.smile = H.clasp = 0
+  H.arm = -.12
+  H.blinkAt = time + 1.35
+  H.shiftAt = time + .6
+  H.eyeX = H.eyeY = 0
+  if (landmarks[k]) {
+    const u = obj['ravi_' + k].material.uniforms
+    for (const key of ['gaze', 'focus', 'expression', 'gesture']) u[key].value.fill(0)
+  }
+}
+function act(dt) {
+  const u = obj['ravi_' + H.pose].material.uniforms
+  const gaze = u.gaze.value, face = u.expression.value, gesture = u.gesture.value, eyes = u.focus.value
+  const hurt = H.pose === 'fallen', seated = H.pose === 'sit'
+  const blink = time - H.blinkAt
+  face[0] = smooth(blink / .065) * (1 - smooth((blink - .075) / .115))
+  if (blink > .19) H.blinkAt = time + (hurt ? 1.2 : 2.4) + random() * 2.6
+  if (time >= H.shiftAt) {
+    H.shiftAt = time + .55 + random() * 1.8
+    H.eyeX = (random() - .5) * .003
+    H.eyeY = (random() - .7) * .002
+  }
+  const ease = 1 - exp(-dt * 4.6), quick = 1 - exp(-dt * 21)
+  const energy = H.voice?.energy?.() || 0
+  face[1] += (energy - face[1]) * (1 - exp(-dt * (energy > face[1] ? 32 : 16)))
+  face[2] += (H.brow + .32*energy - face[2]) * ease
+  face[3] += (H.smile - face[3]) * ease
+  // Eyes find the sound before the head catches up.
+  eyes[0] += (H.eyeX + clamp(H.glance - gaze[0], -.4, .4)*.007 - eyes[0]) * quick
+  eyes[1] += (H.eyeY - .008*H.nod - eyes[1]) * quick
+  gaze[0] += (H.glance + .02*sin(time*1.6) - gaze[0]) * ease
+  gaze[1] += (H.nod + .017*sin(time*2.3) + .044*face[1] - gaze[1]) * ease
+  gesture[0] += (H.arm + .035*sin(time*1.9) - gesture[0]) * (1 - exp(-dt*3.2))
+  gesture[1] += ((H.clasp ? .05 : .52 + .27*sin(time*4.3)) - gesture[1]) * ease
+  gesture[2] += (H.tilt + (hurt ? .013 : .009)*sin(time*1.23) - gesture[2]) * ease
+  if (seated) {
+    const c = cos(gesture[0]), s = sin(gesture[0])
+    EMBER.sit.set(.04 + c*.297 - s*.261, .36 + s*.297 + c*.261, .432)
+    EMBER.sit.applyQuaternion(obj.ravi_sit.quaternion).add(obj.ravi_sit.position)
   }
 }
 const up = V3(0, 1, 0), t0 = V3(), t1 = V3(), q0 = new Quaternion()
@@ -60,17 +109,7 @@ export const chest = (x, y, z) => t0.set(x, y, z).applyMatrix4(cam.matrixWorld).
 export function stepHut(dt) {
   if (!H.on) return; time += dt
   for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a) } }
-  if (H.pose === 'sit') {
-    const uniforms = obj.ravi_sit.material.uniforms
-    const gaze = uniforms.gaze.value, face = uniforms.expression.value, ease = 1 - exp(-dt * 5)
-    const blink = time - H.blinkAt
-    face[0] = smooth(blink / .065) * (1 - smooth((blink - .075) / .115))
-    if (blink > .19) H.blinkAt = time + 2.4 + random() * 3.1
-    const energy = H.voice?.energy?.() || 0
-    face[1] += (energy - face[1]) * (1 - exp(-dt * (energy > face[1] ? 32 : 16)))
-    gaze[0] += (H.glance + .035 * sin(time * 1.6) - gaze[0]) * ease
-    gaze[1] += (H.nod + .023 * sin(time * 2.3) - gaze[1]) * ease
-  }
+  if (landmarks[H.pose]) act(dt)
   if (H.near) obj.extra.position.set(-.18, -.12, -5.4)
   else obj.extra.position.copy(obj.extra.userData.far)
   obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = !H.handset; obj.huttorch.visible = H.torch; F.lens.visible = H.torch
@@ -81,7 +120,7 @@ export function stepHut(dt) {
   F.flame.visible = H.flame > .02; F.flame.position.copy(H.at).y += .021; F.flame.quaternion.copy(cam.quaternion)
   F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
   let e = EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
-  H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = H.beam * (.94 + .06 * sin(time * 27)); U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize()
+  H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = (H.pose === 'fallen' ? .52 : 1) * H.beam * (.94 + .06 * sin(time * 27)); U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize()
   for (let k of POSES) obj['ravi_' + k].material.uniforms.probe.value.set(1, .55, .9)
   U.amb.value.multiplyScalar(1.4); W.hut = H.expo; U.gap.value = 0
 }

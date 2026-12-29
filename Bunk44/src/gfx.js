@@ -31,38 +31,65 @@ const VERT = `precision highp float;in vec3 position,normal;in vec2 uv;in vec4 p
 #ifdef MORPH
 in vec3 pos2,nor2;uniform float blend;
 #endif
-#ifdef RAVI_SIT
-uniform vec2 gaze,expression;
+#ifdef RAVI
+uniform vec3 eyeMid,neck;
+uniform mat3 faceAxes;
+uniform vec4 expression,gesture;
+uniform vec2 gaze,focus;
+out vec3 features;
 #endif
 out vec3 P,N,O;out vec2 T;out vec4 S;
 void main(){vec3 p=position,n=normal;
 #ifdef MORPH
 p=mix(p,pos2,blend);n=normalize(mix(n,nor2,blend));
 #endif
-#ifdef RAVI_SIT
-// The packed seated mesh includes the eyes and mouth. Work in face-local metres
-// before turning the neck, so the expression stays attached at every angle.
-vec3 upFace=vec3(-.063,.996,.067), sideFace=vec3(.684,.092,-.724);
-vec3 offset=p-vec3(.21935,.70285,.2398);
-float side=abs(dot(offset,sideFace)), height=dot(offset,upFace);
-float depth=dot(offset,vec3(.727,0.,.687));
-float eyes=(1.-smoothstep(.014,.023,abs(side-.029)))*
-           (1.-smoothstep(.007,.019,abs(height)))*smoothstep(-.008,.008,depth);
-p-=upFace*(height+.002)*eyes*expression.x;
+#ifdef RAVI
+// Measurements in metres from the midpoint of the two eyes in the original pose.
+features=transpose(faceAxes)*(p-eyeMid);
+float side=abs(features.x),height=features.y,depth=features.z;
+vec3 upFace=faceAxes[1];
+float front=smoothstep(-.024,.004,depth);
+float eyeDist=abs(side-.029);
+float lids=(1.-smoothstep(.014,.023,eyeDist))*(1.-smoothstep(.007,.019,abs(height)))*front;
+float iris=(1.-smoothstep(.006,.012,eyeDist))*(1.-smoothstep(.005,.011,abs(height)))*front;
+p+=faceAxes[0]*focus.x*iris;
+p+=upFace*(focus.y*iris-(height+.002)*lids*expression.x);
+float brow=(1.-smoothstep(.006,.015,abs(height-.023)))*(1.-smoothstep(.012,.027,eyeDist))*front;
+p+=upFace*brow*expression.z*(.005-.08*side);
 float jaw=(1.-smoothstep(.025,.064,side))*smoothstep(-.035,.012,depth)*
           smoothstep(.059,.072,-height)*(1.-smoothstep(.099,.146,-height));
-p-=vec3(.001,.010,.002)*jaw*expression.y;
-// In seated hip coordinates, blend up the neck and exclude the raised hand.
-vec3 neck=vec3(.145,.57,.164);
-float weight=smoothstep(.51,.625,p.y)*(1.-smoothstep(.30,.365,p.z));
+p-=(upFace*.012+faceAxes[2]*.002)*jaw*expression.y;
+float corners=(1.-smoothstep(.004,.018,abs(side-.020)))*(1.-smoothstep(.003,.018,abs(height+.066)));
+p+=upFace*front*corners*.004*expression.w;
+#ifdef RAVI_SIT
+// Lower the forearm from the elbow. Taper into the sleeve, leaving the thigh still.
+float arm=smoothstep(.29,.355,p.z)*smoothstep(.31,.475,p.y)*smoothstep(.015,.17,p.x);
+float angle=arm*gesture.x;
+mat2 bend=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+vec2 elbow=vec2(.04,.36);
+p.xy=elbow+bend*(p.xy-elbow);n.xy=bend*n.xy;
+float weight=smoothstep(.51,.625,position.y)*(1.-smoothstep(.30,.335,position.z));
+#elif defined(RAVI_FALLEN)
+float weight=smoothstep(.59,.73,p.y)*(1.-smoothstep(.125,.23,p.x));
+float handWeight=smoothstep(.20,.38,p.x)*smoothstep(.69,.86,p.y);
+p+=handWeight*vec3(.021,.032,.012)*gesture.y;
+#else
+float weight=smoothstep(.464,.545,p.y)*smoothstep(.12,.25,p.z);
+#endif
 vec2 a=gaze*weight;
 mat2 nod=mat2(cos(a.y),sin(a.y),-sin(a.y),cos(a.y));
 mat2 turn=mat2(cos(a.x),-sin(a.x),sin(a.x),cos(a.x));
-p-=neck;p.yz=nod*p.yz;p.xz=turn*p.xz;p+=neck;
-n.yz=nod*n.yz;n.xz=turn*n.xz;
+float roll=gesture.z*weight;
+mat2 tilt=mat2(cos(roll),sin(roll),-sin(roll),cos(roll));
+p-=neck;p.xy=tilt*p.xy;p.yz=nod*p.yz;p.xz=turn*p.xz;p+=neck;
+n.xy=tilt*n.xy;n.yz=nod*n.yz;n.xz=turn*n.xz;
 #endif
 vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;O=p;N=mat3(modelMatrix)*n;T=uv;S=prop;gl_Position=projectionMatrix*viewMatrix*w;}`
 const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
+#ifdef RAVI
+in vec3 features;
+uniform vec4 expression;
+#endif
 float tube1(float x,float t){return smoothstep(.75+.22*t,.25,abs(x));}   // water draws a light out towards whoever looks at it
 float box(vec2 p,vec2 c,vec2 h,float s){vec2 q=(abs(p-c)-h)/s;return smoothstep(1.,-1.,q.x)*smoothstep(1.,-1.,q.y);}
 void main(){
@@ -144,10 +171,25 @@ void main(){
   float rim=pow(1.-clamp(dot(n,V),0.,1.),2.);
   col+=flash*vec3(.55,.72,1.)*(.03+.23*rim);
 #endif
+#ifdef RAVI
+  // Soften the hard point light on skin. Retain darker eye sockets and lip edges.
+  float cheek=length(features.xy*vec2(.96,.72));
+  float face=smoothstep(-.05,.01,features.z)*(1.-smoothstep(.068,.1,cheek));
+  vec2 socket=vec2(abs(features.x)-.029,features.y);
+  float shade=1.-smoothstep(.007,.026,length(socket*vec2(.77,1.18)));
+  float mouth=abs(features.y+.065+.005*expression.y-.002*expression.w*smoothstep(.005,.021,abs(features.x)));
+  float lip=(1.-smoothstep(.001,.0035+.004*expression.y,mouth))*(1.-smoothstep(.012,.025,abs(features.x)));
+  col*=1.-face*(.37*shade+.69*lip);
+  col*=vec3(.87,.89,.92);
+#ifdef RAVI_FALLEN
+  col/=1.+col*vec3(1.5,1.85,2.);
+#endif
+  col+=vec3(.007,.009,.014)*(.4+.6*max(0.,n.y));
+#endif
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
   float k=gl*gl*(pw+2.)*.05;
-#ifdef FIG
+#if defined(FIG) || defined(RAVI)
   k*=.22;   // rain on skin, not varnish
 #endif
 #ifndef OUT

@@ -3,7 +3,7 @@
 Bunk 44 uses the live GitHub Pages site as its development environment. Work on a branch, build and test, then publish each tested update to `main` without waiting for separate approval. Verify the served build at https://zackontherun.github.io/zacs-games/Bunk44/ and share the play link. Keep changes scoped to `Bunk44/`.
 
 ## Start here (handover, 29 Dec 2026)
-- **Play order on a first visit:** cover, the evening before (`src/evening.js`, about two minutes), roll call, the night (`src/story.js`), one of ten endings, sometimes a morning scene. Anyone whose save has no `met` gets the evening once.
+- **Play order on a first visit:** cover, the evening before (`src/evening.js`, about three minutes), roll call, first watch at 2315, the night (`src/story.js`), one of ten endings, sometimes a morning scene. Anyone whose save has no `met` gets the evening once.
 - **Edit `src/`, never `night.js`.** `npm i && npm run build` writes `night.js`; commit both. Plain static files, no server.
 - **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test`, and drive `window.B`: `B.saved.met = true` skips the evening, `B.G.real = 'range'` or `'door'` picks the night, `await B.run(5)` steps five seconds.
 - **To change a voice line:** edit the text in `src/lines.js` (caption) and in `tools/audio/story_voices.py`, regenerate, then run `tools/audio/sprite.py`. Recorded files can go straight into the sprite's `vo/` folder under the same names.
@@ -66,7 +66,7 @@ Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build;
 
 ## Range performance pass, 29 Dec 2026
 
-- Seated Ravi blinks and moves his jaw using short windows of the decoded voice clip. The shader weights use local landmarks on ravi_sit. This approximates speaking volume only. Other poses have no facial animation. No new voice assets or microphone access.
+- Seated Ravi blinks and moves his jaw using short windows of the decoded voice clip. The shader weights use local landmarks on ravi_sit. This approximates speaking volume only. No new voice assets or microphone access.
 - The range repeats the intervals between the player's three taps, limited to 0.14–0.9 seconds. A demonstration rhythm is used when the player skipped the lesson. The figure appears among the targets, disappears, then reappears closer in a second flash.
 - Chromium software WebGL at 390×844. Checked the opening with uneven taps, both flashes, light restoration, blink and changing audio levels. Staged all ten outcomes via ?test, accelerated the clock and checked that each saved the expected ending and reached G.turnable. This does not cover every input sequence or real-time audiovisual sync.
 
@@ -75,6 +75,14 @@ Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build;
 - The rotary dial stalled around half a revolution on long numbers. It now accumulates signed movements across the angle boundary, ignores the spindle and unwinds without calling on pointer cancellation. The telephone directory can be picked up. The door view centres the latch more closely and the window is dimmer at night.
 - Releasing Ravi early gives a chance to take his hand again. If left alone for 20 seconds he continues. Entering the book on Faizal’s automatically opened page now unlocks the eraser cue on return. Only Ravi’s own row counts on the morning sheet.
 - Chromium at 390×844, accelerated game time with ?test. Verified early release through roll call, card inspection, auto-opened page recognition, eraser presentation and rejecting both adjacent rows. Manual rotations for all ten digits reached the expected digit event. Tap 9 and cancel 9 checked. Staged all ten endings and verified each reached the replay state. No new human score or physical device check.
+
+## The missing hours, 29 Dec 2026
+
+- Use ?story for a separate test save that starts at the range on first visit. The standard link continues to use bunk44. An existing night resumes at 0158. The new interlude plays on the first night and after a fresh evening.
+- Ravi now looks away, blinks, moves his jaw and lowers his smoking hand. His expression changes with the conversation and the grip in the drain. Lighting and movement are procedural, with the morning pose still.
+- Sunday lunch and the birthday cake connect the range with ten ending-specific memories. These are written passages from Lee’s account, shown even with captions off. Existing voice clips are unchanged.
+- firstWatch in story.js covers the wait for Sergeant to leave, the 2315 phone call, Lee altering the log and a bedside rhythm. G.entry carries missed, cut, ravi or soon into the book and resume save. During exploration Lee explains the neighbouring counts before the third door.
+- Built with npm run build. Chromium software WebGL, accelerated time at 390×844. Checked the hand grip, call pickup, log, three taps, resume, missed call and transition into night. Staged all ten endings with the new story flag and checked their saved result and replay state.
 
 ## Next, by player impact
 1. Play on a real phone. Check frame rate, heat, Safari, sound through headphones and how a new player understands the last choice.
