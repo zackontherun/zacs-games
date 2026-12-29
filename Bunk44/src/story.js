@@ -83,7 +83,7 @@ async function marked(i, secs) {   // the pencil waits over the box
   while (!rollPage.ticks[i] && t < secs) { if (await until(() => G.done === i, 1.7)) break; t += 1.7; pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .3, rate: 1.7 }) }
   G.expect = -1; if (G.done !== i) { if (i === 5) caption('(Your hand does it anyway.)', '', 2.8, 2); writeTick(i) } await until(() => rollPage.ticks[i]); G.done = -1
 }
-on.tick = i => { if (G.expect >= 0 && abs(i - G.expect) <= 1) { G.done = G.expect; G.expect = -1; writeTick(G.done); buzz(10) } else if (pen.on) { pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .25, rate: 1.5 }) } }
+on.tick = i => { if (G.expect >= 0 && (G.phase === 'last' ? i === G.expect : abs(i - G.expect) <= 1)) { G.done = G.expect; G.expect = -1; writeTick(G.done); buzz(10) } else if (pen.on) { pen.up = .001; play('tap', { at: [1.46, .78, .45], g: .25, rate: 1.5 }) } }
 async function roll() {
   G.phase = 'roll'; G.expect = G.done = -1; go('book', 1.7); play('buzz', { at: [0, 3, 3.7], g: .4 }); W.tubeF = .3; W.T.tube = .95; await wait(.18); W.tubeF = 1.1; await wait(.09); W.tubeF = .2; await wait(.16); W.tubeF = 1
   await wait(1); hover(2); pen.u = .95; pen.v = .7; penHold(); await wait(.25)
@@ -93,7 +93,7 @@ async function roll() {
     sergeant('s_lee'); await wait(.65); you('present', .05); setTimeout2(1.6, () => { if (!rollPage.ticks[3]) tip('Tick the box', 5) }); await wait(.5); await marked(3, 14); untip()
     await wait(.35); sergeant('s_lim'); await wait(.6); await r('r_lim'); await marked(4, 9)
   }
-  // Nobody answers for Ravi. The sergeant waits until somebody ticks the box, and only the player can.
+  // Nobody answers. Lee breaks under pressure if the player hesitates.
   await wait(.4); let called = sergeant('s_ravi'), told = () => G.done === 5; await wait(.6); hover(5); G.done = -1; G.expect = 5; await called; level('fan', .3, .6)
   if (!await until(told, 2.6)) for (let i = 0; i < 3 && !told(); i++) { play('boot' + i, { at: [.35, .1, 4 - i * .7], g: .8 }); await until(told, .62) }
   if (!told()) await sergeant('s_ravi2', [.4, 1.65, 2.2]); if (!told()) await marked(5, 7); G.expect = -1; await until(() => rollPage.ticks[5]); G.done = -1

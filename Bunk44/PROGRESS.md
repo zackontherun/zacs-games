@@ -70,6 +70,12 @@ Scripted checks: all ten endings, twelve nights, at 390x844 on this exact build;
 - The range repeats the intervals between the player's three taps, limited to 0.14–0.9 seconds. A demonstration rhythm is used when the player skipped the lesson. The figure appears among the targets, disappears, then reappears closer in a second flash.
 - Chromium software WebGL at 390×844. Checked the opening with uneven taps, both flashes, light restoration, blink and changing audio levels. Staged all ten outcomes via ?test, accelerated the clock and checked that each saved the expected ending and reached G.turnable. This does not cover every input sequence or real-time audiovisual sync.
 
+## First-time player review, 29 Dec 2026
+
+- The rotary dial stalled around half a revolution on long numbers. It now accumulates signed movements across the angle boundary, ignores the spindle and unwinds without calling on pointer cancellation. The telephone directory can be picked up. The door view centres the latch more closely and the window is dimmer at night.
+- Releasing Ravi early gives a chance to take his hand again. If left alone for 20 seconds he continues. Entering the book on Faizal’s automatically opened page now unlocks the eraser cue on return. Only Ravi’s own row counts on the morning sheet.
+- Chromium at 390×844, accelerated game time with ?test. Verified early release through roll call, card inspection, auto-opened page recognition, eraser presentation and rejecting both adjacent rows. Manual rotations for all ten digits reached the expected digit event. Tap 9 and cancel 9 checked. Staged all ten endings and verified each reached the replay state. No new human score or physical device check.
+
 ## Next, by player impact
 1. Play on a real phone. Check frame rate, heat, Safari, sound through headphones and how a new player understands the last choice.
 2. Play without test hooks and check free exploration, especially navigation back along the corridor.

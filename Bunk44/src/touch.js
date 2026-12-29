@@ -27,7 +27,9 @@ export async function walk(name) {
   if (W.held && !['desk', 'dial'].includes(name)) hangUp()
   if (G.lifted) putBack()
   if (rig.at !== name) { if (ST[name].stand || ST[rig.at].stand) play('cloth', { g: .25 }); drop(); on.look(name) }
-  return go(name)
+  const arrived = await go(name)
+  if (arrived && name === 'book' && rig.at === 'book' && G.phase === 'night') on.page(book.top)
+  return arrived
 }
 const ready = t => !t.at || (t.at.includes(rig.at) && rig.t > .8)
 
@@ -43,8 +45,18 @@ function dialing(i, a0) {
   spin = { i, turn: 0, full: false, back: false, last: 0 }; handOff = Infinity
   reach(() => ({ at: dialPoint(i, W.dial), up: V(0, 1, .3), ...TABLE }), 'point', 'i')
   return {
-    move(x, y) { let { a } = dialAt(x, y), d = a0 - a; while (d < -PI) d += 2 * PI; while (d > PI * 1.5) d -= 2 * PI; if (d < 0 && spin.turn < 1) d = 0; if (d < spin.turn - 2) d = spin.turn; turnDial(clamp(d, 0, holeMax(i))) },
-    up(p) { if (!p.moved) { spin.auto = true; return } spin.back = true; letGo(.2) }
+    move(x, y) {
+      const { a, r } = dialAt(x, y)
+      // The 9 and 0 holes travel almost a full circle. Unwrap each movement
+      // separately. Crossing the spindle should never jump the wheel forward.
+      if (r < .014) { a0 = null; return }
+      if (a0 !== null) {
+        const delta = Math.atan2(Math.sin(a0 - a), Math.cos(a0 - a))
+        turnDial(clamp(spin.turn + delta, 0, holeMax(i)))
+      }
+      a0 = a
+    },
+    up(p) { if (p.cancelled) spin.full = false; else if (!p.moved) { spin.auto = true; return } spin.back = true; letGo(.2) }
   }
 }
 function turnDial(t) { let s = spin; s.turn = t; W.dial = t; if (abs(t - s.last) > .13) { s.last = t; play('ratchet', { at: [1.71, .85, .33], g: .35, rate: .8 }) } if (!s.full && t > holeMax(s.i) - .07) { s.full = true; play('tap', { at: [1.71, .85, .33], g: .9 }); buzz(10) } }
@@ -122,8 +134,8 @@ function paging(p) {
       if (s) s.to = mode > 0 ? clamp(d) : clamp(1 + d)
     },
     up(q) {
-      if (s) { s.held = false; let k = mode > 0 ? s.to : 1 - s.to; if (k > .22) { flip(mode); on.page(b.top) } else s.to = mode > 0 ? 0 : 1; letGo(.1) }
-      else if (!q.moved && !mode) { let e = bookPoint(rayAt(q.x, q.y)); if (e && e.v > .55 && b.top < n) { flip(1); play('page', { at: [1.4, .78, .45], g: .55 }); on.page(b.top) } else if (e && e.v < .2 && b.top > 1) { flip(-1); play('page', { at: [1.4, .78, .45], g: .55 }); on.page(b.top) } }
+      if (s) { s.held = false; let k = mode > 0 ? s.to : 1 - s.to; if (!q.cancelled && k > .22) { flip(mode); on.page(b.top) } else s.to = mode > 0 ? 0 : 1; letGo(.1) }
+      else if (!q.cancelled && !q.moved && !mode) { let e = bookPoint(rayAt(q.x, q.y)); if (e && e.v > .55 && b.top < n) { flip(1); play('page', { at: [1.4, .78, .45], g: .55 }); on.page(b.top) } else if (e && e.v < .2 && b.top > 1) { flip(-1); play('page', { at: [1.4, .78, .45], g: .55 }); on.page(b.top) } }
     }
   }
 }
@@ -236,7 +248,7 @@ const TARGETS = [
   { id: 'rub', when: () => G.phase === 'night' && free() && !G.corrected && book.sheets[book.top]?.canvas === rollPage.page && book.sheets[book.top].f < .05, at: ['book'], hit: r => { let q = bookPoint(r), b = boxAt(5); return q && abs(q.u - b.x / PW) < .12 && abs(q.v - b.y / PH) < .052 ? .01 : null }, grab: rubbing },
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },
   { id: 'book', when: () => free() && rig.at !== 'book', hit: box(1.40, .78, .475, .26, .05, .36), go: 'book' },
-  { id: 'dial', when: () => free() && !spin && !(G.ringing && !W.held), at: ['dial'], hit: r => dialAt(0, 0, r).r < .062 ? .01 : null, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; if (!W.held) lift(); return dialing(i, q.a) } },
+  { id: 'dial', when: () => free() && !spin && !(G.ringing && !W.held), at: ['dial'], hit: r => { const { r: radius } = dialAt(0, 0, r); return radius < .062 && radius > .018 ? .01 : null }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; if (!W.held) lift(); return dialing(i, q.a) } },
   { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; if (await walk(r ? 'desk' : 'dial') && (r || G.ringing)) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial' && !await walk('desk')) return; W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },
   { id: 'leaf', when: () => free() && W.doorTo > .5 && W.door > .7, at: ['open', 'door'], hit: box(.43, 1.03, .45, .12, 2.02, .92), tap: () => { touch(V(.40, 1.0, .80), 'palm', 'p', .5); on.shut() } },
@@ -253,6 +265,7 @@ const TARGETS = [
   { id: 'knockout', when: () => G.shutOut, hit: r => hitBox(r, [0, 1.1, -.13, .96, 2.1, .1]) ?? 3, tap: p => { let q = V(clamp(rayAt(p.x0, p.y0).direction.x * 1.1, -.3, .3), 1.34, -.17); touch(q, 'fist', 'k', .5); play('knock_me', { at: [q.x, 1.3, -.1], g: 1 }); W.rattle = .12; buzz(14); on.knock(clock.now) } },
   { id: 'door', when: () => free() && rig.at !== 'door' && !ST[rig.at].out && W.door < .7, hit: box(0, 1.03, 0, .94, 2.06, .06), go: 'door' },
   { id: 'doorway', when: () => free() && !['door', 'open'].includes(rig.at) && !ST[rig.at].out && W.door > .7, hit: box(0, 1.03, 0, .94, 2.06, .06), go: 'open' },
+  { id: 'directory', when: () => free() && !W.held, at: ['desk', 'dial'], hit: quadHit('p_card', .012), tap: () => inspect('p_card') },
   { id: 'lever', when: free, at: ['desk', 'dial'], hit: box(1.575, 1.66, .02, .12, .26, .08), tap: () => { play('rattle', { at: [1.57, 1.66, 0], g: .3, rate: 1.4 }); buzz(8); on.lever() } },
   { id: 'orders', when: free, hit: box(.725, 1.53, .01, .27, .36, .05), go: 'orders' },
   ...['p_note', 'p_photo'].map(n => ({ id: n, when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit(n, .026), tap: () => inspect(n) })),

@@ -158,11 +158,18 @@ async function run() {
 // ---- the promise -----------------------------------------------------------
 /** He goes on talking only while his hand is held. It is the player who has to let it go. */
 async function promise() {
+  let releasedAt = clock.now, reminded = false
   E.reach = true; let held = 0, said = 0, grip = false, t0 = clock.now, lines = [() => ravi('h_go', .5), () => ravi('h_come', .4), () => lee('h_prom', .9)], busy = false, told = false
   let clasp = () => reach(() => ({ at: V3(...HAND), up: V3(.2, 1, .2), sx: .16, sy: -.10, sz: -.12 }), 'grip', 'm'), offer = () => reach(() => ({ at: V3(HAND[0] + .17, HAND[1] + .17, HAND[2] + .03), up: V3(0, 1, 0), sx: .18, sy: -.16, sz: -.10 }), 'palm', 'p'); wait(.9).then(() => { if (E.reach && !E.holding) offer() })
   while (true) {
-    await wait(.05); let auto = clock.now - t0 > 20 && !held
-    if (!!E.holding !== grip) { grip = !!E.holding; if (grip) { untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
+    await wait(.05); const idle = clock.now - releasedAt
+    const auto = !grip && !E.holding && idle > 20
+    if (!grip && !E.holding && held && !busy && said < 3 && idle > 2 && !reminded) {
+      reminded = true
+      tip('Hold on until he finishes', 6)
+      buzz([12, 70, 12])
+    }
+    if (!!E.holding !== grip) { grip = !!E.holding; if (grip) { untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; releasedAt = clock.now; reminded = false; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
     if (!grip && !busy && !held && clock.now - t0 > 2.6 && !told) { told = true; tip('Hold his hand', 9) }
     if ((grip || auto) && !busy && said < 3) { busy = true; lines[said++]().then(() => { busy = false }) }
     if (said >= 3 && !busy) { if (auto) break; if (!grip) break; if (!E.whistled) { E.whistled = clock.now; play('whistle', { at: GATE, g: .8, ref: 4 }); caption('(Last parade.)', '', 2.4, 2) } else if (clock.now - E.whistled > 3.4 && !E.tipped) { E.tipped = true; tip('Let go', 9) } else if (clock.now - E.whistled > 26) break }
