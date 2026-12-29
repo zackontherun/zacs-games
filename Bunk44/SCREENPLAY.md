@@ -68,7 +68,7 @@ Two nights, never announced. **Range night:** Ravi is on the phone and it is at 
 | Door night | Ravi: Lee. Open the door, lah. I crawled all the way back. `d_lah`, `d_cold`, `d_hear` | It: `p_lee`, `p_hut`, `h_dont`, then Lee's own `y_door`. All heard before. |
 
 - *The player knocks three times.* Two come back. *Three taps on the receiver.* Two come back. Both of them know it. The copy also repeats Lee’s original crate rhythm at the door or through the receiver after hang-up. LEE: Three, then two. He taught me out loud. `t_loud`
-- The phone goes on talking after it is put down. Something says `h_lee` beside your ear.
+- Lee asks who is at the door. Listen to where his own question comes back from. On range nights the copy outside repeats it after the taps. On door nights the copy repeats it on the phone, and the receiver can go on talking after it is put down.
 - *The match, pushed under the door.* It sends back your own match, because that is all it was given. Ravi sends back two. RAVI: You kept it. `d_kept`
 - Opening the door is allowed at any time.
 
@@ -77,12 +77,12 @@ Once the visitor arrives, dial nine or wait for the guardroom call. Trying to er
 - LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` Lee gives his name and bunk. SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
 - SERGEANT: **Then who the hell is standing in front of me?** `x_hell`
 - Rain on the line. Then, in Lee's voice: **Present, Sergeant.** `present`
-- The tubes come on. All six of them are up, facing you, eyes shut: the top bunks sitting, the others standing by their beds. The tubes go out.
-- LEE: I answered for him. So it answered for me. `t_answered` Lee remembers signing for eight with only seven men back. The other Lee can take his place at the count. Two pairs of boots start up the corridor.
+- The tubes come on. All six of them are up, facing you, eyes shut: the top bunks sitting, the others standing by their beds. Lee looks up. His bunk above Ravi’s is still empty. The tubes go out.
+- LEE: I answered for him. So it answered for me. `t_answered` Sergeant is bringing the other Lee up to be counted. Two pairs of boots start up the corridor.
 - *Rub out the tick, or hold the door, or do nothing.*
 
 ## Endings
-1. **All present.** Stay in Bunk 44 or just outside if locked out. Sergeant calls Lee. From the top bunk comes Lee’s recorded answer. Lee answers too. Sergeant has moved on to Lim. Sunday, Lee hears himself answer from inside Ravi’s flat.
+1. **All present.** Stay in Bunk 44 or just outside if locked out. Boots pass Lee and stop at his bunk. Inside, Lee holds his breath and sees his own blanket continue to rise. Sergeant calls Lee. *Tap to answer or stay silent.* The breathing stops. The copy answers from the top bunk either way. If Lee tries to call out, Sergeant has already moved on to Lim. Outside, the same exchange comes through the door. Sunday, Lee hears himself answer from inside Ravi’s flat.
 2. **The wrong Ravi.** Morning reveals an empty uniform. Lee leads the search party from the drain to the hut at 0640. The medic checks Ravi’s wrist. His match was long too. The impostor goes home to his mother.
 3. **Nobody went looking.** Lee keeps the door shut until dawn. He finally tells Sergeant. At 0640 they reach Ravi too late. His mother asks whether he died alone.
 4. **Two of us.** You let the real Ravi in and never told anyone. At first parade Sergeant calls his name and two voices answer. The phone rings, and goes on ringing after you both go home.

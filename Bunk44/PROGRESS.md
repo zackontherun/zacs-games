@@ -4,6 +4,7 @@
 
 ## Start here (handover, 29 Dec 2026, "The Missing Man")
 - **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It holds the five hidden rules, every line and what each night is testing. Older notes below describe earlier versions. Where they differ, the screenplay and the code win.
+- **The other Lee.** On the second call listen for Lee’s question from whichever side is copying him. After the guardroom reveal, the lights show his empty upper bunk. In All present the upper blanket now moves with a breath that stops when the wrong Lee answers. Tap or keep silent during the last count to change the reaction. The ending is determined by the earlier decision to leave the false tick in place. Check that replay clears the extra blanket.
 - **Roll call now waits for a choice.** From `?range`, tap Ravi’s name to report him missing and get a shorter Strength seven. Tap his box to cover for him and play the full mystery. Wet footsteps and the sound of his bed convince Lee to hang up. Exploration and saved checkpoints start at 2258. The replay after an honest report assumes Lee covered for Ravi.
 - **The log can change the outcome.** After the call or Hafiz’s message, read March 1987 and swipe down to the roll. Hold the tick before the third door and dial 9 to dispatch help early. Leave the book to continue to the original confrontation. The three routes share Strength seven and the match reveal. Five endings total.
 - **Edit `src/`, never `night.js`.** `npm i && npm run build` writes `night.js`; commit both. Plain static files, no server.

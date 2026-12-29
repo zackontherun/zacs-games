@@ -34,8 +34,7 @@ export async function reveal(how) {
   await tell('t_answered', .3)
   if (rig.at === 'turn') await go('desk', 1.25)
   if (rig.at !== 'book') pageTurn(1)
-  await memory('I’d put a man in the book who wasn’t in the room.', 3.6)
-  await memory('Now Sergeant had a Lee in front of him. Who would he count when he got here?', 4.6)
+  await memory('Sergeant was bringing the other Lee upstairs for a head count.', 4)
   await memory(G.read.has('faizal') ? 'Faizal’s last entry. He rubbed out the false tick. The knocking stopped.' :
     'I could keep that door shut. Or I could cross out Ravi’s tick and tell the truth.', 4.5)
   G.busy = false
@@ -47,6 +46,11 @@ async function standBy() {
   await wait(.5); const inside = !ST[rig.at].out; if (inside) go('turn', 1.7); await wait(1.5); W.T.lamp = .25; hush(0, .2)
   play('buzz', { at: [0, 3, 3.7], g: .8 }); wake(true); W.T.tube = W.L.tube = .95; for (let [v, s] of [[.5, .06], [0, .22], [.8, .05], [0, .34], [.35, .07], [1.05, .1]]) { W.tubeF = v; await wait(s) } W.tubeF = 1; dread(.9, .08); buzz([30, 30, 90]); rig.shake = .25
   await wait(1.2); if (!rig.grab) turnTo(-1.5, 1.35, 3.3, .8); await wait(1.5); if (!rig.grab) turnTo(.7, 1.45, 5.5, .8); await wait(1.3)
+  if (inside) {
+    if (!rig.grab) turnTo(2.05, 1.55, 2.55, 1.5)
+    await wait(.8)
+    await memory('The top bunk above Ravi’s was mine. Still empty.', 3.3)
+  }
   for (let v of [.2, 1, .1]) { W.tubeF = v; await wait(.05) } W.tubeF = 0; W.T.tube = W.L.tube = 0; play('ping', { at: [0, 3, 3.7], g: .5 }); wake(false); dread(.1, .5); await wait(1.1); W.T.lamp = 1.5; hush(.6, 1); await wait(.6)
 }
 /** Two pairs, in step. They are bringing you to meet yourself. */

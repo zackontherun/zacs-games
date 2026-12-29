@@ -4,7 +4,7 @@ import { W, V as V3, pages, fig } from './world'
 import * as paper from './paper'
 import { rig, reset as resetRig, turnTo, go, smooth } from './rig'
 import { play, line, level, dread, hush } from './audio'
-import { wait, until } from './clock'
+import { clock, wait, until } from './clock'
 import { G, saved, save } from './state'
 import { memory, caption, tip, untip, titleCard, eyes, showMark } from './ui'
 import { newRoll, on, penHold, penRest, hangUp, touch, buzz } from './touch'
@@ -16,7 +16,7 @@ import { fist } from './match'
 import { wake } from './men'
 import { glare } from './reveal'
 import { swing, boots2bed } from './door'
-import { beds, hover, openTo } from './story'
+import { beds, hover, openTo, takeLeesPlace } from './story'
 const { random, max, PI } = Math
 
 // ---- light ------------------------------------------------------------------
@@ -57,28 +57,42 @@ export async function allPresent(how) {
   const outside = how === 'caught'
   G.lockedOutside = outside
   if (!outside) {
+    takeLeesPlace()
+    W.T.tube = .22; W.tubeF = 1
     await eyes(0, 1.1)
     await go('turn', 1.45)
-    turnTo(1.95, 1.6, 2.55, 1)
+    turnTo(1.95, 1.6, 2.55, 1.4)
   } else {
     await eyes(0, 1)
   }
   await memory(outside ? 'I pounded on the door until my hands hurt. Inside, Sergeant started counting.' :
     'Sergeant stepped past me. He opened my book and started calling names.', 4.1)
+  const bed = [2.24,1.66,2.55]
+  if (!outside) {
+    play('blanket', {at:bed, g:1, ref:2})
+    await go('upper', 1.6)
+    await memory('I held my breath. My blanket kept moving.', 3.1)
+  }
   await sergeant('s_lee', [.2,1.6,.65], .2)
-  const bed = [1.95,1.59,2.55]
+  G.answerNow = true
+  tip(outside ? 'Tap to call out to Sergeant' : 'Tap to answer your name', 5)
+  await until(() => G.triedAnswer, 5)
+  G.answerNow = false; untip()
+  G.stolenAt = clock.now
   play('bed2', {at:bed, g:1.2})
-  await wait(.65)
+  await wait(.28)
   play('present', {at:bed, g:1.8, ref:2, wet:.45})
   caption('Present, Sergeant.', outside ? 'Your voice, inside Bunk 44' : 'Your voice, from the top bunk', 2.6, 0)
   buzz([18,60,20])
   await wait(2.8)
-  await you('y_yes', .35)
+  if (G.triedAnswer) await you('y_yes', .35)
   await sergeant('s_lim', [.2,1.6,.65], .2)
   play('r_lim', {at:[-1.95,1.5,5.55], g:1.6, ref:3})
   caption('Present, Sergeant.', 'Lim', 2)
   await wait(2.4)
-  await memory('He’d already ticked my name. He couldn’t hear me.', 4)
+  play('tick', {at:[1.46,.78,.45], g:1.3, ref:3})
+  await memory(G.triedAnswer ? 'I shouted until my throat hurt. He’d already moved on to Lim.' :
+    'I never opened my mouth. He ticked my name anyway.', 4)
   await eyes(1, 1.2)
   finish('present')
 }

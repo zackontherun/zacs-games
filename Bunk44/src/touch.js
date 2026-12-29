@@ -284,6 +284,8 @@ async function tugDrawer() {
 const TARGETS = [
   { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },
   ...cupboards.map(([x,z],i)=>({id:'padlock'+i,when:free,hit:box(x,.97,z,i<4?.09:.56,1.8,i<4?.56:.09),tap:()=>testLock(i,x,z)})),
+  { id: 'answerLee', when: () => G.answerNow, hit: () => 0,
+    tap: () => { G.triedAnswer = true; G.answerNow = false; buzz(12) } },
   { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), tap: () => { G.watch === 'lift' ? lift() : hangUp() } },
   { id: 'tapping', when: () => G.tapping && W.held, hit: () => .001, tap: () => { hand.tap = .8; play('tap', { via: 'phone', g: 1.6, rate: .8 }); buzz(12); on.tapped(clock.now) } },
   { id: 'match', when: () => free() && G.phase === 'night' && G.match === 'desk' && (G.tested || ['desk','book','dial'].includes(rig.at)), hit: r => { let h = hitBox(r, [DESK[0], DESK[1], DESK[2] + .01, .085, .04, .075]); return h && .01 }, tap: async () => { if (!['desk','book','dial'].includes(rig.at) && !await walk('desk')) return; if (G.opened || G.reveal || G.match !== 'desk') return; touch(V(...DESK), 'pinch', 'i', .5, V(.3, 1, .2)); on.take() } },

@@ -56,6 +56,11 @@ async function realCall() {   // Ravi, at the range: he says things nobody has s
   line('open'); await wait(.6); if (!await phone('p_still', .4) || !await phone('p_follow', .5) || !await reply('y_door', .4)) return
   if (V.on && !over()) { await atDoor('h_dont', 1.1, .1).catch(() => 0); if (!await phone('p_notme', .6)) return }
   if (!await tapTest()) return
+  // The caller hears Lee ask once. Outside, the listener tries on Lee's voice.
+  if (V.on && !over() && W.held) {
+    const echo = await speak('y_door', 'Outside, in your voice', {at:[0,1.45,-.2], via:'out', g:2.2}, .2)
+    if (await until(over, echo.len + .75)) { echo.stop(.05); return }
+  }
   if (!await phone('p_nine', .4)) return; await crackle(.7); tone()
 }
 

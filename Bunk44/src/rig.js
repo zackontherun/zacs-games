@@ -37,6 +37,7 @@ export const ST = {
   across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
   edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
   back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [.68, .55, .24], at: [.43, .36, .97], look: [.6, .8, .5], hut: 1, mid: [1.35, 1.35, -.9] },
+  upper: { p: [.42, 1.71, .94], at: [2.08, 1.50, 2.55], look: [.6, .5, .5] },
   bedside: { p: [.98, 1.26, 2.74], at: [1.52, .80, 2.60], look: [.7, .6, .8] },
   otherhand: { p: [-.36, .64, .98], at: [.05, .06, .99], look: [.5, .5, .5], hut: 1 },
   hutphone: { p: [.98, 1.47, .66], at: [.42, 1.46, 1.43], look: [.9, .5, 1.1], hut: 1 },
@@ -77,7 +78,7 @@ export function step(dt) {
   let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), level = rig.t < 1 ? rig.from.p1 : rig.pitch, lo = lx < 5 ? -dn : -dn - level, hi = lx < 5 ? up : up - level   // on the way, by where he will end up
   if (lx < 5 && abs(rig.ox) > lx) rig.ox = mix(rig.ox, Math.sign(rig.ox) * lx, stop); if (rig.oy > hi) rig.oy = mix(rig.oy, hi, stop); if (rig.oy < lo) rig.oy = mix(rig.oy, lo, stop)
   if (lx < 5) { let k = exp(-dt * (rig.grab ? 0 : .9)); rig.ox *= k; rig.oy *= k }
-  let b = rig.breath, w = rig.phase, br = sin(w * 1.45) * b, sw = sin(w * .61 + 1) * .6 + sin(w * .37) * .4
+  let b = rig.at === 'upper' ? 0 : rig.breath, w = rig.phase, br = sin(w * 1.45) * b, sw = sin(w * .61 + 1) * .6 + sin(w * .37) * .4
   rig.shake *= exp(-dt * 4.2); rig.jolt *= exp(-dt * 7); rig.roll += (rig.rollTo - rig.roll) * (1 - exp(-dt * 3))
   let sh = rig.shake, yaw = rig.yaw + rig.ox + .0065 * sw + sh * .02 * sin(w * 47), pit = rig.pitch + rig.oy + .0042 * br + sh * .024 * sin(w * 53) - rig.jolt * .03
   cam.position.copy(rig.p).add(rig.extra); cam.position.y += .0042 * br - rig.bob + sh * .006 * sin(w * 61); cam.position.x += .004 * sw + sin(PI * rig.stepped) * rig.bob

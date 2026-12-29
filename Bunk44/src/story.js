@@ -2,7 +2,7 @@
 // it can only repeat what it has heard; it hears but does not see; a man marked present who is not there leaves a place;
 // it takes the name of whoever made the place; and rubbing out the tick takes the place away.
 // 'range' nights: Ravi is on the phone and it is at the door. 'door' nights: Ravi has crawled back and it is on the phone.
-import { U, obj, cam } from './gfx'
+import { U, obj, cam, scene } from './gfx'
 import { W, V as V3, screen, pagePoint, book, pages, fig, flip, pic } from './world'
 import * as paper from './paper'
 import { rig, ST, reset as resetRig, turnTo, go } from './rig'
@@ -54,6 +54,7 @@ function stage() {   // everything back where it belongs
   quit(); silence(); clearScenes(); clearUi(); resetTouch(); leave(); forget(); wake(false); resetReveal()
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0 })
   clean(); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false }); fig.ravi.warm = 0
+  if (obj.leeCover) obj.leeCover.visible = false
   beds('cover'); U.sat.value = 1; U.shut.value = 0; for (let n of ['p_photo', 'p_orders', 'p_birthday', 'p_calendar']) face(n, 0); G.breaths = []; dread(0); hush(1, .5)
 }
 export function beds(k) { obj.ravicover.visible = k === 'cover'; obj.ravioff.visible = k === 'bare'; obj.kitbag.visible = k !== 'shape'; obj.ravishape.visible = k === 'shape'; coverAt(obj.ravicover, 0); coverAt(obj.ravishape, 0) }
@@ -420,16 +421,18 @@ async function explore() {
   later(first ? 1.4 : .8, () => { caption('(Somebody is breathing in Ravi’s bed.)', '', 3.2, 2); if (rig.at === 'desk' && !rig.grab) turnTo(...RBED, .8) })
   if (first) later(6.5, () => { if (rig.at === 'desk' && clock.now - G.lastTouch > 4) tip('Drag to look around. Touch what you want to reach.', 9) })
   await until(() => G.rang || G.smeared || G.returnedAt && clock.now - G.returnedAt > 4 || t() > 17 && G.found.size >= 2 || t() > 32); await until(() => G.rang || !G.lifted && quiet() && !isOut(), 14)
+  if (G.opened || G.ended || G.reveal) return
   if (!G.rang) {
     // Count only time when Lee can actually reach a free receiver.
     let left = 48, last = clock.now
     G.call = firstCall
-    while (!G.rang && left > 0) {
+    while (!G.rang && !G.opened && !G.reveal && left > 0) {
       G.ringing = !W.held
       await wait(.25)
       if (!isOut() && !W.held && !G.talking && !G.lifted && rig.t >= 1) left -= clock.now - last
       last = clock.now
     }
+    if (G.opened || G.ended || G.reveal) return
     if (!G.rang) {
       G.ringing = false
       G.call = null
@@ -498,6 +501,40 @@ async function guardroom() {
   line('ring'); caption('(It rings.)', '', 2.4, 2); if (await until(redial, 3.4)) return; line('open'); await wait(.4); if (!await phone('g_1', .5)) return
   if (G.told && !await phone('g_again', .4)) return; await you('y_missing', .5); if (!W.held) return; G.told = true; await phone('g_book', .4); tone()
 }
-export const stepStory = dt => { stepDoor(dt); breathe() }
+// The empty bed above Ravi's. Only the uncorrected count can put somebody here.
+// Reuse the draped side-sleeper mesh. Leave the hem resting on the mattress.
+export function takeLeesPlace() {
+  if (!obj.leeCover) {
+    const cover = obj.ravishape.clone()
+    cover.geometry = obj.ravishape.geometry.clone()
+    const pos = cover.geometry.attributes.position
+    const base = new Float32Array(pos.count), rise = new Float32Array(pos.count)
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+      base[i] = y + .075 * Math.exp(-((x + .36) ** 2 / .12)) * Math.max(0, Math.min(1, y / .05))
+      rise[i] = .044 * Math.min(1, Math.max(0, y / .21)) *
+        Math.exp(-((x - .23) ** 2 / .105 + z * z / .078))
+    }
+    cover.userData = {base, rise}
+    cover.scale.set(1,1,1)
+    cover.position.set(2.01,1.46,2.55)
+    obj.leeCover = cover
+    scene.add(cover)
+  }
+  obj.leeCover.visible = true
+  G.occupiedAt = clock.now
+}
+function upperBunk() {
+  const cover = obj.leeCover
+  if (!cover?.visible || G.ended) return
+  const {base, rise} = cover.userData, pos = cover.geometry.attributes.position
+  const t = clock.now - G.occupiedAt
+  const breath = G.stolenAt == null ? .5 - .5 * Math.cos(1.75 * t) :
+    .5 - .5 * Math.cos(1.75 * (G.stolenAt - G.occupiedAt))
+  const movement = G.stolenAt == null ? breath : breath * Math.exp(-5 * (clock.now - G.stolenAt))
+  for (let i = 0; i < pos.count; i++) pos.setY(i, base[i] + rise[i] * movement)
+  pos.needsUpdate = true
+}
+export const stepStory = dt => { stepDoor(dt); breathe(); upperBunk() }
 /** Whoever is under the blanket breathes in it, slowly enough that you have to stop and make sure. */
 function breathe() { let o = obj.ravishape.visible ? obj.ravishape : obj.ravicover; if (G.phase !== 'night' || !o.visible || abs(o.scale.x - 1) > .001) return; o.scale.y = 1 + (G.bedBreath && !G.still ? .055 * (.5 + .5 * sin(clock.now * 1.55)) : 0) }
