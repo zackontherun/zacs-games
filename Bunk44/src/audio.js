@@ -5,11 +5,11 @@ import { get } from './net'
 import { Vector3 } from 'three'
 let ctx, master, dry, room, out, outF, outG, phoneIn, phoneG, buf = {}, loops = {}, live = new Set()
 export const A = { ready: false, vol: 1, muffle: 0, inside: 0 }
-const raw = {}, FILES = ['voice', 'fx', 'rain', 'air', 'night', 'fan', 'dread']
+const raw = {}, FILES = ['voice', 'fx', 'rain', 'air', 'night', 'fan', 'dread', 'zinc']
 /** What each long recording does as soon as it can be heard. */
 const AMBIENT = {
   rain() { loop('rain', .19, { at: [0, 2, 9] }); loop('rain', .11, { via: out, at: [0, 1.5, -2.4], rate: .93 }) }, night() { loop('night', .10, { at: [0, 1.5, 10] }) },
-  air() { loop('air', .10, {}) }, fan() { loop('fan', .07, { at: [0, 2.7, 2.6] }) }, dread() { loop('dread', 0, {}, 'dread') }
+  zinc() { loop('zinc', .20, { at: [0, 2.6, -.3] }, 'zinc') }, air() { loop('air', .10, {}) }, fan() { loop('fan', .07, { at: [0, 2.7, 2.6] }) }, dread() { loop('dread', 0, {}, 'dread') }
 }
 export const fetchAudio = tick => Promise.all(FILES.map(k => get(`assets/${k}.mp3`).then(b => b.arrayBuffer()).then(b => { raw[k] = b; tick?.(); decode(k) }).catch(() => { A.missing = true })))
 /** Needs both the file and a player who has touched the screen, in either order. */
@@ -39,8 +39,9 @@ export function play(name, o = {}) {
   if (o.via === 'phone') n.connect(phoneIn); else if (o.via === 'out') n.connect(out); else { n.connect(dry); let w = o.wet ?? (o.via === 'head' ? 0 : .5); if (w) { let q = ctx.createGain(); q.gain.value = w; (o.at ? p : n).connect(q); q.connect(room) } }
   s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; live.add(h); s.onended = () => { live.delete(h); s.disconnect(); g.disconnect(); p?.disconnect() }; return h
 }
-function loop(k, g, o, name) { if (!buf[k]) return; let s = ctx.createBufferSource(), v = ctx.createGain(), n = v; s.buffer = buf[k]; s.loop = true; s.playbackRate.value = o.rate || 1; v.gain.value = g; s.connect(v); if (o.at) { let p = spot(o.at, 3, .8); v.connect(p); n = p } n.connect(o.via || dry); s.start(0, Math.random() * buf[k].duration); loops[name || k + (o.via ? 'Out' : '')] = { v, g, s } }
-export const level = (k, g, t = .8) => { let l = loops[k]; if (l) l.v.gain.setTargetAtTime(g * l.g, ctx.currentTime, t) }
+function loop(k, g, o, name) { if (!buf[k]) return; let s = ctx.createBufferSource(), v = ctx.createGain(), n = v; s.buffer = buf[k]; s.loop = true; s.playbackRate.value = o.rate || 1; v.gain.value = g; s.connect(v); if (o.at) { let p = spot(o.at, 3, .8); v.connect(p); n = p } n.connect(o.via || dry); s.start(0, Math.random() * buf[k].duration); let id = name || k + (o.via ? 'Out' : ''); if (want[id] != null) v.gain.value = g * want[id]; loops[id] = { v, g, s } }
+const want = { zinc: 0 }   // what was asked for before the recording had arrived
+export const level = (k, g, t = .8) => { want[k] = g; let l = loops[k]; if (l) l.v.gain.setTargetAtTime(g * l.g, ctx.currentTime, t) }
 export const dread = (g, t = 1.6) => { let l = loops.dread; if (l) l.v.gain.setTargetAtTime(g, ctx.currentTime, t) }
 export function hush(g = 0, t = .25, back = 0) { if (!ctx) return; let c = ctx.currentTime; for (let k of ['rain', 'rainOut', 'night', 'air', 'fan']) { let l = loops[k]; if (!l) continue; l.v.gain.cancelScheduledValues(c); l.v.gain.setTargetAtTime(l.g * g, c, t); if (back) l.v.gain.setTargetAtTime(l.g, c + back, 1.2) } }
 // telephone tones are pure electricity, so they are generated

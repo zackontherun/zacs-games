@@ -9,9 +9,10 @@ L = {
  # the range hut, before last parade
  'h_lee': (RAVI, 'w', .92, 'Lee. Hey, Lee.'), 'h_light': (RAVI, 'w', .95, 'You got light or not?'), 'h_last': (RAVI, 'w', .95, 'Last two sticks. One for you.'),
  'h_sunday': (RAVI, 'w', .9, 'Sunday I am going home. My mothers birthday. I promised already.'), 'h_knock': (RAVI, 'w', .9, 'You knock three times. I finish with two. No two? Not me.'), 'h_try': (RAVI, 'w', .95, 'Try.'), 'h_see': (RAVI, 'w', .9, 'See? Me.'),
+ 'h_seven': (RAVI, 'w', .92, 'See the targets? Seven. I painted all of them today.'), 'h_phone': (RAVI, 'w', .92, 'That phone goes straight to our bunk. Try it one day.'),
  'h_why': (RAVI, 'w', .9, 'You know why they count us every night?'), 'h_miss': (LEE, 'w', .95, 'In case somebody is missing.'), 'h_extra': (RAVI, 'w', .85, 'No. In case there is one extra.'),
  'h_book': (RAVI, 'w', .88, 'If the book says eight, then eight will sleep there. It does not care who.'), 'h_ans': (RAVI, 'w', .92, 'If I am late for the count, you say present for me. Can?'), 'h_can': (LEE, 'w', .9, 'Can.'),
- 's_who': (SGT, 'v', 1, 'Who is there?'), 'h_run': (RAVI, 'w', 1.1, 'Run. Run!'), 'h_leg': (RAVI, 'w', .85, 'My leg. Lee, my leg.'), 'h_go': (RAVI, 'w', .9, 'Go. You will be late.'), 'h_come': (RAVI, 'w', .85, 'But you come back for me. Promise.'),
+ 's_who': (SGT, 'v', 1, 'Who is there?'), 'h_run': (RAVI, 'w', 1.1, 'Run. Run!'), 'h_leg': (RAVI, 'w', .85, 'My leg. Lee, my leg.'), 'h_go': (RAVI, 'w', .9, 'Go. Take my torch. You will be late.'), 'h_come': (RAVI, 'w', .85, 'But you come back for me. Promise.'),
  'h_prom': (LEE, 'w', .88, 'I will come back.'), 'h_dont': (RAVI, 'w', .85, 'Don\'t leave me here.'),
  # the duty phone
  'y_hello': (LEE, 'w', .95, 'Hello? Bunk forty four.'), 'p_lee': (RAVI, 'h', .9, 'Lee? Lee, is that you?'), 'y_where': (LEE, 'w', .92, 'Ravi? Where are you?'), 'p_hut': (RAVI, 'h', .88, 'Range hut. I crawled to the phone. I cannot walk, Lee.'), 'p_said': (RAVI, 'h', .85, 'You said you would come back.'),

@@ -25,6 +25,13 @@ export const ST = {
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
   aisle: { p: [.42, 1.54, 3.35], at: [-1.35, 1.02, 5.75], look: [9, 1.1, 1.1], stand: 1 },
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
+  // the range hut: on the bench, out through the front, over the plank, on his knees at the edge of the drain
+  hut: { p: [1.18, 1.16, .74], at: [-.02, .86, -.33], look: [9, .8, 1], hut: 1 },
+  hutout: { p: [1.45, 1.55, -1.95], at: [6, 1.1, -2.5], look: [.6, .5, .5], hut: 1, mid: [1.35, 1.5, -.9] },
+  plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
+  across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
+  edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
+  back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [1.12, .98, .74], at: [.42, .36, 1.12], look: [.6, .8, .5], hut: 1 },
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
 export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0 }
@@ -34,7 +41,7 @@ export function go(name, dur) {
   if (rig.at === name && rig.t >= 1) { rig.ox *= .999; return Promise.resolve(true) }
   rig.glance = null; let s = ST[name], a = rig.p.clone(), b = new Vector3(...s.p), d = hypot(a.x - b.x, a.z - b.z), yaw = rig.yaw + rig.ox, y1 = near(yawOf(s), yaw)
   rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
-  if ((a.z < -.3) !== (b.z < -.3)) rig.from.mid = new Vector3(.15, 1.52, -.2)   // through the doorway, not through the wall
+  if (s.hut) { if (s.mid) rig.from.mid = new Vector3(...s.mid) } else if ((a.z < -.3) !== (b.z < -.3)) rig.from.mid = new Vector3(.15, 1.52, -.2)   // through the doorway, not through the wall
   else if (d > 1.15 && a.z > -.3) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
   rig.dur = dur || clamp(.55 + d * .62, .6, s.out ? 3.6 : 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
   rig.onArrive?.(false); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever

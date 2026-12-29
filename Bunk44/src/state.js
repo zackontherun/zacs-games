@@ -2,7 +2,7 @@
 export const ENDINGS = ['present', 'comein', 'nobody', 'two', 'knuckles', 'heard', 'seven', 'eight', 'outside', 'first']
 const KEY = 'bunk44'
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
-export const saved = Object.assign({ nights: 0, found: [], captions: 2, bright: 1, sound: 1, sway: 1, resume: null }, read())
+export const saved = Object.assign({ nights: 0, found: [], captions: 2, bright: 1, sound: 1, sway: 1, resume: null, met: false }, read())
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
 export const G = {}
 export function newNight(real) {

@@ -16,6 +16,7 @@ import { G, newNight, saved, save, ENDINGS } from './state'
 import { caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from './ui'
 import { on, walk, newRoll, drawRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, hangUp, putBack, buzz } from './touch'
 import { V, arrive, leave, walkTo, knock, shove } from './visitor'
+import { evening, found, lend, quit } from './evening'
 import LINES from './lines'
 import { isOut, ajar, trail, dim, clean, neighbour, DOOR, rewrite, reboard } from './outside'
 const { random, abs, max, min, sin, floor, PI } = Math
@@ -27,6 +28,7 @@ async function speak(name, from, o, gap = .3) {
   while (clock.now < voiceEnd) await until(() => clock.now >= voiceEnd)
   let h = play(name, o), len = h.len || 1.5; voiceEnd = clock.now + len + gap; caption(LINES[name], from, len + .7); heard.push(name); return h
 }
+lend(speak)
 /** Lee, telling it afterwards. */
 const tell = async (n, gap) => { let h = await speak(n, '', { via: 'head', g: .95 }, gap); await wait(h.len + (gap ?? .3)) }
 /** Lee, out loud, in the room. */
@@ -49,7 +51,7 @@ const setTimeout2 = async (s, f) => { await wait(s); f() }
 
 // ---- a new night --------------------------------------------------------
 function stage() {   // everything back where it belongs
-  silence(); clearScenes(); clearUi(); resetTouch(); leave(); voiceEnd = 0; heard = []
+  quit(); silence(); clearScenes(); clearUi(); resetTouch(); leave(); voiceEnd = 0; heard = []
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0 })
   clean(); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(V, { z: undefined, back: 0, quiet: false, inside: false }); fig.ravi.warm = 0
   beds('cover'); U.sat.value = 1; U.shut.value = 0; pic.p_photo.material.uniforms.tCol.value = photos()[0]; orders(0); G.breaths = []; dread(0); hush(1, .5)
@@ -66,7 +68,8 @@ let begin = async () => {}
 export const setAudio = f => { begin = f }
 on.title = async () => {
   if (G.phase !== 'title' || G.opening) return; G.opening = true; untip(); begin(); until(() => A.missing, 40).then(no => no && tip('Some sounds could not load. Captions are on.', 6)); play('cover', { at: [1.4, .78, .5], g: .9 }); buzz(14); flip(1); showMark(true); common()
-  if (saved.resume) { await wait(1); await eyes(1, .8); await titleCard('0158', 'I will tell it again from here.', 3); night(); return } roll()
+  if (saved.resume) { await wait(1); await eyes(1, .8); await titleCard('0158', 'I will tell it again from here.', 3); night(); return }
+  if (!saved.nights && !saved.met) { await wait(1.1); await eyes(1, .9); await evening(); G.phase = 'roll'; pages([newRoll([1, 1, 0, 0, 0, 0, 0, 0]), paper.blank()[0]]); book.sheets[0].f = book.sheets[0].to = 1; book.sheets[0].bend(); book.top = 1; resetRig('cover'); eyes(0, 1.6) } roll()
 }
 function common() { rings(); clockwork(); weather() }
 hooks.again = () => { saved.resume = null; save(); title() }
@@ -121,7 +124,7 @@ async function firstCall() {
 /** Ravi's torch has always had a loose switch. */
 async function badContact() { if (W.torch) return; W.torchSelf = true; play('torch', { at: [1.9, .8, .48], g: .5 }); for (let i = 0; i < 9; i++) { W.torchF = random() < .5 ? .15 : 1; await wait(.05 + random() * .12) } W.torchF = .85; while (!W.torch) { await wait(4 + random() * 5); if (W.torch) break; W.torchF = .1; await wait(.08); W.torchF = .85 } W.torchSelf = false; W.torchF = 1 }
 // ---- looking around -----------------------------------------------------
-const remember = async () => { if (G.remembered) return; G.remembered = true; await tell('smoke'); await tell('couldnt', .5); await tell('promised') }
+const remember = async () => { if (G.remembered) return; G.remembered = true; if (saved.nights || !saved.met) { await tell('smoke'); await tell('couldnt', .5) } await tell('promised') }
 on.find = async id => {
   let first = !G.found.has(id); G.found.add(id); if (!first) return
   if (id === 'boots') { await wait(.6); remember() }
@@ -370,9 +373,11 @@ const LOG = {
   first: ['First door', ['0249  Bunk 42. Their door, not ours.', '0600  Bunk 42. Present 8.', 'Theirs is still in hospital.']],
   eight: ['Eight', ['0600  Strength 8. Present 8.', 'Confined two weeks. Both of us.', 'He finished the knock.']]
 }
+/** The endings after which somebody finally walks out to the range. */
+const FOUND = ['nobody', 'first', 'present']
 async function finish(id, says) {
   if (G.ended) return; G.ended = true; G.busy = true; G.phase = 'end'; saved.resume = null; saved.nights++; if (!saved.found.includes(id)) saved.found.push(id); save(); showMark(false)
-  if (U.shut.value < .9) await eyes(1, 1); dawn(); G.breath = false; beds(id === 'eight' || id === 'two' ? 'shape' : G.bare ? 'bare' : 'cover'); let [c, g] = paper.blank('OCCURRENCES', '29 AUG 96    DUTY RECRUIT: LEE W. M.'); pages([c]); let cv = book.sheets[0]; cv.f = cv.to = 1; cv.bend(); book.top = 1; let sh = book.sheets[1]; sh.bend(); resetTouch(); resetRig('book'); G.phase = 'end'; setTimeout2(3.2, () => showMark(true))
+  if (U.shut.value < .9) await eyes(1, 1); if (G.real === 'range' && !G.called && FOUND.includes(id)) await found(); dawn(); G.breath = false; beds(id === 'eight' || id === 'two' ? 'shape' : G.bare ? 'bare' : 'cover'); let [c, g] = paper.blank('OCCURRENCES', '29 AUG 96    DUTY RECRUIT: LEE W. M.'); pages([c]); let cv = book.sheets[0]; cv.f = cv.to = 1; cv.bend(); book.top = 1; let sh = book.sheets[1]; sh.bend(); resetTouch(); resetRig('book'); G.phase = 'end'; setTimeout2(3.2, () => showMark(true))
   if (id !== 'eight') play('koel', { at: [2, 4, 14], g: .4, ref: 5, delay: 1.5 }); await wait(.6); eyes(0, 2.4); await wait(1.4); let [name, rows] = LOG[id], talk = (async () => { for (let s of says) await tell(s, .5) })()
   for (let i = 0; i < rows.length; i++) { let x = 60; for (let w of rows[i].split(/(?<=\S)\s+(?=\S)/)) { g.font = '40px blee'; paper.write(g, w, x, 306 + i * 62, 40, 'lee', '#1b2450'); x += g.measureText(w + (/^\d{4}$/.test(w) ? '  ' : ' ')).width; sh.tex.needsUpdate = true; play('write', { at: [1.4, .78, .45], g: .35, rate: .9 + random() * .3 }); await wait(.2 + w.length * .025) } await wait(.5) }
   await talk; await wait(.5); play('clack', { at: [1.4, .78, .5], g: .5 }); buzz(14); g.textAlign = 'center'; paper.write(g, name, 384, 660, name.length > 18 ? 48 : 60, 'form', '#7a2320'); g.textAlign = 'left'; paper.write(g, 'NIGHTS ON RECORD', 56, 800, 24, 'form', '#3b3f45')

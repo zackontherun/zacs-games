@@ -4,6 +4,11 @@ from human import Human, sub, turn
 from kit import b2
 CACHE = os.environ.get('B44_CACHE', '/home/user/work/cache'); os.makedirs(CACHE, exist_ok=True)
 H = Human(os.environ.get('MH_DATA', '/home/user/work/dl/mh/mpfb2-master/src/mpfb/data'))
+def another_face(mix):
+    """The same body with somebody else's head on it, lined up by the eyes, so that collars and hairlines still fit."""
+    d = os.environ.get('MH_DATA', '/home/user/work/dl/mh/mpfb2-master/src/mpfb/data'); a, b = Human(d), Human(d, mix); eye = lambda h: (h.J['joint-l-eye'] + h.J['joint-r-eye']) / 2; tall = lambda h: h.V[h.verts('body'), 1].max() - eye(h)[1]
+    k = np.clip((a.V[:, 1] - 1.43) / .07, 0, 1) * (np.abs(a.V[:, 0]) < .13); k = (k * k * (3 - 2 * k))[:, None]; a.V = a.V + k * ((b.V - eye(b)) * tall(a) / tall(b) + eye(a) - a.V); a.J = {j: a.V[a.verts(j)].mean(0) for j in a.J}; return a
+RAVI = another_face((('caucasian', .72), ('african', .28)))
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 arm = lambda sd, *r: {f'upperarm01.{sd}': r[0], f'lowerarm01.{sd}': r[1]}
 SLEEP = {
@@ -115,10 +120,10 @@ STAND = {
 standing = lambda kind: pose_(STAND[kind])
 def pose_(rot): V, M = H.pose(rot); V[:, 1] -= V[H.verts('body'), 1].min(); return V, M
 
-def person(kind, rot=None, who=None):
-    V, M = standing(kind) if rot is None else pose_(rot); body = H.verts('body'); tights = H.verts('helper-tights')
+def person(kind, rot=None, who=None, hurt=None):
+    hurt = kind == 'ravi' and rot is None if hurt is None else hurt; V, M = standing(kind) if rot is None else pose_(rot); body = H.verts('body'); tights = H.verts('helper-tights')
     bone = lambda i: H.bones[int(H.W[i].argmax())]
-    bare = [i for i in body if any(k in bone(i) for k in ('finger', 'wrist', 'metacarpal', 'neck0', 'head', 'oris', 'oculi', 'orbic', 'levator', 'risor', 'tempor', 'special', 'jaw', 'eye', 'tongue')) or H.V[i, 1] > 1.40 or (kind == 'ravi' and rot is None and H.V[i, 0] < 0 and H.V[i, 1] < .24)]   # his bad foot is out of its boot
+    bare = [i for i in body if any(k in bone(i) for k in ('finger', 'wrist', 'metacarpal', 'neck0', 'head', 'oris', 'oculi', 'orbic', 'levator', 'risor', 'tempor', 'special', 'jaw', 'eye', 'tongue')) or H.V[i, 1] > 1.40 or (hurt and H.V[i, 0] < 0 and H.V[i, 1] < .24)]   # his bad foot is out of its boot
     skin = sub(V, H.F, bare); cV, cF, ids = sub(V, H.F, tights); n = np.zeros_like(cV)
     for f in cF:
         a = np.cross(cV[f[1]] - cV[f[0]], cV[f[2]] - cV[f[0]])
@@ -133,4 +138,4 @@ def person(kind, rot=None, who=None):
     for _ in range(4): cV[top] = cV[top] * .4 + .6 * np.array([cV[list(near[i])].mean(0) for i in top])   # cloth falls off a shoulder, it does not stand on it
     keep = [i for i in range(len(cV)) if .155 < r[i, 1] < 1.415]   # trousers are tucked into the boots
     cl = sub(cV, cF, keep)[:2]; feet = {s: V[H.verts(f'joint-{s}-foot-1')].mean(0) if f'joint-{s}-foot-1' in H.G else None for s in 'lr'}
-    return dict(skin=(skin[0], skin[1], tint(skin[2], who=who or ('ravi' if kind == 'ravi' else 'lee'), hurt=kind == 'ravi' and rot is None)), cloth=cl, M=M)
+    return dict(skin=(skin[0], skin[1], tint(skin[2], who=who or ('ravi' if kind == 'ravi' else 'lee'), hurt=hurt)), cloth=cl, M=M)

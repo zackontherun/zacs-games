@@ -3,7 +3,7 @@ Coordinates: metres, y up, facing +z (same as three.js)."""
 import gzip, json, os, numpy as np
 
 class Human:
-    def __init__(s, data):
+    def __init__(s, data, face=(('asian', 1.),)):
         V, F, G, g = [], [], {}, None
         for l in open(os.path.join(data, '3dobjs/base.obj')):
             if l[:2] == 'v ': V.append([float(x) for x in l.split()[1:4]])
@@ -13,7 +13,8 @@ class Human:
                 if len(f) == 4 and f[3] == f[0]: f = f[:3]
                 G[g].append(len(F)); F.append(f)
         s.V, s.F, s.G, s.data = np.array(V), F, G, data
-        s.target('macrodetails/asian-male-young'); s.target('macrodetails/universal-male-young-averagemuscle-averageweight')
+        for f, k in face: s.target(f'macrodetails/{f}-male-young', k)
+        s.target('macrodetails/universal-male-young-averagemuscle-averageweight')
         s.V *= .1
         s.V[:, 1] -= s.V[s.verts('body'), 1].min()
         s.J = {k: s.V[s.verts(k)].mean(0) for k in G if k.startswith('joint')}

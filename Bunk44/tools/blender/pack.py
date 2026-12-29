@@ -2,7 +2,7 @@
 import sys, numpy as np, gzip, os
 from PIL import Image
 src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True); size = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; LIGHT = 1536 if size > 1536 else size; FIG = 1024   # light is soft, so it can be coarser than colour
-RANGE = dict(lamp=6., corridor=3., moon=3., tube=2., spill=3., ao=1., near=3., mid=3., far=3., sky=3., room=3.)
+RANGE = dict(match=6., torch=3., flash=2., camp=3., lamp=6., corridor=3., moon=3., tube=2., spill=3., ao=1., near=3., mid=3., far=3., sky=3., room=3.)
 DEV = None
 def denoise(v):
     global DEV
@@ -16,6 +16,11 @@ def denoise(v):
 def fit(a, size=size):
     im = Image.fromarray(a); return im if im.size[0] <= size else im.resize((size, size), Image.LANCZOS)
 rng = np.random.default_rng(1); gz = 0
+if os.path.exists(f'{src}/colD.npy'):   # the range hut is a file of its own
+    for a, n in (('D', min(size, 2048)), ('Q', 1024)): c = np.sqrt(np.load(f'{src}/col{a}.npy')); fit((c * 255 + .5).astype('u1'), n).save(f'{dst}/col{a}.webp', quality=80, method=5)
+    for i, ls in enumerate((('match', 'torch', 'sky'), ('flash', 'camp', 'ao'))):
+        v = np.stack([np.sqrt(np.clip((lambda v: v if l == 'ao' else denoise(v))(np.load(f'{src}/{l}D.npy')) / RANGE[l], 0, 1)) for l in ls], 2) * 255; Image.fromarray(np.clip(v + rng.random(v.shape), 0, 255).astype('u1')).save(f'{dst}/lightD{i + 1}.jpg', quality=85, subsampling=0, optimize=True)
+    open(f'{dst}/hut.bin.gz', 'wb').write(gzip.compress(open(f'{src}/hut.bin', 'rb').read(), 9)); print({f: os.path.getsize(f'{dst}/{f}') // 1024 for f in ('colD.webp', 'colQ.webp', 'lightD1.jpg', 'lightD2.jpg', 'hut.bin.gz')}); sys.exit()
 OUT = os.path.exists(f'{src}/colC.npy')   # a corridor bake holds atlas C alone
 if OUT: LIGHT = 1024
 for a in 'C' if OUT else 'AB':

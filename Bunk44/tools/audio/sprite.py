@@ -26,6 +26,6 @@ for i, (name, S, q) in enumerate((('voice', vo, '80k'), ('fx', fx, '96k'))):
         if i == 0: e = np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)) if (np.abs(x) > .02).any() else 1; x = np.clip(x * min(.13 / e, .92 / np.abs(x).max()), -1, 1)   # speech at one loudness
         MAP[k] = [i, round(at, 3), round(len(x) / SR, 3)]; out += [x, np.zeros(int(.16 * SR), 'f')]; at += (len(x) + int(.16 * SR)) / SR
     y = np.concatenate(out); sf.write('/tmp/_o.wav', y, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/_o.wav', '-b:a', q, f'{G}/assets/{name}.mp3'], check=True); print(name, len(S), round(at, 1), 's', os.path.getsize(f'{G}/assets/{name}.mp3') // 1024, 'KB')
-for k in ('night', 'fan', 'dread'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{W}/fx/loop_{k}.wav', '-b:a', '96k', f'{G}/assets/{k}.mp3'], check=True)
+for k in ('night', 'fan', 'dread', 'zinc'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{W}/fx/loop_{k}.wav', '-b:a', '96k', f'{G}/assets/{k}.mp3'], check=True)
 for k in ('rain', 'air'): subprocess.run(['cp', f'{here}/src/{k}.mp3', f'{G}/assets/{k}.mp3'], check=True)
 open(G + '/src/clips.js', 'w').write('// Written by tools/audio/sprite.py: [sprite, start, length] in seconds\nexport default ' + json.dumps(MAP).replace('"', "'") + '\n')

@@ -90,7 +90,7 @@ def make(name):
     elif k == 'blanket':
         c = mix(ramp(noise(5), .3, .7), (.075, .092, .068), (.05, .064, .048)); c = mix(math_('MULTIPLY', ramp(noise(60, det=2), .5, .7), .35), c, (.13, .15, .115)); g = .9
     elif k in ('sleepskin', 'skin'):
-        a = N.new('ShaderNodeVertexColor'); a.layer_name = 'tint'; c = mix(math_('MULTIPLY', ramp(noise(45), .35, .7), .22), a.outputs[0], (.30, .13, .085)); g = .7
+        a = N.new('ShaderNodeVertexColor'); a.layer_name = 'tint'; q = N.new('ShaderNodeSeparateColor'); L.new(a.outputs[0], q.inputs[0]); c = mix(math_('MULTIPLY', math_('MULTIPLY', ramp(noise(45), .35, .7), .22), ramp(q.outputs[0], .03, .12)), a.outputs[0], (.30, .13, .085)); g = .7   # blood under the skin, not under the hair
     else:
         c = mix(ramp(noise(s[2]), .32, .68), s[0], s[1]); g = s[4]
         if s[3]: c = mix(wear(), c, s[3])

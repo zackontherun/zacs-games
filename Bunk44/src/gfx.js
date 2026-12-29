@@ -14,10 +14,10 @@ export const U = {
   lamp: { value: v3() }, corr: { value: v3() }, moon: { value: v3() }, tube: { value: v3() }, spill: { value: v3() }, amb: { value: v3() },
   lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
   feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 }, dawn: { value: 0 },
-  away: { value: v3(1, 1, 0) }, res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, tDet: { value: null }
+  away: { value: v3(1, 1, 0) }, res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, bare: { value: 0 }, tDet: { value: null }
 }
 const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn;
+uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare;
 `
 const POST = `
 vec3 grade(vec3 c){
@@ -68,13 +68,14 @@ void main(){
 #endif
 #endif
   // things that have moved, hands and paper are lit from where the lamps really are
-  vec3 toL=lampAt-P;float ld=dot(toL,toL);toL*=inversesqrt(ld);float cone=smoothstep(-.15,.45,toL.y);
-  float lv=max(0.,dot(bn,toL)*.8+.2)*cone*1.05/(ld+.035);
+  vec3 toL=lampAt-P;float ld=dot(toL,toL);toL*=inversesqrt(ld);float cone=mix(smoothstep(-.15,.45,toL.y),1.,bare);
+  float lv=max(0.,dot(bn,toL)*.8+.2)*cone*1.05/(ld+mix(.035,.11,bare));
   float up=.5+.5*n.y;
   l1=mix(l1,vec3(lv*.30,probe.x*(.6+.4*max(0.,-n.z)),probe.y*(.55+.45*n.z)),live);l2=mix(l2,vec3(probe.z*(.5+.6*up),probe.x*.7*max(0.,-n.z),.75),live);
   #ifdef VCOL
   // skin so close to the eye needs its own modelling: light from one side, falling off round the form
   float form=.30+.70*pow(max(0.,dot(n,V)),.75);l1.r*=mix(1.,form,.5);l1.gb*=form*(.35+.9*pow(.5+.5*dot(n,normalize(vec3(.5,.75,.35))),2.));l2.r*=form;l2.g*=form;
+  l1.r+=bare*.055*(.4+.6*form)/(ld+.05);   // a flame shines through the fingers that hold it
 #endif
 #ifdef OUT
 #ifdef PIC
@@ -98,6 +99,15 @@ void main(){
   // the corridor: three pairs of tubes, the night, and whatever light falls out of our own door
   irr=corr*l1.r+vec3(.80,1.,.76)*(away.x*l1.g+away.y*l1.b)+moon*l2.r+lamp*away.z*l2.g+amb*(.25+.75*ao);
 #endif
+#ifdef HUT
+  // the range hut: a match, a torch thrown at the roof, the night, lightning, one lamp a long way off
+#ifdef HFIG
+  l1=vec3(lv*.62*(.35+.65*max(0.,dot(bn,toL))),probe.x*(.16+.5*max(0.,dot(bn,normalize(vec3(-.55,.70,.46))))+.16*max(0.,n.y)),probe.y*(.22+.5*max(0.,dot(bn,normalize(vec3(-.1,.5,-.8))))));
+  l2=vec3(.05+1.05*max(0.,dot(bn,normalize(vec3(-9.,14.,-16.)))),probe.z*max(0.,dot(bn,normalize(vec3(.75,.5,-.3)))),.55);ao=.55;
+#endif
+  float outd=smoothstep(-2.4,-7.,P.z);l1.g*=1.-outd;
+  irr=lamp*l1.r+vec3(1.,.82,.56)*tube.g*l1.g+moon*l1.b+vec3(.66,.78,1.)*flash*l2.r*mix(2.2,.9,outd)+vec3(1.,.58,.25)*spill.g*l2.g+amb*(.25+.75*ao);
+#endif
   vec3 L=torchAt-P;float d2=dot(L,L);L*=inversesqrt(d2);float c=dot(-L,torchTo);
   float spot=(smoothstep(.885,.985,c)*(.93+.07*cos((1.-c)*230.))+.10*smoothstep(.6,.95,c))*torch;
 #ifdef VCOL
@@ -120,7 +130,7 @@ void main(){
   if(P.y<.02&&n.y>.5){vec3 Q=reflect(-V,normalize(n+(bn-n)*.55));float w=smoothstep(-.75,-1.75,P.z+.55*(dt.r-.5)+.35*(texture(tDet,P.xz*.23).r-.5)),f=(.05+.95*pow(1.-max(0.,dot(n,V)),4.))*w;
     float t=2.75/max(.02,Q.y),s=.05+.03*t;vec2 q=(P+Q*t).xz;
     col=mix(col,col*.55,w);col+=f*4.*smoothstep(.09+s,0.,abs(q.y+1.72))*(corr*(tube1(q.x+2.,t)+tube1(q.x-.62,t))+vec3(.80,1.,.76)*(away.x*tube1(q.x+6.9,t)+away.y*tube1(q.x+12.,t)));}
-#else
+#elif !defined(HUT)
   // soft reflections of the lit windows and the door in polished surfaces
   vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao);
   if(R.z<-.02&&P.z>.02){float t=-P.z/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;
@@ -128,7 +138,9 @@ void main(){
   if(R.z>.02&&P.z<7.38){float t=(7.4-P.z)/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;q.x=abs(q.x);col+=rf*moon*1.1*box(q,vec2(1.3,1.65),vec2(.88,.63),s);}
 #endif
   // lying on the floor with the door a hand away: it is only a dark edge
+#ifndef HUT
   if(abs(P.z+.02)<.06)col*=smoothstep(.12,.48,dist);
+#endif
   col=mix(col,(amb*.35+moon*.02+tube*.03),1.-exp(-dist*.028));
   o=vec4(grade(col*gain),1.);}`
 const GLASS = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
@@ -162,8 +174,8 @@ void main(){
   c+=a*(vec3(.02,.026,.034)*(moon.b*.4+.1)+corr*(side>0.?0.:.018)+vec3(.12,.15,.2)*flash);
   o=vec4(grade(c),1.);}`
 const uni = extra => { let u = {}; for (let k in U) u[k] = U[k]; return Object.assign(u, extra) }
-export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, out = atlas === 'C', gain = 1, probe = [.1, .1, .3] }) {
-  let defines = {}; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1; if (out) defines.OUT = 1
+export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, out = atlas === 'C', hut = atlas === 'D' || atlas === 'Q', gain = 1, probe = [.1, .1, .3] }) {
+  let defines = {}; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1; if (out) defines.OUT = 1; if (hut) defines.HUT = 1; if (atlas === 'Q') defines.HFIG = 1
   let a = atlas ? tex_[atlas] : {}
   return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
 }
@@ -192,21 +204,30 @@ export const obj = {}, pics = {}
 export function geometry(pos, nor, uv, prop, idx) {
   let g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', nor instanceof Int8Array ? new BufferAttribute(nor, 4, true) : new BufferAttribute(nor, 3)); g.setAttribute('uv', uv instanceof Uint16Array ? new BufferAttribute(uv, 2, true) : new BufferAttribute(uv, 2)); if (prop) g.setAttribute('prop', new BufferAttribute(prop, 4, true)); g.setIndex(new BufferAttribute(idx, 1)); return g
 }
-const TUBES = { tubeN: 'corr', tubeM: 'vec3(.80,1.,.76)*away.x', tubeF: 'vec3(.80,1.,.76)*away.y' }
-export async function load(progress) {
-  let n = 0, all = 11, tick = () => progress(++n / all), A = 'assets/'
-  U.tDet.value = detail()
-  let bin = get(A + 'bunk.bin.gz').then(b => b.arrayBuffer()).then(b => { let u = new Uint8Array(b); tick(); return u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u })
-  let names = [['A', 'col', 'colA.webp'], ['A', 'l1', 'lightA1.jpg'], ['A', 'l2', 'lightA2.jpg'], ['B', 'col', 'colB.webp'], ['B', 'l1', 'lightB1.jpg'], ['B', 'l2', 'lightB2.jpg'], ['P', 'col', 'colP.webp'], ['C', 'col', 'colC.webp'], ['C', 'l1', 'lightC1.jpg'], ['C', 'l2', 'lightC2.jpg']]
-  await Promise.all(names.map(async ([a, k, f]) => { let t = await image(A + f, tick); (tex_[a] ||= {})[k] = t }))
-  let u8 = await bin, buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o0 = 4 + hl
+const plain = u => u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u
+/** One packed model file: every mesh in it goes into the scene and into obj. */
+function unpack(u8, material) {
+  let buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o0 = 4 + hl
   for (let m of head.meshes) {
     let q = new Uint16Array(buf, o0 + m.pos, m.nv * 4), pos = new Float32Array(m.nv * 3)
     for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.min[k] + q[i * 4 + k] / 65535 * m.ext[k]
     let g = geometry(pos, new Int8Array(buf, o0 + m.nor, m.nv * 4), new Uint16Array(buf, o0 + m.uv, m.nv * 2), new Uint8Array(buf, o0 + m.prop, m.nv * 4), m.big ? new Uint32Array(buf, o0 + m.idx, m.ni) : new Uint16Array(buf, o0 + m.idx, m.ni))
-    let mt = m.name in TUBES ? flatMat(`void main(){o=vec4(grade(${TUBES[m.name]}*2.6+vec3(.01)),1.);}`) : m.atlas === 'N' ? (m.name === 'bulb' ? flatMat('void main(){float f=pow(max(0.,dot(normalize(N),normalize(eye-P))),.6);o=vec4(grade(lamp*vec3(1.,.9,.72)*(1.2+5.*f)+vec3(.012)),1.);}') : glassMat()) : mat({ atlas: m.atlas, live: m.atlas === 'P' ? 1 : 0, fig: m.atlas === 'P', floor: m.name === 'staticA' })
-    let o = new Mesh(g, mt); o.name = m.name; o.position.set(...m.pivot); o.matrixAutoUpdate = true; scene.add(o); obj[m.name] = o
-  }
+    let o = new Mesh(g, material(m)); o.name = m.name; o.position.set(...m.pivot); o.matrixAutoUpdate = true; scene.add(o); obj[m.name] = o
+  } return head
+}
+/** The range hut is a second place with files of its own. It is fetched after the bunk, and nobody waits for it unless the night starts there. */
+export async function loadHut() {
+  let A = 'assets/', none = () => {}, [bin, ...t] = await Promise.all([get(A + 'hut.bin.gz').then(b => b.arrayBuffer()), ...['colD.webp', 'lightD1.jpg', 'lightD2.jpg', 'colQ.webp'].map(f => image(A + f, none))])
+  tex_.D = { col: t[0], l1: t[1], l2: t[2] }; tex_.Q = { col: t[3] }; return unpack(plain(new Uint8Array(bin)), m => mat({ atlas: m.atlas, live: m.atlas === 'Q' ? 1 : 0 })).meshes.map(m => m.name)
+}
+const TUBES = { tubeN: 'corr', tubeM: 'vec3(.80,1.,.76)*away.x', tubeF: 'vec3(.80,1.,.76)*away.y' }
+export async function load(progress) {
+  let n = 0, all = 11, tick = () => progress(++n / all), A = 'assets/'
+  U.tDet.value = detail()
+  let bin = get(A + 'bunk.bin.gz').then(b => b.arrayBuffer()).then(b => { tick(); return plain(new Uint8Array(b)) })
+  let names = [['A', 'col', 'colA.webp'], ['A', 'l1', 'lightA1.jpg'], ['A', 'l2', 'lightA2.jpg'], ['B', 'col', 'colB.webp'], ['B', 'l1', 'lightB1.jpg'], ['B', 'l2', 'lightB2.jpg'], ['P', 'col', 'colP.webp'], ['C', 'col', 'colC.webp'], ['C', 'l1', 'lightC1.jpg'], ['C', 'l2', 'lightC2.jpg']]
+  await Promise.all(names.map(async ([a, k, f]) => { let t = await image(A + f, tick); (tex_[a] ||= {})[k] = t }))
+  let head = unpack(await bin, m => m.name in TUBES ? flatMat(`void main(){o=vec4(grade(${TUBES[m.name]}*2.6+vec3(.01)),1.);}`) : m.atlas === 'N' ? (m.name === 'bulb' ? flatMat('void main(){float f=pow(max(0.,dot(normalize(N),normalize(eye-P))),.6);o=vec4(grade(lamp*vec3(1.,.9,.72)*(1.2+5.*f)+vec3(.012)),1.);}') : glassMat()) : mat({ atlas: m.atlas, live: m.atlas === 'P' ? 1 : 0, fig: m.atlas === 'P', floor: m.name === 'staticA' }))
   for (let k in head.pics) pics[k] = head.pics[k]
 }
 export function quad(w, h, nx = 1, ny = 1) {   // xy plane facing +z, uv 0..1 with v down so canvases read upright

@@ -16,7 +16,7 @@ export const buzz = p => { try { navigator.vibrate?.(p) } catch {} }
 const UP = V(0, 1, 0), TABLE = { sx: .20, sy: -.42, sz: -.30 }   // over the desk the arm comes in low, from the right
 let handOff = 0
 /** Reach out, touch, and let go again after a moment. */
-function touch(at, pose, tip, secs = .55, up = UP) { reach(() => ({ at, up }), pose, tip); handOff = clock.now + secs }
+export function touch(at, pose, tip, secs = .55, up = UP) { reach(() => ({ at, up }), pose, tip); handOff = clock.now + secs }
 const letGo = (secs = .12) => { handOff = clock.now + secs }
 
 // ---- walking ------------------------------------------------------------
@@ -212,7 +212,7 @@ const box = (...b) => r => hitBox(r, b)
 const lq = new Quaternion(), lo = new Vector3(), ld = new Vector3()
 const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMatrix(true, false); m.getWorldQuaternion(lq).invert(); lo.copy(r.origin).sub(wp.setFromMatrixPosition(m.matrixWorld)).applyQuaternion(lq); ld.copy(r.direction).applyQuaternion(lq); let t = -lo.z / ld.z; if (!(t > 0)) return null; let x = lo.x + ld.x * t, y = lo.y + ld.y * t; return abs(x) < pics[name].w / 2 + pad && abs(y) < pics[name].h / 2 + pad ? t - .05 : null }
 export const SLEEPERS = [['L', 2.55, 0, 'chin'], ['L', 2.55, 1, 'goh'], ['L', 5.55, 0, 'hafiz'], ['L', 5.55, 1, 'lim'], ['R', 5.55, 0, 'tan'], ['R', 5.55, 1, 'wee']].map(([s, z, l, n], i) => ({ n, i, at: [(s === 'L' ? -1 : 1) * 2.35, l ? 1.62 : .75, z], box: [(s === 'L' ? -1 : 1) * 1.95, l ? 1.55 : .68, z, 1.9, .5, .9] }))
-const calm = () => G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'end'
+const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'end'
 const free = () => calm() && !G.busy
 const shutNow = () => free() && W.door < .15
 const TARGETS = [
@@ -252,6 +252,8 @@ const TARGETS = [
   ...SLEEPERS.map(s => ({ id: 'sleep', when: free, hit: box(...s.box), tap: async () => { let d = hypot(cam.position.x - s.at[0], cam.position.z - s.at[2]); if (d > 2.9) { if (await walk(s.at[2] > 4 ? 'aisle' : 'bed')) turnTo(...s.at) } else on.murmur(s) } })),
   ...[-1.3, 1.3].map(x => ({ id: 'window', when: free, hit: box(x, 1.65, 7.4, 1.85, 1.35, .1), go: 'window' })),
 ]
+/** Another place brings its own things to touch. */
+export const addTargets = list => TARGETS.unshift(...list)
 function swing(n, cx) { let open = abs(W[n + 'To']) < 1; W[n + 'To'] = open ? 2.6 * (W.lockSign || 1) : 0; touch(V(cx + .22, 1.15, .56), 'pinch', 'i', .5); play(open ? 'locker_open' : 'locker_shut', { at: [cx, 1.2, .5], g: .7 }); buzz(12); if (open) { on.find(n); if (n === 'lockRavi') turnTo(-.76, 1.27, .50, .9) } }
 const STAND = ['door', 'lockRavi', 'lockLee', 'bed', 'aisle', 'window', 'desk']
 function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at].out) return p.z > -.1 ? 'open' : p.x > -2.6 ? 'd44' : p.x > -9.6 ? 'd43' : 'd42'; if (!p || p.z < .1 || p.z > 7.3 || abs(p.x) > 2.9) return null; let best = null, bd = 9; for (let s of STAND) { let d = hypot(ST[s].p[0] - p.x, ST[s].p[2] - p.z); if (d < bd) { bd = d; best = s } } return best }

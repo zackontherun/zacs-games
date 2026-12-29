@@ -150,6 +150,48 @@ def outside(sc, out, L, dst, log, pics, size=int(os.environ.get('B44_SIZE', 1536
         for l in alll: l.hide_render = l not in L.get(layer, [])
         _, v = bake(layer + 'C', 'AO' if layer == 'ao' else 'DIFFUSE', n=32 if layer == 'ao' else spp); np.save(f'{dst}/{layer}C.npy', v.mean(2))
     export({'C': obs}, out, dst, ('tubeN', 'tubeM', 'tubeF'), pics); log('done')
+def hut(sc, out, L, dst, log, size=int(os.environ.get('B44_SIZE', 1024)), spp=int(os.environ.get('B44_SPP', 32))):
+    """The range hut: atlas D with six light layers, atlas Q with colour alone for the people in it."""
+    q = [out[n] for n in out if n.startswith('ravi_') or n == 'extra']; pick([out['hut'], out['land']]); dens = {'hut': 1., 'land': .42, 'hutphone': 2.4, 'huttorch': 2.4, 'morningphone': 1.8}
+    for n, o in out.items():
+        me = o.data; at = me.attributes.new('props', 'FLOAT_COLOR', 'FACE'); k = np.zeros(len(me.polygons), int); me.polygons.foreach_get('material_index', k)
+        at.data.foreach_set('color', np.array([[*mats.props(m.name)[:2], mats.props(m.name)[2] / 3, 1] for m in me.materials], 'f')[k].ravel()); d = np.full(len(me.polygons), dens.get(n, 1. if n != 'extra' else .25), 'f')
+        if n == 'land':   # what is far away or never looked at needs little of the picture
+            c = np.array([p.center[:] for p in me.polygons]); d = np.where(np.hypot(c[:, 0] - 4.2, c[:, 1] - 1.8) < 3.2, 1.5, np.where(c[:, 1] > 5, .45, .8)).astype('f') * .7
+        if n.startswith('ravi_'):   # the face is what people look at
+            c = np.array([p.center[:] for p in me.polygons]) + np.array(o.location); import sys; m = sys.modules['__main__'].TOP[n[5:]]['mouth']; d = np.where(np.linalg.norm(c - np.array([m[0], -m[2], m[1]]), axis=1) < .17, 2.1, .8).astype('f')
+        x = me.attributes.new('dens', 'FLOAT', 'FACE'); x.data.foreach_set('value', d)
+    bpy.ops.object.join(); s = bpy.context.view_layer.objects.active; s.name = 'staticD'; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); D = [s, out['hutphone'], out['huttorch'], out['morningphone']]; group = {'D': D, 'Q': q}
+    done = lambda: bpy.ops.object.mode_set(mode='OBJECT'); img = {}; M = {}
+    for a, obs in group.items():
+        edit = lambda: (pick(obs), bpy.ops.object.mode_set(mode='EDIT'), bpy.ops.mesh.select_all(action='SELECT'), bpy.ops.uv.select_all(action='SELECT'))
+        for o in obs: o.data.uv_layers.active = o.data.uv_layers.new(name='atlas')
+        edit(); bpy.ops.uv.smart_project(angle_limit=math.radians(58 if a == 'D' else 66), island_margin=0, area_weight=.2, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); done()
+        for o in obs:
+            me = o.data; uv = np.zeros(len(me.loops) * 2, 'f'); me.uv_layers['atlas'].data.foreach_get('uv', uv); d = np.zeros(len(me.polygons), 'f'); me.attributes['dens'].data.foreach_get('value', d); tot = np.zeros(len(me.polygons), int); me.polygons.foreach_get('loop_total', tot); me.uv_layers['atlas'].data.foreach_set('uv', (uv.reshape(-1, 2) * np.repeat(d, tot)[:, None]).ravel())
+        edit(); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0016, shape_method='AABB'); done(); M[a] = {}
+        for o in obs:
+            for i, m in enumerate(o.data.materials): M[a][m.name] = M[a].get(m.name) or m.copy(); o.data.materials[i] = M[a][m.name]
+    log('unwrapped'); sc.cycles.use_adaptive_sampling = False; sc.cycles.max_bounces = sc.cycles.diffuse_bounces = 4; sc.world.light_settings.distance = .7
+    def bake(a, layer, kind='DIFFUSE', filt={'DIRECT', 'INDIRECT'}, n=spp, size=size, stay=()):
+        im = bpy.data.images.new(layer, size, size, float_buffer=True, is_data=True, alpha=True); sc.cycles.samples = n
+        for m in M[a].values(): T = m.node_tree; t = T.nodes.get('bake') or T.nodes.new('ShaderNodeTexImage'); t.name = 'bake'; t.image = im; t.select = True; T.nodes.active = t
+        for i, o in enumerate(group[a]):   # the four of him must not darken each other, and only one of him throws a shadow at a time
+            for p in q + D[1:]: p.hide_render = p.name not in stay
+            o.hide_render = False; pick([o]); bpy.ops.object.bake(type=kind, use_clear=i == 0, margin=0, **({'pass_filter': filt} if kind == 'DIFFUSE' else {}))
+        p = np.array(im.pixels[:], 'f').reshape(size, size, 4); has = p[..., 3] > .5; first = has.mean()
+        for _ in range(6):
+            c = np.zeros((size, size, 3), 'f'); w = np.zeros((size, size), 'f')
+            for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): h = np.roll(has, sh, (0, 1)); c += np.roll(p[..., :3], sh, (0, 1)) * h[..., None]; w += h
+            new = ~has & (w > 0); p[new, :3] = c[new] / w[new, None]; has |= new
+        log(layer, 'covered', round(float(first), 3), 'mean', round(float(p[..., :3].mean()), 4), 'p99', round(float(np.percentile(p[..., :3], 99)), 3)); return im, p[::-1, :, :3]
+    alll = [l for v in L.values() for l in v]; _, c = bake('Q', 'colourQ', filt={'COLOR'}, n=8); np.save(f'{dst}/colQ.npy', np.clip(c, 0, 1))
+    im, c = bake('D', 'colourD', filt={'COLOR'}, n=8); np.save(f'{dst}/colD.npy', np.clip(c, 0, 1)); im.pixels.foreach_set(np.c_[c[::-1].reshape(-1, 3), np.ones(size * size, 'f')].ravel().astype('f')); im.update()
+    for m in M['D'].values(): T = m.node_tree; t = T.nodes.new('ShaderNodeTexImage'); t.image = im; u = T.nodes.new('ShaderNodeUVMap'); u.uv_map = 'atlas'; T.links.new(u.outputs[0], t.inputs[0]); T.links.new(t.outputs[0], next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    for layer in ('match', 'torch', 'sky', 'flash', 'camp', 'ao'):
+        for l in alll: l.hide_render = l not in L.get(layer, [])
+        _, v = bake('D', layer + 'D', 'AO' if layer == 'ao' else 'DIFFUSE', n=24 if layer == 'ao' else spp, size=size // 2, stay={'match': ('ravi_lean',), 'torch': ('ravi_sit',), 'flash': ('ravi_sit',)}.get(layer, ())); np.save(f'{dst}/{layer}D.npy', v.mean(2))
+    export(group, out, dst, (), {}); os.replace(f'{dst}/bunk.bin', f'{dst}/hut.bin'); log('done')
 def export(group, out, dst, plain=('jalousie', 'transom', 'bulb'), pics=None):
     head = {'meshes': [], 'pics': {}}; blob = bytearray()
     def put(arr):
