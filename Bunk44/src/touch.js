@@ -7,7 +7,7 @@ import { rig, go, look, ST, clamp, smooth, turnTo, lens } from './rig'
 import { hand, reach, drop } from './hand'
 import { play, line, A } from './audio'
 import { G, saved } from './state'
-import { caption, tip } from './ui'
+import { caption, tip, untip } from './ui'
 import { clock, wait } from './clock'
 import { lay, slide, carry, DESK, fist } from './match'
 const { abs, min, max, exp, hypot, PI, floor } = Math
@@ -38,10 +38,17 @@ const ready = t => !t.at || (t.at.includes(rig.at) && rig.t > .8)
 
 // ---- telephone ----------------------------------------------------------
 export function lift() {
-  if (W.held) return; W.held = true; W.ring = 0; play('pick', { at: [1.72, .9, .25], g: .8 }); buzz(12)
+  if (W.held) return; W.held = true; W.liftedAt = clock.now; W.hangAsk = 0; W.ring = 0; play('pick', { at: [1.72, .9, .25], g: .8 }); buzz(12)
   reach(() => ({ at: V(.012, .012, .022).applyQuaternion(obj.receiver.quaternion).add(obj.receiver.position), up: V(1, .3, .55).transformDirection(cam.matrixWorld) }), 'grip', 'm'); handOff = Infinity; on.lift()
 }
 export function hangUp() { if (!W.held) return; W.held = false; line(null); play('clack', { at: [1.72, .85, .25], g: .7 }); letGo(.4); on.hang() }
+/** A finger that lands on the phone, or beside it, while the receiver is up. An impatient second tap is not a wish to hang up:
+ *  nothing happens until the receiver has settled, and somebody who is still speaking is only cut off by two taps. True if he put it down. */
+export function putDown() {
+  if (!W.held || clock.now - W.liftedAt < 2.4) return false
+  if (G.talking && !(clock.now < W.hangAsk)) { W.hangAsk = clock.now + 3.2; tip('Tap once more to hang up', 3); return false }
+  untip(); hangUp(); return true
+}
 let spin = null   // the finger wheel: { turn, full, back }
 export const holeMax = i => paper.dialAngle(i) + .24
 function dialing(i, a0) {
@@ -73,7 +80,9 @@ function stepDial(dt) {
 const PW = paper.PAGE[0], PH = paper.PAGE[1]
 export const boxAt = i => ({ x: 650, y: paper.row(i) - 12 })
 export const bookPoint = r => { let p = onPlane(r, 1, book.y + .015); return p && { u: (p.x - book.x) / book.w + .5, v: (p.z - book.z) / book.h + .5, p } }
-export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0 }
+export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0, thumb: 0 }
+/** How he ticked Ravi in: the slope of the stroke and how long the finger stayed. The book copies it later. */
+export const hand5 = () => saved.stroke || { tilt: 0, hold: .3 }
 // ---- the one row that matters ---------------------------------------------
 const LINE = 628   // Ravi's row, through the middle of his box
 const inset = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa' + k)) || 0
@@ -121,13 +130,18 @@ function deciding(p) {
     move(x, y) { if (live && choiceAt(x, y, 9) !== what) { live = false; mean('') } },   // sliding away is how to say no
     up(q) {
       mean(''); if (!live || q?.cancelled || !choosing()) return
-      if (G.paradeChoice) G.morningAnswer = what === 'name' ? 'ask' : 'tick'; else G.verdict = what === 'name' ? 'missing' : 'present'
+      if (G.paradeChoice) G.morningAnswer = what === 'name' ? 'ask' : 'tick'
+      else {
+        G.verdict = what === 'name' ? 'missing' : 'present'
+        const b = boxAt(5), c = screen(pagePoint(b.x / PW, b.y / PH))
+        saved.stroke = { tilt: +clamp((q.x - c.x) / 60, -.3, .3).toFixed(3), hold: +clamp(clock.now - p.t0, .12, 1.1).toFixed(2) }
+      }
       buzz(18)
     }
   }
 }
 const copy = c => { let d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d }
-export function newRoll(ticks, morning = false) { let r = rollPage; r.base = paper.roll([], morning); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = 0; drawRoll(); return r.page }
+export function newRoll(ticks, morning = false) { let r = rollPage; r.base = paper.roll([], morning); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = r.thumb = 0; r.drops = []; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
   if (G.deciding || G.paradeChoice) {
@@ -138,10 +152,12 @@ export function drawRoll(fresh = -1, k = 1) {
   }
   if (G.secondMark) paper.tick(g, 578, boxAt(5).y, G.secondMark, '#342b26')
   if (G.phase === 'roll' && G.verdict === 'missing') paper.write(g,'MISSING',476,638,25,'form','#84291f')
-  r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1) } })
+  r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1, undefined, 1, i === 5 && G.phase !== 'last' ? hand5().tilt : 0) } })
+  if (r.thumb) paper.thumb(g, 462, 878, r.thumb)
   if (r.smudge && !r.ticks[5]) { let b = boxAt(5); paper.tick(g, b.x, b.y, 1, `rgba(27,36,80,${r.smudge < 1 ? .80 - .46 * r.smudge : .05})`); g.fillStyle = `rgba(196,186,160,${.55 * r.smudge})`; for (let i = 0; i < 16; i++) { g.save(); g.translate(b.x + (i * 37 % 60) - 30, b.y + (i * 23 % 44) - 22); g.rotate(-.5); g.fillRect(-18, -3, 36, 5); g.restore() } g.fillStyle = `rgba(70,60,60,${.16 * r.smudge})`; for (let i = 0; i < 9; i++) { g.save(); g.translate(b.x + (i * 29 % 70) - 35, b.y + (i * 31 % 50) - 25); g.rotate(-.6); g.fillRect(-22, -2, 44, 3); g.restore() } if (r.ticks[5]) paper.tick(g, b.x, b.y) }
   if (r.total) { paper.write(g, '8', 440, 904, 54, 'lee', '#1b2450'); if (!r.seven) paper.write(g, '0', 655, 904, 50, 'lee', '#1b2450') }
   if (r.seven) { if (r.total) paper.scribble(g, 432, 886, 44, '#3a3836', 5); paper.write(g, '7', 486, 904, 54, 'lee', '#3a3836'); paper.write(g, '1', 658, 904, 50, 'lee', '#3a3836') }
+  for (const [x, y, d] of r.drops || []) { const k = g.createRadialGradient(x, y, 1, x, y, d * 1.5); k.addColorStop(0, 'rgba(46,50,72,.34)'); k.addColorStop(.7, 'rgba(70,60,48,.30)'); k.addColorStop(.86, 'rgba(60,48,34,.46)'); k.addColorStop(1, 'rgba(70,58,40,0)'); g.fillStyle = k; g.beginPath(); g.ellipse(x, y, d * 1.5, d * 1.35, .3, 0, 7); g.fill() }
   let sheet = book.sheets.find(s => s.canvas === r.page); if (sheet) sheet.tex.needsUpdate = true
 }
 const LEAN = V(.80, .46, .60).normalize()
@@ -190,17 +206,30 @@ function rub(d) {
 }
 function stepRub(dt) { let r = rubs; if (!r) return; if (G.busy || G.phase !== 'night') { endRub(); return } let w = clock.now * 15; pen.tu = r.at.u + .030 * Math.sin(w); pen.tv = r.at.v + .012 * Math.sin(w + .5); rub(dt * (r.alone ? .36 : .27)) }
 function paging(p) {
-  let b = book, n = b.sheets.length - 1, mode = 0, s = null
+  let b = book, n = b.sheets.length - 1, mode = 0, s = null, near = false, py = p.y0
+  const from = bookPoint(rayAt(p.x0, p.y0))
   return {
+    step() {
+      if (near || mode || !from || b.top < 2 || G.phase !== 'night' || rig.at !== 'book' || rig.t < 1 || clock.now - p.t0 < .3) return
+      near = true; buzz(8); untip(); readFrom(from.v); go('reading', .45)
+    },
     move(x, y) {
+      if (near) { ST.reading.v = clamp(ST.reading.v - (y - py) / innerHeight * .8, .16, .86); py = y; readFrom(ST.reading.v); if (rig.at === 'reading' && rig.t >= 1) rig.p.set(...ST.reading.p); else if (rig.from) rig.from.b.set(...ST.reading.p); return }
       let d = (p.y0 - y) / (innerHeight * .34); if (!mode && abs(d) > .03) { mode = d > 0 ? (b.top < n ? 1 : 0) : (b.top > 1 ? -1 : 0); if (!mode) { mode = 2; return } s = mode > 0 ? b.sheets[b.top] : b.sheets[b.top - 1]; s.held = true; play('page', { at: [1.4, .78, .45], g: .55, rate: .95 }); reach(() => ({ at: pagePoint(.80, clamp(.97 - s.f * 1.5, -.3, .97), .012 + .10 * Math.sin(PI * clamp(s.f))), up: V(-.2, 1, .2), ...TABLE }), 'pinch', 'i'); handOff = Infinity }
       if (s) s.to = mode > 0 ? clamp(d) : clamp(1 + d)
     },
     up(q) {
+      if (near) { go('book', .45); return }
       if (s) { s.held = false; let k = mode > 0 ? s.to : 1 - s.to; if (!q.cancelled && k > .22) { flip(mode); on.page(b.top) } else s.to = mode > 0 ? 0 : 1; letGo(.1) }
       else if (!q.cancelled && !q.moved && !mode) { let e = bookPoint(rayAt(q.x, q.y)); if (e && e.v > .55 && b.top < n) { flip(1); play('page', { at: [1.4, .78, .45], g: .55 }); on.page(b.top) } else if (e && e.v < .2 && b.top > 1) { flip(-1); play('page', { at: [1.4, .78, .45], g: .55 }); on.page(b.top) } }
     }
   }
+}
+
+/** The page fills the width of the glass, whichever way it is held, with line v of it in the middle. */
+function readFrom(v) {
+  const t = Math.tan(lens() * PI / 360), wide = book.w * (cam.aspect > 1 ? 1.06 : .86), d = max(.13, wide / (2 * t * cam.aspect)), p = pagePoint(cam.aspect > 1 ? .5 : .46, v)
+  ST.reading.v = v; ST.reading.p = [p.x, p.y + d, p.z + .012]; ST.reading.at = p.toArray()
 }
 
 // ---- small things that can be picked up ---------------------------------
@@ -326,8 +355,8 @@ const lq = new Quaternion(), lo = new Vector3(), ld = new Vector3()
 const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMatrix(true, false); m.getWorldQuaternion(lq).invert(); lo.copy(r.origin).sub(wp.setFromMatrixPosition(m.matrixWorld)).applyQuaternion(lq); ld.copy(r.direction).applyQuaternion(lq); let t = -lo.z / ld.z; if (!(t > 0)) return null; let x = lo.x + ld.x * t, y = lo.y + ld.y * t; if (abs(x) >= pics[name].w / 2 + pad || abs(y) >= pics[name].h / 2 + pad) return null
   // The solid locker is a proxy box. Its front can hide the paper behind it.
   return name.startsWith('p_str') ? t - .05 : .01 + t * .001 }
-export const SLEEPERS = [['L', 2.55, 0, 'chin'], ['L', 2.55, 1, 'goh'], ['L', 5.55, 0, 'hafiz'], ['L', 5.55, 1, 'lim'], ['R', 5.55, 0, 'tan'], ['R', 5.55, 1, 'wee']].map(([s, z, l, n], i) => ({ n, i, at: [(s === 'L' ? -1 : 1) * 2.35, l ? 1.62 : .75, z], box: [(s === 'L' ? -1 : 1) * 1.95, l ? 1.55 : .68, z, 1.9, .5, .9] }))
-const calm = () => G.phase !== 'hut' && G.phase !== 'title' && G.phase !== 'roll' && G.phase !== 'last' && G.phase !== 'end'
+export const SLEEPERS = [['L', 2.55, 0, 'kumar'], ['L', 2.55, 1, 'goh'], ['L', 5.55, 0, 'hafiz'], ['L', 5.55, 1, 'lim'], ['R', 5.55, 0, 'tan'], ['R', 5.55, 1, 'wee']].map(([s, z, l, n], i) => ({ n, i, at: [(s === 'L' ? -1 : 1) * 2.35, l ? 1.62 : .75, z], box: [(s === 'L' ? -1 : 1) * 1.95, l ? 1.55 : .68, z, 1.9, .5, .9] }))
+const calm = () => G.phase === 'night'
 const free = () => calm() && !G.busy
 const shutNow = () => free() && W.door < .15, mine = () => shutNow() || G.morning === 1 && W.door < .15   // the last thing he does is open it himself
 // The six padlocked cupboards are part of the baked room, separate from the two hinged doors.
@@ -431,7 +460,7 @@ const TARGETS = [
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },
   { id: 'book', when: () => free() && rig.at !== 'book', hit: r=>rig.at==='choice' ? hitBox(r,[1.39,.78,.48,.62,.36,.52]) : hitBox(r,[1.40, .78, .475, .26, .05, .36]), go: 'book' },
   { id: 'dial', when: () => (free() || G.watch === 'dial') && !spin && !(G.ringing && !W.held), at: ['dial'], hit: r => { const { r: radius } = dialAt(0, 0, r); return radius < .062 && radius > .018 ? .01 : null }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; if (!W.held) lift(); return dialing(i, q.a) } },
-  { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; if (await walk(r ? 'desk' : 'dial') && (r || G.ringing)) lift() } } },
+  { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { putDown(); return } buzz(8); if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; if (await walk(r ? 'desk' : 'dial') && (r || G.ringing)) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial' && !await walk('desk')) return; W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },
   { id: 'leaf', when: () => free() && W.doorTo > .5 && W.door > .7, at: ['open', 'door'], hit: box(.43, 1.03, .45, .12, 2.02, .92), tap: () => { touch(V(.40, 1.0, .80), 'palm', 'p', .5); on.shut() } },
   { id:'follow', at:['hall'], when:()=>free() && G.hunt?.state==='lure',
@@ -467,8 +496,10 @@ const TARGETS = [
 ]
 /** Another place brings its own things to touch. */
 export const addTargets = list => TARGETS.unshift(...list)
+/** The story decides what matters in this room. Everything else is only furniture. */
+export const keepTargets = ids => { const keep = new Set(ids); for (let i = TARGETS.length; i--;) if (!keep.has(TARGETS[i].id)) TARGETS.splice(i, 1) }
 function swing(n, cx) { let open = abs(W[n + 'To']) < 1; W[n + 'To'] = open ? 2.6 * (W.lockSign || 1) : 0; touch(V(cx + .22, 1.15, .56), 'pinch', 'i', .5); play(open ? 'locker_open' : 'locker_shut', { at: [cx, 1.2, .5], g: .7 }); buzz(12); if (open) { on.find(n); if (n === 'lockRavi') turnTo(-.76, 1.27, .50, .9) } }
-const STAND = ['door', 'lockRavi', 'lockLee', 'bed', 'aisle', 'window', 'desk']
+const STAND = ['door', 'lockRavi', 'third', 'him', 'aisle', 'window', 'desk']
 function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at].out) {
     // A ray through a wall is not a path through Bunk 44's doorway.
     if (p.z > -.1) return null
@@ -481,7 +512,7 @@ export function pick(x, y) {
 }
 
 /** Out of a close-up. Leaving the phone puts the receiver down. */
-function stepBack(u) { if (W.held) hangUp(); walk(u) }
+function stepBack(u) { if (W.held && !putDown()) return; walk(u) }
 
 // ---- fingers ------------------------------------------------------------
 let ptr = null
@@ -504,7 +535,7 @@ export function up(id) {
   if (p.h) { p.h.up(p); return }
   if (p.moved) { let u = ST[rig.at].up; if (u && rig.t >= 1 && free() && abs(p.x - p.x0) > innerWidth * .30 && abs(p.x - p.x0) > abs(p.y - p.y0) * 1.3) stepBack(u); return } let t = p.target; if (t?.when && !t.when()) return   // the moment has passed
   if (t?.tap) t.tap(p); else if (t?.go) { if (t.go !== rig.at) walk(t.go) }
-  else if (free()) { let s = floorTap(p.x, p.y), u = ST[rig.at].up; if (u) stepBack(u); else if (W.held) hangUp(); else if (s && s !== rig.at) walk(s) }
+  else if (free()) { let s = floorTap(p.x, p.y), u = ST[rig.at].up; if (u) stepBack(u); else if (W.held) putDown(); else if (s && s !== rig.at) walk(s) }
 }
 export const cancel = id => { if (ptr && (id == null || id === ptr.id)) { let p = ptr; ptr = null; rig.grab = false; p.cancelled = true; p.h?.up(p) } }
 export function stepTouch(dt) {

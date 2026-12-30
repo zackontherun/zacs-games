@@ -13,11 +13,11 @@ const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 export const U = {
   lamp: { value: v3() }, corr: { value: v3() }, moon: { value: v3() }, tube: { value: v3() }, spill: { value: v3() }, amb: { value: v3() },
   lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, medicAt: { value: v3() }, medicTo: { value: v3(0, 0, -1) }, medic: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
-  feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 }, dawn: { value: 0 },
+  feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 }, own: { value: 0 }, dawn: { value: 0 },
   away: { value: v3(1, 1, 0) }, res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, bare: { value: 0 }, tDet: { value: null }
 }
 const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform vec3 medicAt,medicTo;uniform float medic;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare;
+uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform vec3 medicAt,medicTo;uniform float medic;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare,own;
 `
 const POST = `
 vec3 grade(vec3 c){
@@ -219,6 +219,11 @@ void main(){
   // whoever stands in the corridor has the light behind him
   l1=vec3(l1.r*(.5+probe.z)+probe.z*(.10+.35*max(0.,bn.z*.8+bn.x*.6)),probe.x*(.70*max(0.,-n.z)+.18*max(0.,n.y)+.045),l1.b*.4);l2=vec3(l2.r*.6,0.,.5);alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,.45)*.62;rough*=.72;
 #endif
+#ifdef BUNKED
+  // Ravi, brought in from the hut: the same cloth and skin as whoever stands by the desk, and never varnished
+  alb=mix(vec3(dot(alb,vec3(.3,.5,.2))),alb,anatomical.w>1.5&&anatomical.w<2.5?.42:.72)*(anatomical.w<1.5||anatomical.w>4.9?1.05:.62);rough=mix(rough,1.,.32);
+  l1.r*=1.12;l2.r*=.6;
+#endif
   float ao=l2.z;
   vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);
 #ifdef FLOOR
@@ -247,7 +252,8 @@ void main(){
   spot*=.30;irr*=.72;
 #endif
 #ifdef HUT
-  if(torchAt.y>.9) spot*=mix(.025,14.*smoothstep(.993,.999,c),smoothstep(3.,7.,-P.z));
+  // your own torch falls off slower, or the rain would eat it before the hut
+  if(own>.5) spot*=(1.+d2*.075)*mix(.30,1.,smoothstep(.945,.99,c)); else if(torchAt.y>.9) spot*=mix(.025,14.*smoothstep(.993,.999,c),smoothstep(3.,7.,-P.z));
 #endif
   irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
 #ifdef HUT
@@ -268,24 +274,25 @@ void main(){
   float shade=1.-smoothstep(.007,.026,length(socket*vec2(.77,1.18)));
   float mouth=abs(features.y+.065+.002*expression.y);
   float lip=(1.-smoothstep(.001,.0035+.004*expression.y,mouth))*(1.-smoothstep(.012,.025,abs(features.x)));
-  col*=1.-face*(.25*shade+.57*lip);
+  float ledge=(1.-smoothstep(.0045,.0125,abs(features.y+.0745)))*(1.-smoothstep(.027,.036,abs(features.x)))*smoothstep(.10,.55,n.y);
+  col*=1.-face*(.25*shade+.57*lip);col*=1.-.72*face*ledge;
   col*=vec3(.87,.89,.92);
 #ifdef RAVI_LEAN
   col/=1.+col*vec3(1.4,1.75,1.8);
 #endif
-#ifdef RAVI_SIT
+#if defined(RAVI_SIT)&&!defined(BUNKED)
   // Warm spill from the cigarette side, cool edge from the open range.
   float sideLight=smoothstep(-.36,.92,dot(bn,normalize(vec3(-.64,.23,.73))));
   float collar=smoothstep(-.18,-.117,features.y)*(1.-smoothstep(-.11,-.073,features.y));
   float falloff=smoothstep(.34,.99,P.y);
   col*=mix(vec3(.38,.44,.53),vec3(1.04,.94,.85),sideLight)*mix(.33,.95,falloff);
   col*=1.-.28*collar*(1.-smoothstep(.05,.115,abs(features.x)));
-  col+=vec3(.013,.019,.026)*pow(1.-clamp(dot(n,V),0.,1.),3.)*falloff;
+  col+=vec3(.013,.019,.026)*pow(1.-clamp(dot(n,V),0.,1.),3.)*falloff*(1.-face);
 #endif
 #ifdef RAVI_FALLEN
   col/=1.+col*vec3(2.25,2.55,2.85);
 #endif
-  col+=vec3(.007,.009,.014)*(.4+.6*max(0.,n.y));
+  col+=vec3(.007,.009,.014)*(.4+.6*max(0.,n.y))*(1.-.8*face*ledge);
 #ifdef RECRUIT
   // Damp iris catchlight and shadow cast by the upper lid.
   if(anatomical.w>2.9 && anatomical.w<3.1 && abs(features.y)<.013){
@@ -295,11 +302,21 @@ void main(){
   }
 #endif
 #endif
+#ifdef SOAKED
+  // soaked through: darker and duller than the same uniform dry
+  col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,.62)*vec3(.50,.47,.53);
+#endif
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
   float k=gl*gl*(pw+2.)*.05;
 #if defined(FIG) || defined(RAVI)
   k*=.22;   // rain on skin, not varnish
+#endif
+#ifdef SOAKED
+  k*=.18;
+#endif
+#ifdef RAVI
+  k*=1.-.9*face*(1.-smoothstep(.010,.022,mouth))*(1.-smoothstep(.026,.04,abs(features.x)));   // lips, not lip gloss
 #endif
 #ifndef OUT
   col+=lamp*min(l1.r,mix(2.,.55,live))*pow(max(0.,dot(bn,H)),pw)*k*mix(.5,1.,fr);

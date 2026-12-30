@@ -1,97 +1,317 @@
-# Bunk 44: The Missing Man
+# Bunk 44: full script
 
-Pulau Tekong, 28 August 1996, the fifteenth night of the seventh month. About 12 minutes. Clip names are in `code`.
+How to read this. **Name:** is spoken out loud. *Italics* are Lee's own thoughts, shown on screen, heard by nobody. [Square brackets] are sounds or what the player sees. YOU: is what the player does. First person, on a phone, about twelve minutes.
 
-## Direction
-Stay with Lee. From the time he leaves the drain the question is whether he will get help before it is too late. The false tick protects their Sunday book-out and stops anyone searching for Ravi. Lee tells himself he can wait until Hafiz relieves him at 0200. The phone proves what the delay costs. Both voices know the knock. Only his buddy has the other match. Recognising Ravi and correcting the count are different decisions.
+## 1. Friday, 2145, the range hut
 
-The only playable return to the range is a daylight search with Sergeant. No flashback at the climax. Sunday is a written coda once the ending is named. A replay requires a deliberate choice.
+[Rain. Two recruits in ponchos under the roof of a small hut behind the firing range. A sign: RANGE CLOSED. NEXT FIRING MONDAY.]
 
-## What is true (the player is never told this)
-1. **It can only say what it has heard.** Every line it speaks is a line the player has already heard tonight, in the same recording. It has been listening since the range.
-2. **It hears. It does not see.** Anything Ravi shows without saying is safe from it.
-3. **A man marked present who is not there leaves a place.** Something comes to fill it.
-4. **It takes the name of whoever made the place.** Lee answered for Ravi, so it ends up answering for Lee.
-5. **Taking the tick out of the book takes the place away.** Nothing else does.
+*Pulau Tekong, 1996. A night march. Ten minutes' rest.*
+*My buddy Ravi and I told Sergeant we had to pee. He said, stay where I can see your torch. Goh watched our rifles. We took the short cut to the hut, to smoke.*
 
-Nobody states these. The log of 3 March 1987 comes closest.
+YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
+[In the match light: an old field telephone on the wall. One wire goes out into the dark. The label says BUNK 44.]
 
-## The match
-Two matches in Ravi's fist, no words, because Sergeant is ten metres away. Long goes back first, short one waits. Lee draws the long one. Ravi closes his hand and never shows his own.
+**Lee:** That thing still works?
+**Ravi:** Still working lah. One wire, straight to our bunk. Tonight who got to answer? You and me, idiot.
 
-Both were long. He sent Lee back first on purpose. That is the fair test (only Ravi has the other one), and it is what stays with you afterwards.
+[Ravi is rubbing his right shoulder.]
+*It was his turn to carry the machine gun. But he'd hurt his shoulder, and if the medic knew, he couldn't go home for the weekend. So I carried it the whole day.*
+**Lee:** That gun damn heavy, you know.
+**Ravi:** Who ask you to take my turn? Stupid. ...Thanks, bro.
+**Ravi:** Sunday come my house. My mum's cooking. You wash the plates.
 
-## Act 1. The range, 2150
-- Dark, rain on zinc. RAVI: Lee. Hey, Lee. `h_lee` / You got light or not? `h_light` *The player strikes the match.*
-- RAVI: Last two sticks. One for you. `h_last`
-- RAVI: Sergeant made me paint all seven targets today. Then he made me paint them again. `h_paint` LEE: What did you do? `y_what` RAVI: Nothing! I smiled only. `h_smile`
-- RAVI: You see that phone? It rings in our bunk. Last week I called at three in the morning. Hafiz stood at attention to answer. `h_prank`
-- RAVI: This Sunday I'm going home. My mother's birthday. I promised already. `h_sunday` You're coming, right? She's cooking for you also. `h_cook` LEE: Of course I'm coming. `y_come`
-- He stops. He is looking past Lee's shoulder. RAVI: Eh, Lee. Who came with you just now? `h_who` LEE: Nobody. `y_nobody` *Lightning. Seven boards and a man. Catch him in the beam and the next flash puts him halfway across the grass. Miss him and a wet step draws attention to the end of the row.* RAVI: Okay. Maybe it's the rain. `h_rain`
-- A torch crosses the gate. Ravi puts his own out. Neither speaks. **The match.** *The player pulls one from his fist.*
-- RAVI: If I'm late for the count, you say present for me. Can? `h_ans` LEE: Can. `h_can` RAVI: Thank you, Lee. `h_thank`
-- Lee wonders how he’ll recognise Ravi outside after lights out. The signal: `h_knock`, `h_try`, *three knocks on the crate, two back*, `h_see`
+**Ravi:** Eh, you know why our bunk got three doors?
+**Lee:** Don't start.
+**Ravi:** Last time got one recruit. Rahim. Same march as us. Sergeant asked, Rahim here or not? Somebody shouted, here!
+**Lee:** Then?
+**Ravi:** Next morning they found him. In this drain. Until now nobody knows who shouted.
+**Lee:** That night nobody go and look for him?
+**Ravi:** Look for what? Everybody's here, what. They say he still calls for help from the range.
+**Lee:** Then?
+**Ravi:** Then you go out and find him. And somebody else comes back, wearing your face.
+**Lee:** Who told you all this rubbish?
+**Ravi:** Last batch lah.
+**Lee:** Then the third door?
+[He looks out at the dark.]
+**Ravi:** For him lah. In case he follows us in.
+**Lee:** Can shut up or not.
 
-## Act 2. The drain
-The patrol catches them. `s_who`, run, the plank, `h_leg`, *hold his hand*, `h_go`, `h_come`, LEE: I'll come back. `h_prom`, the whistle, *let go*, `h_dont`. From the trees ahead, the exact greeting from the hut, `h_lee`. Look back. Ravi is still below you looking at the trees.
+[Lightning. Beside the hut, very close, somebody is standing in the rain, looking in.]
+**Lee:** Eh. Got people.
+**Ravi:** Where? You need glasses lah.
+[Lightning again. Nobody.]
 
-## Act 3. The count, 2230
-- Lee says he got wet in the toilet. Sergeant asks how he picked up mud. Then he gets to Ravi’s name. No answer. He comes closer. The book waits indefinitely.
-- Lee leans over Ravi’s line. His name and his box are the only two things that answer, on release. *Tap Ravi’s name.* Lee reports the accident. Sergeant heads for the drain and leaves Lee to get a stretcher. Dial nine. The guardroom asks Lee to count again. From Ravi’s bunk comes Lee’s own “Present, Sergeant.” Lee insists on seven. The jeep goes out. 2255, back at the range with the medic: `h_lee` from the trees, *three knocks on the plank*. Two answers from the trees, two weaker ones under the board. *Drag the torch.* Look to the trees and the last thing there is `h_leg`; on the wood the rain jumps with each strike and Lee’s palm finds the next one. *Hold his hand* while they place the stretcher. Behind Lee, `h_dont` in Ravi’s voice. Ravi’s mouth is shut and his fingers close. Let go and the scrape and the voice stop, and his hand searches for yours. He squeezes twice; if you ever let go, once, and long. They carry him up. From the empty drain, `h_prom` in Lee’s voice. Black. Then the recovered match at first parade (Strength seven). The voice has heard Lee answer his own name, but there is no false entry to take.
-- *Tick Ravi’s box.* Lee answers for him so they can still book out for his mum’s birthday. Sergeant accepts eight. At 2245 Lee dials nine to get help. Behind him the latch lifts, wet boots cross the floor, Ravi’s bed creaks. The player’s three knocks come back with their own pauses, then “Thank you, Lee.” He hangs up, convinced Ravi made it back.
+**Lee:** That plank cracked just now, you know. Go round by the range road?
+**Ravi:** Twenty minutes. Sergeant counts us in five. One by one should be okay lah.
+*The short cut was one plank over a deep drain. The rain was filling it up.*
+**Lee:** Then you go first. Before it breaks.
+**Ravi:** You go first.
+**Lee:** You.
+**Ravi:** Aiyah, draw lah. I break one match. Long one goes first.
+[He turns his back to you, and to the dark, and bends over the box. Then he holds out his fist. Two match heads.]
+YOU: pick the left one or the right one. It's long.
+**Ravi:** Wah, lucky.
+[He puts the other one in his pocket, quickly. He doesn't show it.]
 
-## Act 4. 2258
-Somebody is breathing in Ravi's bed. The player goes where they like. Things change only while nobody is looking at them, and not the same ones every night:
-- the blanket that was pulled off is back on, and tucked in
-- the birthday card is signed "Lee"
-- one more person stands behind the platoon in the photograph, in the sea
-- a sleeper asks: Why did you bring him back? `m_back` / Lee? You are already in bed. `m_bed`
-- wet prints stop at each door, and none go back
-- the log shows Lee crossed out a call for a stretcher. At 2246 he wrote that Ravi was back in bed.
-- the log of 1987: the same lie, and how it was stopped
+[A whistle, from the track.]
+**Sergeant:** Lightning! Everybody, back to the bunk! Run!
+YOU: cross the plank.
+[Lightning hits a tree across the track. Everything goes white. Somewhere behind you, wood snaps.]
+**Ravi, behind you:** Lee!
+YOU: you can turn around. There's nothing to see. Only white.
+**Ravi, behind you:** LEE!
+*I heard him. Both times. I told myself it was only thunder, and he was shouting at me to run. I was scared. So I ran.*
 
-**Back from the corridor.** Lee pulls the door shut. The bolt is still his responsibility. A call left ringing outside waits for him. If he misses it inside he can ring the range on 5.
+[The track. Everybody is grabbing his rifle from the pile. Sergeant stands in front of you with his torch, counting.]
+**Sergeant:** Five. Six. Seven. Lee! Your buddy here or not?
+*He was right behind me. He had to be.*
+YOU: answer him.
+**Lee:** He's here, Sergeant!
+YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches past you and picks up the last rifle.]
+[Sergeant shines his torch on Ravi's face.]
+**Sergeant:** Eight! Go, go, go!
 
-**The phone.** `y_hello`, `p_lee`, `y_where`, `p_hut`, `p_said`, `y_count`, RAVI: Eight? But I'm here. So who is number eight? `p_who` If nobody comes, I'll crawl back myself. `p_crawl`
-Lee remembers the sound of someone climbing into bed. If he already pulled back the blanket he remembers finding it empty.
+## 2. 2230, Bunk 44
 
-After the call or Hafiz’s message, reading Faizal’s 1987 entry lets Lee act before the visitor arrives. Swipe down to the roll and hold the tick. The breathing stops. Dial nine and insist on seven. Searchers find Ravi on the track. Otherwise the footsteps keep coming.
+[Lights out. Sergeant goes from bed to bed with a torch and the roll call book. His name tag says OSMAN.]
+*He always checked every face himself.*
+**Sergeant:** Tan.
+**Tan:** Here, Sergeant.
+(Lim, Wee, Hafiz, Kumar and Goh each answer the same way.)
+**Sergeant:** Lee.
+**Lee:** Here, Sergeant.
+**Sergeant:** Ravi.
+[The torch stops on Ravi's face, in the bed below mine. Ravi looks at Sergeant for a long time.]
+**Ravi:** Here, Sergeant.
+**Sergeant:** Eight. Correct. Lee, Ravi, you two watch the phone tonight.
 
-Bunk 42's handle. Bunk 43's handle.
+**Lee, whispering:** I heard you shout just now. I should have waited.
+**Ravi:** Relax lah.
+**Lee, whispering:** You can scold me, you know.
+**Ravi:** Thanks, bro.
+*Ravi always scolds me.*
 
-## Act 5. The third door
-Two nights, never announced. **Range night:** Ravi is on the phone and it is at the door. **Door night:** Ravi has crawled back and it is on the phone.
+*After a night march, nothing wakes you. In two minutes everybody was asleep, except the two of us.*
+[You're at the phone desk, by the door. Ravi is in his bed, behind you. YOU: look around, for as long as you like. Climb into your bunk when you're done. You can skip all of it.]
+[He keeps his eyes closed. But every time you look away and look back, he's a little different.]
 
-| | At the door | On the phone |
-|---|---|---|
-| Range night | It: `h_lee`, `h_come`, `h_dont`, `y_where`. All heard before. | Ravi: Who is that? Lee, that's not me! Don't open! `p_notme` Something was here just now. It went your way. `p_follow` |
-| Door night | Ravi: Lee. Open the door, lah. I crawled all the way back. `d_lah`, `d_cold`, `d_hear` | It: `p_lee`, `p_hut`, `h_dont`, then Lee's own `y_door`. All heard before. |
+- **The Milo tin, in his locker.** *Pineapple tarts, from his mum. One left. We fight over the last one every time.* [Behind you, wet cloth moves. YOU: turn around. He's sitting straight up in bed, looking at you.] **Ravi:** Looking for what? YOU: offer him the tart. **Ravi:** You eat lah. My stomach pain.
+- **His shoulder.** **Lee:** Shoulder still pain? **Ravi:** Pain. [He rubs it. It's the left one.]
+- **His face.** YOU: shine the torch on him. **Ravi:** Eh! My eyes! [It's Ravi. His face is wet. It's been an hour.]
+- **His boots.** [By the bed, soaking wet.] **Ravi:** I fell in, what.
+- **The third door.** [It's locked. Somebody scratched a name into the paint a long time ago. RAHIM.] [When you turn round, he's standing.] **Ravi:** Don't touch that.
+- **The roll call book.** [On the desk. Eight names, eight ticks.]
+- **Your match.** [On the desk, beside the phone.] *The long one. Ravi had the short one.*
+- **The phone.** [The other end of the one at the hut. One wire, going out under the front door. The label says RANGE HUT.]
 
-- *The player knocks three times.* Two come back. *Three taps on the receiver.* Two come back. Both of them know it. The copy also repeats Lee’s original crate rhythm at the door or through the receiver after hang-up. LEE: Three, then two. He taught me out loud. `t_loud`
-- Lee asks who is at the door. Listen to where his own question comes back from. On range nights the copy outside repeats it after the taps. On door nights the copy repeats it on the phone, and the receiver can go on talking after it is put down.
-- *The match, pushed under the door.* It sends back your own match, because that is all it was given. Ravi sends back two. RAVI: You kept it. `d_kept`
-- Opening the door is allowed at any time.
+(If you keep searching his things: **Ravi:** Why you keep looking at me?)
+(If you never climb up: *I couldn't keep my eyes open any more.*)
 
-## Act 6. Who is standing in front of me
-Once the visitor arrives, dial nine or wait for the guardroom call. Trying to erase the tick earlier smears it and brings the encounter forward.
-- LEE: Sergeant, Ravi wasn't at roll call. He fell at the range. `y_missing` Lee gives his name and bunk. SERGEANT: Lee? `x_lee` LEE: Yes, Sergeant. `y_yes`
-- SERGEANT: **Then who the hell is standing in front of me?** `x_hell`
-- Rain on the line. Then, in Lee's voice: **Present, Sergeant.** `present`
-- The tubes come on. All six of them are up, facing you, eyes shut: the top bunks sitting, the others standing by their beds. Lee looks up. His bunk above Ravi’s is still empty. The tubes go out.
-- LEE: I answered for him. So it answered for me. `t_answered` Sergeant is bringing the other Lee up to be counted. Two pairs of boots start up the corridor.
-- *Rub out the tick, or hold the door, or do nothing.*
+## 3. 2350, the phone
 
-## Endings
-1. **All present.** Stay in Bunk 44 or just outside if locked out. Boots pass Lee and stop at his bunk. Inside, Lee holds his breath and sees his own blanket continue to rise. Sergeant calls Lee. *Tap to answer or stay silent.* The breathing stops. The copy answers from the top bunk either way. If Lee tries to call out, Sergeant has already moved on to Lim. Outside, the same exchange comes through the door. Sunday, Lee hears himself answer from inside Ravi’s flat.
-2. **The wrong Ravi.** Morning reveals an empty uniform. Lee leads the search party from the drain to the hut at 0640. The medic checks Ravi’s wrist. His match was long too. The impostor goes home to his mother.
-3. **Nobody went looking.** Lee keeps the door shut until dawn. He finally tells Sergeant. At 0640 they reach Ravi too late. His mother asks whether he died alone.
-4. **Two of us.** You let the real Ravi in and never told anyone. At first parade Sergeant calls his name and two voices answer. The phone rings, and goes on ringing after you both go home.
-5. **Strength seven.** You leave the box blank, correct it after reading Faizal’s log or confess at the third door. They bring him back. Two weeks' confinement each. He opens his fist. Both also long. You never check. `e_long` The count is seven at lights out and eight only after the rescue. No further ghost knock.
+[You're in your bunk, above his. From up here you can see the desk, the lamp and the phone. It rings. The label says RANGE HUT. The range is closed.]
+**Ravi, below you:** You sleep lah. I take.
+YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he walks to the desk and stands with his back to you, and listens for a long time. **Ravi:** Bunk 44. Everybody's here. **Lee:** Who was it? **Ravi:** Wrong number. At 0020 it rings again, and you can choose again. Pick it up, and it's the second call below. Let him take it again, and it's ending E.)
 
-## Plot-hole check
-- *How does it know "Thank you, Lee"?* Ravi said it at the range.
-- *Why does the knock fail?* He taught it out loud, with somebody standing behind Lee.
-- *Why does the match work?* They were hiding from Sergeant, so nobody spoke. Lee's narration must never have him say it aloud either.
-- *Could it be at the door and in front of Sergeant?* No. The door goes quiet before the call connects. There is only ever one of it.
-- *Why does guardroom not help at first?* Their copy of the book says eight. Lee can tell them the truth early, and they still go by the book.
-- *Why would Ravi be at either place?* He says on the first call that he will crawl back if nobody comes.
+**Lee:** Bunk 44.
+**On the phone:** Lee? Lee! Come out here, faster! Bring the medic! It's Ravi! I'm at the hut!
+**On the phone:** My leg kena trapped. I just got out. Lee, got a lot of blood.
+[Behind you, Ravi sits up in bed.]
+**Ravi, behind you:** Who is it?
+**Lee:** ...He says he's you.
+**Ravi, behind you:** Don't listen to him.
+**Lee:** Why?
+**Ravi, behind you:** You forgot already? He still calls for help from the range. You send Sergeant out there, the one who comes back won't be Sergeant.
+**On the phone:** Who's that? ...Lee. That's my voice.
+**On the phone:** Lee, that's not me!
+**Ravi, behind you:** See? He's good, right?
+
+YOU CHOOSE, and nobody waits for you:
+- Say something to them. (The questions below.)
+- Shout for Sergeant. (Scene 4.)
+- Put the phone down.
+- Pull the wire out of the wall. (Ending B.)
+
+[Look at the phone, and he moves. Look at him, and he's standing still, closer than before.]
+
+You choose what to ask. With every question, the one on the phone sounds weaker. After three he says: *Lee. No more questions. Please.*
+
+- **"What are we doing on Sunday?"** **On the phone:** My house! You wash the plates! **Behind you:** My mum's cooking. You wash the plates.
+- **"Who carried the gun today?"** **On the phone:** You! **Behind you:** You lah. My turn, but you carried.
+- **"What happened at the plank?"** **On the phone:** It broke. I shouted for you. **Behind you:** I fell in. I climbed out. You never even wait for me.
+- **"Which shoulder?"** **On the phone:** Right lah! **Behind you:** Left. **Lee:** Since when left? **Behind you:** Both pain lah. Carry so much stuff today.
+- **"Who gets the last tart?"** (Only if you opened the Milo tin.) **On the phone:** Me! You touch my tart, you die! **Behind you:** You eat lah. **Lee:** You always fight me for it. **Behind you:** I told you already. My stomach pain.
+
+[After the second question, or if you wait too long:]
+**On the phone:** Lee. Listen to me.
+**Behind you:** Lee. Listen to me.
+[His bed is empty. The mattress is wet.]
+**On the phone:** Don't put down.
+**In your other ear, whispering:** Put down.
+[He's standing right next to you. Water is dripping from his chin onto the roll call book. It falls on his own tick.]
+*They both knew everything we'd said out loud.*
+[If you wait too long, a wet hand closes over yours and puts the phone down.]
+
+- **Your match.** It isn't one of the questions. It's on the desk, beside the phone. YOU: pick it up. **Lee:** Where's your match? **Next to you:** The short one? Drop already, in the water. **On the phone:** In my pocket. ...It's long. **Lee:** Cannot be. I pulled the long one. **On the phone:** Both also long. I never broke any. You carried my gun the whole day. If I say you go first, you sure don't want.
+**Lee:** He says both matches were long.
+[Ravi stops moving. Even the dripping stops.]
+**Next to you:** How would he know that?
+**Lee:** How would you not know?
+[He looks at you for a long time. **Next to you, very quietly:** Don't tell Sergeant. Please. Now you can't put the phone down or pull the wire. You know.]
+
+Sunday and the gun prove nothing, because he heard all of that at the hut. The plank could go either way. The shoulder and the tart make you wonder. Only the match can't be explained. The game never says so.
+
+(If you put the phone down: **Ravi, behind you:** Good. Sleep. *He was right there. So the one on the phone had to be the ghost.* At 0020 it rings one more time. **On the phone, very weak:** Lee... I blacked out. Never mind if you don't believe me. Just don't put down, can? YOU CHOOSE: shout for Sergeant (scene 4, but late: ending C), or put it down (ending D).)
+
+## 4. Two Ravis
+
+**Lee:** Everybody wake up! Hafiz, get Sergeant and the medic! Somebody's bleeding at the range hut!
+[Torches come on.]
+**Tan:** Who? Everybody's here, what.
+**On the phone:** Lee. When Sergeant counted, what did you tell him?
+YOU: tell him.
+**Lee:** I said you're here. I heard you shout. I still said you're here.
+[Only rain.]
+**On the phone:** Lee.
+**Lee:** What?
+**On the phone:** The story I told you just now.
+**On the phone:** That's what happened to Rahim.
+(If you're late, Ravi doesn't answer any more. **Lee:** Ravi? ...Ravi? [Only rain.] *Somebody shouted, here. This time it was me.*)
+
+[Sergeant and the medic run in.]
+**Sergeant:** Medic, start the jeep! Range road, all the way round! Lee, who's out there?
+**Ravi, next to you:** Nobody, Sergeant. He had a bad dream.
+[Sergeant's torch stops on Ravi's face. Then it goes to the phone in your hand. Then back.]
+**Sergeant:** ...Lee. At the track. You looked first, or you said first?
+YOU: tell him.
+**Lee:** I said first, Sergeant. Then I looked. He's not here. He's at the hut.
+[Tan screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, in an old uniform, soaking wet.]
+**The boy:** Don't make me go out again. It's so cold. Nobody came back for me.
+[Sergeant knows him.]
+**Sergeant:** ...Rahim. I know. I was supposed to.
+[The third door opens by itself. Rain blows in. The boy looks at Sergeant. Then he goes out.]
+**Sergeant:** Rahim. Wait for me.
+[A horn, outside.]
+**Sergeant:** Hafiz, stay on the phone, keep Ravi talking! Lee, with me!
+
+## 5. The range hut
+
+[0005. The range road, in heavy rain. The jeep's headlights point the other way, so you only have your torch. The medic is still getting the stretcher.]
+**Sergeant:** Lee, you know the way. Go! I'm right behind you.
+YOU: tap ahead to walk. Look around with the torch.
+[Lightning. Somebody is standing beside the hut.]
+*Somebody was standing beside the hut.*
+[Closer. The plank is gone. Broken wood is knocking against the side of the drain.]
+*He was standing where we'd seen him the first time. I had to go past him.*
+**Hafiz, from a telephone somewhere ahead:** Ravi. Don't sleep. They're coming.
+[He's looking down. You can't see his face. He doesn't move, not even when you're close enough to touch him.]
+[Sergeant's torch comes up behind you.]
+**Sergeant:** I came back.
+[Slowly, the boy lifts his head.]
+**Sergeant:** Where's his buddy?
+[Very slowly, he lifts his arm and points into the hut.]
+YOU: shine the torch where he's pointing. [Ravi, on the floor under the phone. His head is down. The phone is still in his hand.]
+**Lee:** Ravi!
+YOU: go to him, and take his hand.
+*Ravi. His eyes were closed.*
+**Ravi:** Damn slow, you all.
+**Lee:** Sorry, bro. I heard you. I heard you both times.
+**Ravi:** Later then I scold you.
+**Sergeant:** Lee! He's there or not?
+YOU: answer him.
+**Lee:** He's here, Sergeant.
+*This time I was sure.*
+
+*His other hand was shut.*
+YOU: open his hand. [It's his match. You hold yours next to it. They're the same length.]
+(If you never asked about it on the phone: *His match. The short one. It was as long as mine.* **Lee:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
+[The medic and Sergeant slide the stretcher under him.]
+YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him awake!)
+**Lee:** What are we doing on Sunday?
+**Ravi:** You wash the plates. All the plates.
+**Medic:** Okay. One, two, three. Lift.
+
+*They carried Ravi to the jeep. The boy was still standing in the rain.*
+**Sergeant:** Rahim.
+[The boy looks up.]
+**Sergeant:** This time we go back together.
+[He walks after Sergeant's light.]
+
+[The jeep. The boy sits opposite you, looking out at the rain. When a light passes, you can see his face.]
+*In the jeep, nobody said anything.*
+*The medical centre was past our bunk.*
+*When I looked at him again, his seat was empty. And wet.*
+
+(If you're late, it's 0035, and nobody is answering the phone. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *It was cold.* **Sergeant:** Lee! He's there or not? You can press the answer. *I couldn't say it.* *The medic held his wrist for a long time. Then he took off his beret.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
+
+## 6. Endings
+
+**A. Seven at roll call** (you got Sergeant in time)
+[0600. The rain has stopped. Ravi is in the operating theatre. Sergeant calls the names. Everybody answers.]
+**Sergeant:** Ravi.
+**Lee:** In hospital, Sergeant.
+**Sergeant:** Seven present. One in hospital. All accounted for.
+*He closed the book. He didn't leave.*
+**Sergeant:** Recruit Rahim.
+[Nobody.]
+**Sergeant:** Recruit Rahim.
+**A young voice, from the third door:** Here, Sergeant.
+**Sergeant:** Nine years ago, it was me who shouted. You were my buddy. I thought you were right behind me.
+**Sergeant:** Then I saw your bed. Empty. I should have told them. Every hour it got harder to say.
+**Sergeant:** Every batch tells your story. I never said it was me.
+**Sergeant:** ...Sorry, bro.
+[Rahim lifts his head.]
+**Rahim:** Can go home already?
+**Sergeant:** Can.
+[The third door opens by itself. He walks out.]
+*For the first time, there was sun outside.*
+End card: *Ravi was in hospital for a month. Then one Sunday his mum cooked, and I washed the plates. He scolded me the whole time.*
+
+**B. The wrong Ravi** (you believed the one beside you, and pulled the wire out)
+*He was right there. So the one on the phone had to be the ghost. I slept very well.*
+[Sunday. A flat. A table full of food. You, Ravi, and his mum.]
+**Ravi's mum:** Lee, eat more. You so skinny.
+**Lee:** Auntie, later I wash.
+**Ravi's mum:** Wah. Since when you so hardworking?
+**Lee:** Ravi made me promise.
+[She laughs.]
+**Ravi's mum:** This boy ah. Since yesterday come home, so quiet.
+[She puts food on his plate.]
+**Ravi's mum:** Boy, nice or not?
+**Ravi:** Relax lah. My mum's cooking.
+[She stops chewing. Water is dripping from his chair. Black.]
+End card: *On Monday they opened the range and found Ravi. His mum said cannot be, he was just here for dinner.*
+
+**C. Both of us** (you missed the first call, or put the phone down, and got Sergeant on the second)
+[0600. It's still raining. Nobody has slept. Sergeant calls the names.]
+**Sergeant:** Ravi.
+*Nobody said he was here.*
+[The third door opens by itself.]
+*Two boys were standing at the third door. One of them was Ravi.*
+**Sergeant:** Rahim. It was me who shouted. I thought you were right behind me. Sorry, bro.
+YOU: say it.
+**Lee:** ...Sorry, bro.
+**Ravi:** Stupid.
+*The rain stopped. When I looked again, there was nobody there.*
+End card: *He went back for his buddy after nine years. I went back for mine after nearly three hours. Both of us were late.*
+
+**D. Nobody went looking** (you put the phone down both times)
+*In the morning I told Tan a ghost called me. He laughed. Ravi laughed also. So I told myself I'd been right.*
+[Monday. The bunk. Ravi's bed is empty, and it's soaking wet. Sergeant is sitting on it.]
+**Sergeant:** They opened the range just now. They found Ravi in the hut. The phone was still in his hand.
+**Sergeant:** The medic thinks he died early Saturday morning.
+**Sergeant:** I counted him myself. I saw his face.
+**Sergeant:** Lee. Who did he call?
+End card: *He shouted for me two times at the drain. He called me two times on the phone. I heard him every time.*
+
+**E. All present** (you let him take the call, both times)
+**Ravi:** Bunk 44. Everybody's here.
+[He puts it down.]
+**Ravi:** Wrong number again. Sleep lah.
+*I was so tired. I was asleep before I thought about it.*
+[0600.]
+**Sergeant:** Ravi.
+**Ravi:** Here, Sergeant.
+**Sergeant:** Eight. Correct.
+End card: *On Monday they opened the range and found him. That phone has only one wire. It can't get a wrong number.*

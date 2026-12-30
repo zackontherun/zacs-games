@@ -14,7 +14,7 @@ export const H = { on: false, ready: null, ok: false, pose: '', extra: false, bo
   // his hand in the drain: how far the fingers are closed, where the hand is moved to, and whether it is feeling about for yours
   curl: 0, curlTo: 0, move: V3(0, 0, 0), moveTo: V3(0, 0, 0), seek: false, lift: 0, liftTo: 0,
   // the medic's lamp, and the rain lying on the planks
-  medic: 0, medicOn: 0, medicAt: V3(5.6, 1.1, -1.5), medicAim: V3(4.3, .07, -2.25), jump: 0 }
+  medic: 0, medicOn: 0, own: false, medicAt: V3(5.6, 1.1, -1.5), medicAim: V3(4.3, .07, -2.25), jump: 0 }
 const EMBER = { lean: V3(), sit: V3() }, F = {}
 let names = []
 // Call after loadHutNow(). A different character can use any calibrated pose.
@@ -30,7 +30,7 @@ function add(m, name) { m.layers.set(1); m.frustumCulled = false; scene.add(m); 
 const glow = (body, extra) => flatMat(body, extra, { transparent: true, depthWrite: false, blending: AdditiveBlending })
 function build(skin) {
   for (let n of names) { obj[n].layers.set(1); obj[n].visible = true } hand.mesh.layers.enable(1)
-  for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2]]) { let s = new Mesh(quad(90, 40), skyMat(-1)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
+  for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2], [0, 26, PI]]) { let s = new Mesh(quad(90, 40), skyMat(-1)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
   // rain off the edge of the zinc, and more of it further out
   let R = 'uniform float dense;float h(float p){return fract(sin(p*127.1)*43758.5);}void main(){float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.6,x=P.x*(26.+13.*float(i))+P.z*9.,c=floor(x),y=P.y*(.9/k)+time*(5.5+float(i)*1.3)+h(c+float(i)*31.)*7.,r=floor(y);a+=step(dense,h(c*1.7+r*13.+float(i)*5.))*smoothstep(.5,.05,abs(fract(x)-.5))*smoothstep(0.,.25,fract(y))*smoothstep(1.,.7,fract(y))*.6;}vec3 c=(moon*.16+vec3(1.,.82,.56)*tube.g*.05+vec3(1.,.58,.25)*spill.g*.07+lamp*.004+vec3(.6,.7,1.)*flash*.03)*a;o=vec4(c*expo*.55,1.);}'
   for (let [z, d, w] of [[-1.92, .62, 5], [-3.4, .72, 16], [-6.2, .70, 26]]) { let m = new Mesh(quad(w, 7), glow(z < -3 ? R.replace('i<3', 'i<2') : R, { dense: { value: d } })); m.position.set(0, 2.6, z); add(m, 'rain' + z) }
@@ -59,6 +59,7 @@ function build(skin) {
       offer: { value: new Float32Array(4) }, gaze: { value: new Float32Array(2) }, focus: { value: new Float32Array(2) }
     })
   }
+  if (Object.values(obj).filter(o => o.material === obj.ravi_slump.material).length > 1) obj.ravi_slump.material = obj.ravi_slump.material.clone(); obj.ravi_slump.material.defines.SOAKED = 1; obj.ravi_slump.material.needsUpdate = true
   sleeve(obj.ravi_sit.geometry, sever(obj.ravi_sit.geometry, [.432, .150, .44])); sever(obj.ravi_slump.geometry, [-.346, -.048, -.21])
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
 }
@@ -191,9 +192,9 @@ let time = 0
 export const chest = (x, y, z) => t0.set(x, y, z).applyMatrix4(cam.matrixWorld).clone()
 export function stepHut(dt) {
   if (!H.on) return; time += dt
-  for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a); o.position.y = (o.userData.y0 ??= o.position.y) + H.lift } }
+  for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, o.userData.turn || 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a); o.position.y = (o.userData.y0 ??= o.position.y) + H.lift } }
   if (landmarks[H.pose]) act(dt)
-  if (H.near) obj.extra.position.set(-.18, -.12, -5.4)
+  if (H.near) obj.extra.position.set(-.35, -.12, -3.3)
   else obj.extra.position.copy(obj.extra.userData.far)
   obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = !H.handset; obj.huttorch.visible = H.torch; F.lens.visible = H.torch
   for (let k in F) if (k.startsWith('rain')) F[k].visible = H.rain > .02; for (let k in F) if (F[k].face) F[k].quaternion.copy(cam.quaternion), F[k].visible = !H.morning
@@ -203,7 +204,7 @@ export function stepHut(dt) {
   F.flame.visible = H.flame > .02; F.flame.position.copy(H.at).y += .021; F.flame.quaternion.copy(cam.quaternion)
   F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
   let e = EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
-  H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = (H.pose === 'fallen' ? .52 : 1) * H.beam * (.94 + .06 * sin(time * 27)); U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize()
+  H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = (H.pose === 'fallen' ? .52 : 1) * H.beam * (.94 + .06 * sin(time * 27)); U.own.value = H.own ? 1 : 0; if (!H.own) { U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize() }
   H.medic += (H.medicOn - H.medic) * (1 - exp(-dt * 4)); U.medic.value = H.medic * (.96 + .04 * sin(time * 21)); U.medicAt.value.copy(H.medicAt); U.medicTo.value.copy(H.medicAim).sub(H.medicAt).normalize()
   stepBeads(dt)
   for (let k of POSES) obj['ravi_' + k].material.uniforms.probe.value.set(1, .55, .9)

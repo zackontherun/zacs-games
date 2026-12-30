@@ -7,10 +7,11 @@ export const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), smooth = x => (x = 
 export const ST = {
   cover: { p: [1.41, 1.22, .84], at: [1.40, .77, .51], look: [.16, .3, .12], up: 'desk' },
   book: { p: [1.408, 1.20, .565], at: [1.406, .765, .468], look: [.12, .5, .12], up: 'desk' },
+  reading: { p: [1.40, 1.10, .50], at: [1.40, .78, .48], look: [.05, .05, .05], up: 'book', v: .5 },   // set by readFrom()
   drawer: { p:[1.67,.80,1.20], at:[1.72,.66,.66], look:[.6,.55,.5], up:'desk' },
   desk: { p: [1.40, 1.285, 1.10], at: [1.58, 1.075, .16], look: [9, 1, 1] },
   // The extension card and cradle stay in the same sight line on a narrow phone.
-  cradle: { p: [1.55, 1.185, .91], at: [1.709, .958, .225], look: [.14, .24, .18] },
+  cradle: { p: [1.55, 1.185, .91], at: [1.709, .958, .225], look: [.14, .24, .18], up: 'desk' },
   behind: { p: [1.40, 1.285, 1.10], at: [1.95, .76, 2.55], look: [.54, .42, .4] },
   dial: { p: [1.68, 1.10, .60], at: [1.71, .835, .29], look: [.35, .9, .3], up: 'desk' },
   door: { p: [-.10, 1.52, .98], at: [-.225, 1.18, 0], look: [9, 1.1, 1.2], stand: 1 },
@@ -51,6 +52,16 @@ export const ST = {
   bedside: { p: [1.02, 1.27, 2.58], at: [1.36, .91, 2.59], look: [.7, .6, .8] },
   otherhand: { p: [-.36, .64, .98], at: [.05, .06, .99], look: [.5, .5, .5], hut: 1 },
   hutphone: { p: [.98, 1.47, .66], at: [.42, 1.46, 1.43], look: [.9, .5, 1.1], hut: 1 },
+  // the new night: standing by the beds, his bed from the desk, his own bunk above it, the third door, the boots, the end of the table
+  parade: { p: [.30, 1.55, 1.02], at: [1.25, 1.05, 3.3], look: [9, .9, .9], stand: 1 },
+  him: { p: [1.02, 1.36, 1.02], at: [1.40, 1.10, 1.98], look: [9, 1, 1], stand: 1 },
+  asleep: { p: [1.42, 1.30, 1.42], at: [2.42, .80, 2.5], look: [9, 1, 1], stand: 1 },
+  top: { p: [1.95, 2.12, 2.50], at: [1.24, .95, .25], look: [9, 1, 1.2] },
+  third: { p: [-1.72, 1.36, 1.36], at: [-2.98, 1.00, 1.36], look: [9, 1, 1.1], stand: 1 },
+  boots: { p: [1.02, .98, 1.18], at: [1.26, .08, 1.84], look: [.7, .9, .4], up: 'asleep', stand: 1 },
+  tin: { p: [-.93, 1.87, .80], at: [-.94, 1.63, .41], look: [9, .7, .7], up: 'lockRavi', stand: 1 },
+  flee: { p: [8.4, 1.5, -5.4], at: [16, 1.1, -8.6], look: [.4, .4, .5], hut: 1 },
+  track: { p: [8.6, 1.55, -7.5], at: [13, 1.45, -8.4], look: [9, .8, .9], hut: 1 },
   sill: { p: [.10, .98, .62], at: [-.20, .40, -.42], look: [.6, .7, .5] },   // down on one knee, at our own door
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }

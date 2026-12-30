@@ -4,22 +4,24 @@ import { cannotOpen } from './net'
 import { loadHand, moveHand, hand, reach, drop } from './hand'
 import { fonts, photos } from './paper'
 import * as world from './world'
-import { rig, step as stepBody, reset, ST } from './rig'
+import { rig, step as stepBody, reset, ST, go, turnTo } from './rig'
 import { tick, clock, wait, until } from './clock'
 import { updateUi, paused, pause, hooks } from './ui'
 import { fetchAudio, start, listen, play, volume, A } from './audio'
 import * as touch from './touch'
-import { stepVisitor, V } from './visitor'
-import { title, stepStory, setAudio, lightning } from './story'
+import { him, put, headAt, seen, stepHim, loadHim } from './him'
+import { P, buildProps, stepProps } from './props'
+import { title, stepStory, setAudio, lightning, jump } from './story'
 import { recruit, stepHut, loadHutNow, H, show, pose, chest } from './hut'
-import { fetchMen, stepMen, wake, awake } from './men'
-import { buildMatches, stepFist, fist, lay, slide, carry } from './match'
-import { E, evening } from './evening'
-import { stepGlare, glare, reveal } from './reveal'
-import * as endings from './endings'
+import { buildMatches, stepFist, fist, lay, slide, carry, headOf } from './match'
+import { E, evening } from './range'
+import { R } from './rescue'
+import { stepGlare, glare } from './glare'
+import { boy, stepBoy, poseBoy, armParts } from './boy'
+import { finish } from './endings'
 import { G, saved, save } from './state'
 const $ = q => document.querySelector(q)
-function frame(dt) { tick(dt); stepStory(dt); stepVisitor(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepHut(dt); stepMen(clock.now); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
+function frame(dt) { tick(dt); stepStory(dt); stepHim(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepBoy(dt); stepHut(dt); stepProps(dt, cam); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
 let last = 0, skip = 0
 function loop(now) {
   requestAnimationFrame(loop); if (window.HOLD) { last = now; return } let dt = (now - last) / 1000
@@ -36,11 +38,11 @@ function input() {
 async function boot() {
   let bar = $('#load i'), done = 0; const progress = k => { done = Math.max(done, k); bar.style.transform = `scaleX(${done})` }
   try {
-    if (!gl.getContext()) throw Error('webgl'); fetchAudio(); await Promise.all([load(k => progress(k * .95)), loadHand(), fonts(), photos()]); world.build(); buildMatches(); let across = innerWidth
+    if (!gl.getContext()) throw Error('webgl'); fetchAudio(); await Promise.all([load(k => progress(k * .95)), loadHand(), fonts(), photos()]); world.build(); buildMatches(); buildProps(); let across = innerWidth
     addEventListener('resize', () => { if (innerWidth !== across) { across = innerWidth; touch.cancel() } resize(); touch.reframe(); if (paused.on) { stepBody(0); gl.render(scene, cam) } }); resize(); hooks.release = () => touch.cancel(); setAudio(async () => { await start(); volume(saved.sound) })
     title(); frame(1 / 60); gl.compile(scene, cam); for (let k in obj) obj[k].userData.v = obj[k].visible, obj[k].visible = true; gl.render(scene, cam); for (let k in obj) obj[k].visible = obj[k].userData.v   // upload it all now, not at the first scare
-    frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHutNow(); fetchMen()
+    frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHim()
   } catch (e) { console.error(e); cannotOpen('Bunk 44 could not finish loading. Check your signal, then tap to try again.') }
 }
-if (/[?&]test/.test(location.search)) window.B = { H, E, wake, awake, fist, match: { lay, slide, carry }, hut: { show, pose, chest, evening, recruit }, endings, reveal, glare, reach, drop, G, W: world.W, U, V, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
+if (/[?&]test/.test(location.search)) window.B = { R, boy, poseBoy, armParts, H, E, fist, him, put, headAt, seen, loadHim, finish, P, headOf, jump, go, turnTo,  match: { lay, slide, carry }, hut: { show, pose, chest, evening, recruit }, glare, reach, drop, G, W: world.W, U, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
 boot()

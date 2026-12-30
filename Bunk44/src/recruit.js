@@ -144,6 +144,8 @@ export function fitRecruit(mesh, pose, profile, texture) {
       surface=5
     } else if(piece.count<100 && Math.abs(y)<.042 && side<.068 && z>-.02) {
       surface=3
+      // the old eyebrows: his face has its own now, so these stay under the skin
+      if(delta.copy(piece.at).sub(origin).applyMatrix3(inverse).y>.014) p.addScaledVector(delta.set(0,0,-.022).applyMatrix3(axes),1)
     }
     a.setXYZ(i,p.x,p.y,p.z)
     data.set([local.x,local.y,local.z,surface],4*i)

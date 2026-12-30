@@ -59,18 +59,19 @@ export function build() {
   pic.p_nameRavi.position.set(-.138, .63, .0092); pic.p_nameLee.position.set(-.138, .63, .0092)
   obj.door.attach(obj.bolt); obj.door.attach(obj.handle); obj.door.attach(pic.p_44); obj.torch.attach(pic.p_torch); W.boltX = obj.bolt.position.x
   // phone dial
-  let d = picture('p_dial', paper.dialPlate(), [.2, .04, .4]); wheel = new Mesh(quad(.114, .114), mat({ tex: paper.tex(paper.dialWheel()), pic: true, live: 1, probe: [.2, .04, .4] })); wheel.position.z = .0022; d.add(wheel); stop_ = new Mesh(quad(.030, .006), mat({ tex: paper.tex(paper.metal()), pic: true, live: 1 })); stop_.position.set(cos(-.24) * .048, sin(-.24) * .048, .0034); stop_.rotation.z = -.24; d.add(stop_)
+  let d = picture('p_dial', paper.blankPlate(), [.2, .04, .4]); wheel = new Mesh(quad(.114, .114), mat({ tex: paper.tex(paper.dialWheel()), pic: true, live: 1, probe: [.2, .04, .4] })); wheel.position.z = .0022; d.add(wheel); stop_ = new Mesh(quad(.030, .006), mat({ tex: paper.tex(paper.metal()), pic: true, live: 1 })); stop_.position.set(cos(-.24) * .048, sin(-.24) * .048, .0034); stop_.rotation.z = -.24; d.add(stop_); wheel.visible = stop_.visible = false
   cord = new Mesh(coil(), flatMat('void main(){vec3 n=normalize(N),l=normalize(lampAt-P),v=normalize(eye-P);float d=max(0.,dot(n,l)),s=pow(max(0.,dot(n,normalize(l+v))),30.);float r=length(lampAt-P);o=vec4(grade(lamp*(d*.012+s*.12)/(r*r+.05)+corr*.006+tube*.02+vec3(.0015)),1.);}')); cord.frustumCulled = false; scene.add(cord)
   // strength book: board, block of older sheets, cover
   let board = new Mesh(boxGeo(book.w * 1.04, .012, book.h * 1.03), mat({ tex: paper.tex(paper.edge()), pic: true, live: 1, probe: [.1, .02, .5] })); board.position.set(book.x, book.y + .0002, book.z); scene.add(board); book.board = board
   pencil = new Group(); let pm = new Mesh(pencilGeo(), mat({ vcol: true, live: 1 })); pencil.add(pm); pencil.visible = false; scene.add(pencil)
   let g = hand.mesh.geometry.clone(), src = hand.gripPose(), p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] = -src.p[i]; p[i + 1] = src.p[i + 1]; p[i + 2] = src.p[i + 2]; n[i] = -src.n[i]; n[i + 1] = src.n[i + 1]; n[i + 2] = src.n[i + 2] }
   let ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { let a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a }   // a mirrored hand must have its triangles turned round too
-  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.frustumCulled = false; left.visible = false; scene.add(left)
+  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.frustumCulled = false; left.visible = false; scene.add(left); W.leftHand = left
     for (let n of [42, 43, 44]) for (let k of ['p_out', 'p_str']) { let m = picture(k + n, paper.art[k + n](), n === 44 ? [.30, .01, 0] : n === 43 ? [.01, .34, .01] : [0, .01, .34], 1, true); if (k + n === 'p_out44') obj.door.attach(m) }
   tracks = new Mesh(quad(.01, .01), new MeshBasicMaterial({ map: new CanvasTexture(prints()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); tracks.frustumCulled = false; tracks.visible = false; scene.add(tracks); obj.strayboot.visible = false
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
   for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
+  pic.p_note.visible = pic.p_birthday.visible = false
   shade = shadow()
 }
 export function pages(list) { for (let s of book.sheets) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.tex.dispose() } book.top = 0; book.sheets = [new Sheet(paper.cover(), 0, true), ...list.map((c, i) => new Sheet(c, i + 1))]; book.top = 0 }
@@ -115,6 +116,8 @@ export function update(dt, t) {
   // held to the right ear: only the mouthpiece shows, low at the edge of what he can see
   let aside = rig.at === 'dial' ? .022 : 0; tp.set((wide ? .125 : .070) + aside, -.047 - aside, -.128).applyMatrix4(cam.matrixWorld); frame(tq, bx.set(-.20, -.62, -.74).transformDirection(cam.matrixWorld).clone(), by.set(.85, -.42, .10).transformDirection(cam.matrixWorld).clone())
   r.position.lerpVectors(h.p, tp, k); r.position.y += sin(k * PI) * .05; r.quaternion.slerpQuaternions(h.q, tq, k); if (W.ring && !W.held) { r.position.y += abs(sin(time * 95)) * .0016 * W.ring; r.rotation.z += sin(time * 88) * .006 * W.ring } r.material.uniforms.live.value = k; r.material.uniforms.probe.value.set(.15, .08, .3)
+  // turned away from the desk, the cord would hang across his whole face
+  if (W.held) { const f = tp.set(0, 0, -1).transformDirection(cam.matrixWorld); cord.visible = (1.72 - cam.position.x) * f.x + (.87 - cam.position.y) * f.y + (.26 - cam.position.z) * f.z > .62 * hypot(1.72 - cam.position.x, .87 - cam.position.y, .26 - cam.position.z) } else cord.visible = true
   if (k > .002 || W.ring || !cord.done) { stretch(); cord.done = k <= .002 && !W.ring }
   pic.p_dial.material.uniforms.live.value = 1; wheel.rotation.z = -W.dial
   for (let s of book.sheets) s.step(dt)
@@ -123,10 +126,11 @@ export function update(dt, t) {
   let o = obj.torch, th = W.home.torch; W.torchK = (W.torchK || 0) + ((W.torch ? 1 : 0) - (W.torchK || 0)) * (1 - exp(-dt * 6)); let tk = smooth(W.torchK); W.low = (W.low || 0) + ((['desk', 'book', 'dial', 'gap'].includes(rig.at) || W.stow ? 1 : 0) - (W.low || 0)) * (1 - exp(-dt * 5)); tp.set((wide ? -.21 : -.098) - .06 * W.low, -.158 - .17 * W.low + .01 * sin(time * 1.4), -.335).applyMatrix4(cam.matrixWorld); let to = by.set(.02, .10, -1).transformDirection(cam.matrixWorld).clone(); W.aim ||= to.clone(); W.aim.lerp(to, 1 - exp(-dt * 9)).normalize()
   bz.copy(W.aim); bx.set(0, 1, 0).cross(bz).normalize(); by.crossVectors(bz, bx); tq.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); if (tk > .001) { let q0 = W.torchFix ||= torchFix(); tq.multiply(q0); o.position.lerpVectors(th.p, tp, tk); o.quaternion.slerpQuaternions(th.q, tq, tk) } o.material.uniforms.live.value = tk; o.material.uniforms.probe.value.set(.04, .03, .12)
   U.torch.value += ((W.torch && W.torchOn ? 1.25 * (1 - .75 * W.low) : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); if (W.torchSelf && !W.torch) { U.torch.value += (.9 * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 30)); U.torchAt.value.set(1.93, .83, .60); U.torchTo.value.set(-.02, -.015, 1).normalize() }
+  else if (W.beam) { const b = W.beam; b.now = (b.now || 0) + (b.k - (b.now || 0)) * (1 - exp(-dt * 16)); U.torch.value = b.now * (.95 + .05 * sin(time * 23)); (b.cur ||= b.to.clone()).lerp(b.to, 1 - exp(-dt * (b.speed || 5))); U.torchAt.value.copy(b.at); U.torchTo.value.copy(b.cur).sub(b.at).normalize() }
   else { U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld)) }
   left.visible = tk > .5; if (left.visible) { left.position.set((wide ? -.245 : -.128) - .06 * W.low, -.222 - .17 * W.low + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
   let who = fig.it.on ? fig.it : fig.ravi.on ? fig.ravi : null; shade.visible = !!who && who.z > -2; if (who) shade.position.set(who.x, .006, who.z + .27)
-  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = k === 'it' ? .07 : .50 } }
+  for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = f.gain ?? (k === 'it' ? .07 : .50) } }
 }
 const q1 = new Quaternion().setFromAxisAngle(V(1, 0, 0), .38).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), .95)).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), -.22))
 function torchFix() { // its rest pose was baked lying down: undo that turn so the lens looks along +z

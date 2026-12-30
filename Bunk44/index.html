@@ -18,10 +18,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavi
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
 #cap,#hint,#card,#load{position:fixed;pointer-events:none;font-family:Form,"Courier New",monospace;color:#ded6c0;text-align:center}
 #cap,#hint{left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));margin:auto;max-width:30em;opacity:0;transition:opacity .28s;font-size:clamp(15px,4.3vw,19px);line-height:1.42;text-shadow:0 0 3px #000,0 1px 7px #000,0 0 16px #000;text-wrap:balance}
-#cap{bottom:calc(14px + env(safe-area-inset-bottom))}#cap,#hint{padding:12px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.34) 62%,rgba(0,0,0,0))}#hint{bottom:calc(100px + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
+#cap{bottom:calc(14px + var(--say,0px) + env(safe-area-inset-bottom));transition:opacity .28s,bottom .2s}#cap,#hint{padding:12px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.34) 62%,rgba(0,0,0,0))}#hint{bottom:calc(100px + var(--say,0px) + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
 #cap.on,#hint.on{opacity:1}#cap b{display:block;font-weight:400;font-size:.74em;letter-spacing:.06em;color:#a89f86}#cap .snd{color:#a9a48f}#cap .vo{color:#ece5d2}
-@media(min-height:741px){#hint{bottom:calc(118px + env(safe-area-inset-bottom))}}
-@media(max-height:500px){#cap{bottom:calc(4px + env(safe-area-inset-bottom))}#hint{bottom:calc(58px + env(safe-area-inset-bottom))}}
+@media(min-height:741px){#hint{bottom:calc(118px + var(--say,0px) + env(safe-area-inset-bottom))}}
+@media(max-height:500px){#cap{bottom:calc(4px + env(safe-area-inset-bottom))}#cap.beside{right:auto;margin:0;width:50%}#hint{bottom:calc(58px + env(safe-area-inset-bottom))}}
 @media(max-height:740px){#hint[data-phone]{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:max(42px,env(safe-area-inset-left));right:max(42px,env(safe-area-inset-right));padding:7px 8px;background:radial-gradient(ellipse at center,rgba(0,0,0,.84),rgba(0,0,0,.5) 62%,transparent)}}
 @media(max-height:500px){#hint[data-phone]{top:env(safe-area-inset-top);font-size:15px;line-height:1.28}}
 #hint[data-place=page]{top:calc(6px + env(safe-area-inset-top));bottom:auto;left:max(54px,env(safe-area-inset-left));right:max(54px,env(safe-area-inset-right));padding:7px 6px;font-size:clamp(14px,3.9vw,17px)}
@@ -55,6 +55,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 #glint{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;pointer-events:none;border:1px solid #f4deb2;box-shadow:0 0 8px #100f08,inset 0 0 4px #141205;animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:.33;transform:scale(.65)}50%{opacity:.9;transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){#glint{animation:none}}
+#say{position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));margin:auto;max-width:27rem;display:flex;flex-direction:column;gap:6px;font-family:Form,"Courier New",monospace;animation:ink .35s ease-out}
+#say[hidden]{display:none}
+#say button{min-height:46px;padding:9px 14px;border:0;border-left:3px solid #b99b5b;background:linear-gradient(90deg,rgba(12,13,10,.90),rgba(12,13,10,.74));color:#f0e8d2;font:inherit;font-size:clamp(15px,4.1vw,18px);line-height:1.25;text-align:left;text-shadow:0 1px 3px #000;cursor:pointer}
+#say button.act{border-left-color:#7f8f86;color:#cfd6cc}
+#say button:active{background:rgba(74,60,30,.92)}
+#say button:focus-visible{outline:2px solid #e8d9ae}
+@media(max-height:600px){#say{gap:4px}#say button{min-height:44px;padding:6px 12px;font-size:15px}}
+@media(max-height:500px) and (orientation:landscape){#say{left:auto;right:max(12px,env(safe-area-inset-right));margin:0;width:min(46%,24rem)}#say.long{max-height:94%;overflow:auto}.sayBeside #cap,.sayBeside #hint{left:max(12px,env(safe-area-inset-left));right:auto;margin:0;width:48%;box-sizing:border-box}}
 #chapters{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));background:transparent;color:#dbd2b9;text-shadow:0 1px 4px #000;border:0;font:15px Form,monospace;padding:12px;min-height:46px;cursor:pointer}
 #chapters::after{content:"  ›";color:#cbad75}
 #contents{position:fixed;inset:0;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom))}
@@ -82,22 +90,24 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 <i id="glint" hidden aria-hidden="true"></i>
 <div id="hint"></div>
 <div id="card"></div>
+<div id="say" role="group" aria-label="What Lee can say or do" hidden></div>
 <button id="chapters" aria-haspopup="dialog" type="button" hidden>Chapters</button>
 <div id="contents" hidden><section role="dialog" aria-modal="true" aria-labelledby="logTitle">
 <h2 id="logTitle">Duty log <small>BUNK 44</small></h2>
-<button type="button" data-start="range"><time>21:50</time>Firing range</button>
-<button type="button" data-start="roll"><time>22:30</time>Roll call</button>
-<button type="button" data-start="bunk"><time>22:58</time>Bunk 44</button>
-<p>Chapter replays leave your saved night and endings untouched.</p>
+<button type="button" data-start="range"><time>21:45</time>The range hut</button>
+<button type="button" data-start="roll"><time>22:30</time>Bunk 44</button>
+<button type="button" data-start="bunk"><time>23:50</time>The phone rings</button>
+<button type="button" data-start="road"><time>00:05</time>Going back</button>
+<p>Chapters don’t change your saved night or your endings.</p>
 <button type="button" id="closeContents">‹ Back to cover</button>
 </section></div>
 <button id="mark" type="button" aria-label="Pause and settings" hidden></button>
-<div id="form" hidden><section role="dialog" aria-label="Paused"><h2>Duty recruit, at ease</h2><p id="task"></p><ul></ul><button id="back" type="button"><i>Resume</i></button><button id="again" type="button"><i>Restart this playthrough</i></button><button type="button" hidden id="leaveChapter"><i>Leave replay</i><em>Cover</em></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
+<div id="form" hidden><section role="dialog" aria-label="Paused"><h2>At ease, recruit</h2><p id="task"></p><ul></ul><button id="back" type="button"><i>Resume</i></button><button id="again" type="button"><i>Restart this playthrough</i></button><button type="button" hidden id="leaveChapter"><i>Leave replay</i><em>Cover</em></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
 <section id="outcome" hidden aria-label="Epilogue"><article>
 <small id="archive"></small><h1></h1><p></p><aside></aside>
-<button type="button" id="againDoor" hidden>Try the same door again · Match in hand</button>
-<button type="button" id="retry">Replay from 22:58 · Bunk 44</button>
-<button type="button" id="full">Start over · Firing range</button>
+<button type="button" id="retry">Go back to 23:50 · The phone rings</button>
+<button type="button" id="bunkAgain">Go back to 22:30 · Bunk 44</button>
+<button type="button" id="full">Start over · The range hut</button>
 </article></section>
 <div id="load"><p>Headphones on.<br>Lights off.</p><span><i></i></span></div>
 <div id="fps" hidden></div>
