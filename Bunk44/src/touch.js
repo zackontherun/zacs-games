@@ -7,12 +7,12 @@ import { rig, go, look, ST, clamp, smooth, turnTo } from './rig'
 import { hand, reach, drop } from './hand'
 import { play, line, A } from './audio'
 import { G } from './state'
-import { caption } from './ui'
+import { caption, tip } from './ui'
 import { clock, wait } from './clock'
 import { lay, slide, carry, DESK } from './match'
 const { abs, min, max, exp, hypot, PI, floor } = Math
 /** The story listens here. */
-export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, locked() {}, press() {}, look() {}, pull() {}, any() {}, lever() {}, dab() {}, shut() {}, other() {}, dust() {}, take() {}, push() {}, tapped() {} }
+export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, locked() {}, press() {}, look() {}, pull() {}, any() {}, lever() {}, dab() {}, shut() {}, other() {}, dust() {}, take() {}, push() {}, tapped() {}, retryCall() {} }
 export const buzz = p => { try { navigator.vibrate?.(p) } catch {} }
 const UP = V(0, 1, 0), TABLE = { sx: .20, sy: -.42, sz: -.30 }   // over the desk the arm comes in low, from the right
 let handOff = 0
@@ -22,6 +22,7 @@ const letGo = (secs = .12) => { handOff = clock.now + secs }
 
 // ---- walking ------------------------------------------------------------
 export async function walk(name) {
+  if (G.hunt && name==='d42' && rig.at!=='d43') name='d43'
   let from = ST[rig.at].out, to = ST[name].out   // in and out only through the door, and round the corner first
   if (from && !to) { if (name === 'door') name = 'open'; if (['d43', 'd42'].includes(rig.at) && !await walk('d44')) return false; if (name !== 'open' && !await walk('open')) return false }
   if (to && !from && !['door', 'open'].includes(rig.at) && !await walk('open')) return false
@@ -77,10 +78,11 @@ const copy = c => { let d = document.createElement('canvas'); d.width = c.width;
 export function newRoll(ticks, morning = false) { let r = rollPage; r.base = paper.roll([], morning); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = 0; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
-  if (G.deciding) {
+  if (G.deciding || G.paradeChoice) {
     g.save(); g.fillStyle = 'rgba(172,65,20,.15)'; g.fillRect(102,599,400,56)
     g.strokeStyle = '#872f1b'; g.lineWidth = 4; g.strokeRect(617,600,66,55); g.restore()
   }
+  if (G.secondMark) paper.tick(g, 578, boxAt(5).y, G.secondMark, '#342b26')
   if (G.phase === 'roll' && G.verdict === 'missing') paper.write(g,'MISSING',476,638,25,'form','#84291f')
   r.ticks.forEach((t, i) => { if (t || i === fresh) { let b = boxAt(i); paper.tick(g, b.x, b.y, i === fresh ? k : 1) } })
   if (r.smudge && !r.ticks[5]) { let b = boxAt(5); paper.tick(g, b.x, b.y, 1, `rgba(27,36,80,${r.smudge < 1 ? .80 - .46 * r.smudge : .05})`); g.fillStyle = `rgba(196,186,160,${.55 * r.smudge})`; for (let i = 0; i < 16; i++) { g.save(); g.translate(b.x + (i * 37 % 60) - 30, b.y + (i * 23 % 44) - 22); g.rotate(-.5); g.fillRect(-18, -3, 36, 5); g.restore() } g.fillStyle = `rgba(70,60,60,${.16 * r.smudge})`; for (let i = 0; i < 9; i++) { g.save(); g.translate(b.x + (i * 29 % 70) - 35, b.y + (i * 31 % 50) - 25); g.rotate(-.6); g.fillRect(-22, -2, 44, 3); g.restore() } if (r.ticks[5]) paper.tick(g, b.x, b.y) }
@@ -168,9 +170,9 @@ const doorPoint = (x, y) => { let p = onPlane(rayAt(x, y), 2, .006); return p ? 
 function wood(p) {
   let at = doorPoint(p.x0, p.y0), t0 = clock.now, pressed = false, done = false; reach(() => ({ at, up: UP, sx: .22, sy: -.34 }), 'fist', 'k'); handOff = Infinity
   return {
-    step() { if (!pressed && !done && clock.now - t0 > .34) { pressed = true; G.pressing = true; ST.press.p[0] = clamp(at.x + .14, -.26, .30); ST.press.at[0] = clamp(at.x - .12, -.45, .3); let q = V(clamp(at.x, -.36, .30), clamp(at.y, 1.12, 1.42), .004); reach(() => ({ at: q, up: V(0, .25, 1), arm: V(.42, -.75, .55) }), 'palm', 'p'); play('cloth', { g: .3 }); go('press', .7); on.press(true) } },
+    step() { if (!pressed && !done && clock.now - t0 > .34) { pressed = true; G.pressing = true; ST.press.p[0] = clamp(at.x + .14, -.26, .30); ST.press.at[0] = clamp(at.x - .12, -.45, .3); let q = V(clamp(at.x, -.36, .30), clamp(at.y, 1.12, 1.42), .032); reach(() => ({ at: q, up: V(0, .25, 1), arm: V(.42, -.75, .55) }), 'palm', 'p'); play('cloth', { g: .3 }); go('press', .7); on.press(true) } },
     move(x, y, dx, dy) { if (pressed) look(dx * .5, dy * .5); else if (hypot(x - p.x0, y - p.y0) > 22 && clock.now - t0 < .3) { done = true; drop(); return 'look' } },
-    up(q) { done = true; if (pressed) { G.pressing = false; on.press(false); letGo(.05); if (rig.at === 'press') go('door', .6) } else if (rig.at === 'door' && !q.cancelled) { hand.tap = 1; play('knock_me', { at: [at.x, at.y, .02], g: 1, rate: .97 + Math.random() * .06 }); W.rattle = max(W.rattle, .12); buzz(14); letGo(.5); on.knock(clock.now) } }
+    up(q) { done = true; if (pressed) { G.pressing = false; on.press(false); letGo(.05); if (rig.at === 'press') { if (G.choiceReady && !G.opened && !G.corrected) go('choice',1.35); else go('door', .6) } } else if (rig.at === 'door' && !q.cancelled) { hand.tap = 1; play('knock_me', { at: [at.x, at.y, .02], g: 1, rate: .97 + Math.random() * .06 }); W.rattle = max(W.rattle, .12); buzz(14); letGo(.5); on.knock(clock.now) } }
   }
 }
 const KNOB = () => V(-.385 + W.bolt * .083, 1.150, .058), BOLT = { at: [-.38, 1.15, .05] }
@@ -189,6 +191,11 @@ function bolting(p) {
     },
     up(q) {
       G.bolting = false; letGo(.15)
+      // A quick tap near the latch is still part of the signal. A drag always works the bolt.
+      if (!moved && !q?.cancelled && G.checkDoor && !G.doorKnows && !G.reveal && clock.now-t0 < .34) {
+        play('knock_me', {...BOLT,g:1}); buzz(14); W.rattle = .12; on.knock(clock.now)
+        return
+      }
       if (!G.allowBolt && moved && W.bolt > was && !q?.cancelled) {
         play('rattle', { ...BOLT, g: .6 })
         on.locked('bolt')
@@ -222,16 +229,40 @@ export function coverAt(o, k) { let px = o.userData.x ??= o.position.x; o.scale.
 function bagUnder(covered, k) { let b = obj.kitbag; b.position.y = W.bagY - (covered ? .10 * (1 - smooth(clamp(k * 1.3))) : 0); if (covered) b.visible = k > .08 }
 function blanketPull(p) {
   pulled = null; let cover = obj.ravishape.visible ? obj.ravishape : obj.ravicover, k = 0, done = false; reach(() => ({ at: V(2.38 - 1.2 * k, .90 - .12 * k, 2.42), up: V(0, 1, 0) }), 'grip', 'm'); handOff = Infinity; let last = 0
+  const travel = min(170, innerHeight * .24)
+  function uncover() {
+    done = true
+    letGo(.1)
+    coverAt(cover, 0)
+    on.pull(cover === obj.ravishape ? 'shape' : 'cover')
+  }
   return {
-    move(x, y) { if (done) return; k = clamp(hypot(x - p.x0, y - p.y0) / (innerHeight * .24)); if (abs(k - last) > .3) { last = k; play('blanket', { at: [1.7, .8, 2.5], g: .6 }) } coverAt(cover, smooth(k) * .9); if (k >= 1) { done = true; letGo(.1); coverAt(cover, 0); on.pull(cover === obj.ravishape ? 'shape' : 'cover') } },
-    up(q) { if (!done) {
-      if (k < .3 && !q?.cancelled) {
-        k = .45; on.tug?.()
-        play('blanket', { at: [1.7, .8, 2.5], g: .55 })
-        coverAt(cover, smooth(k) * .9)
-        buzz(9)
+    move(x, y) {
+      if (done) return
+      k = clamp(hypot(x - p.x0, y - p.y0) / travel)
+      if (abs(k - last) > .3) {
+        last = k
+        play('blanket', { at: [1.7, .8, 2.5], g: .6 })
       }
-      letGo(.1); pulled = { o: cover, k: smooth(k) * .9 } } }
+      coverAt(cover, smooth(k) * .9)
+      if (k >= 1) uncover()
+    },
+    up(q) {
+      if (done) return
+      // Past the fold the weight of the blanket finishes the pull.
+      if (!q?.cancelled && k >= .60) return uncover()
+      if (!q?.cancelled) {
+        on.tug?.()
+        if (k < .3) {
+          k = .45
+          play('blanket', { at: [1.7, .8, 2.5], g: .55 })
+          coverAt(cover, smooth(k) * .9)
+          buzz(9)
+        }
+      }
+      letGo(.1)
+      pulled = { o: cover, k: smooth(k) * .9 }
+    }
   }
 }
 
@@ -281,29 +312,76 @@ async function tugDrawer() {
   }
   caption('(Two knocks from inside the drawer.)','',2.8,2)
 }
+// A quick tap replaces the receiver. Stay on the phone to speak instead.
+// A cancelled hold, a drag and a hesitant release all leave the choice open.
+function dutyPhone(p) {
+  if (G.watch !== 'drop') return null
+  let started = false
+  return {
+    move() {},
+    step() {
+      if (G.watch !== 'drop' || p.moved || G.reported) return
+      const held = clock.now - p.t0
+      if (held > .32 && !started) { started = true; buzz(9); tip('Keep holding to report Ravi missing', Infinity) }
+      if (held >= .85) { G.reported = true; buzz(24) }
+    },
+    up() {
+      if (G.watch !== 'drop' || G.reported) return
+      if (p.cancelled || p.moved || clock.now - p.t0 > .32) on.retryCall()
+      else hangUp()
+    }
+  }
+}
 const TARGETS = [
   { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },
   ...cupboards.map(([x,z],i)=>({id:'padlock'+i,when:free,hit:box(x,.97,z,i<4?.09:.56,1.8,i<4?.56:.09),tap:()=>testLock(i,x,z)})),
+  { id: 'checkHand', when: () => G.checkHand, hit: () => .001,
+    grab: () => {
+      G.openingHand = true
+      return {move(){}, up(){ G.openingHand = false }}
+    }
+  },
   { id: 'answerLee', when: () => G.answerNow, hit: () => 0,
     tap: () => { G.triedAnswer = true; G.answerNow = false; buzz(12) } },
-  { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), tap: () => { G.watch === 'lift' ? lift() : hangUp() } },
-  { id: 'tapping', when: () => G.tapping && W.held, hit: () => .001, tap: () => { hand.tap = .8; play('tap', { via: 'phone', g: 1.6, rate: .8 }); buzz(12); on.tapped(clock.now) } },
+  { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), grab: dutyPhone, tap: () => { if (G.watch === 'lift') lift() } },
+  { id: 'tapping', when: () => G.tapping && W.held, hit: () => .001, grab: p => {
+    let hung = false
+    return {
+      move() {},
+      step() {
+        if (!hung && G.tapping && G.taps.length < 3 && W.held && clock.now - p.t0 >= .8) {
+          hung = true; buzz(18); hangUp()
+        }
+      },
+      up(q) {
+        if (hung || q.cancelled || q.moved || !G.tapping || !W.held || G.taps.length >= 3) return
+        hand.tap = .8; play('tap', {via:'phone', g:1.6, rate:.8}); buzz(12); on.tapped(clock.now)
+        tip(['', 'Two more taps', 'One more tap', 'Listen'][G.taps.length], Infinity)
+      }
+    }
+  } },
   { id: 'match', when: () => free() && G.phase === 'night' && G.match === 'desk' && (G.tested || ['desk','book','dial'].includes(rig.at)), hit: r => { let h = hitBox(r, [DESK[0], DESK[1], DESK[2] + .01, .085, .04, .075]); return h && .01 }, tap: async () => { if (!['desk','book','dial'].includes(rig.at) && !await walk('desk')) return; if (G.opened || G.reveal || G.match !== 'desk') return; touch(V(...DESK), 'pinch', 'i', .5, V(.3, 1, .2)); on.take() } },
   { id: 'push', when: () => free() && G.match === 'pocket', at: ['gap'], hit: () => .001, grab: pushing },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },
-  { id: 'decision', when: () => G.deciding && !G.verdict, at: ['book'],
+  { id: 'decision', when: () => G.deciding && !G.verdict || G.paradeChoice && !G.morningAnswer, at: ['book'],
     hit: r => { const q = bookPoint(r); return q && Math.abs(q.v * PH - 628) < 49 && q.u > 0 && q.u <= 1 ? .001 : null },
-    tap: p => { const q = bookPoint(rayAt(p.x0,p.y0)); if (q) { G.verdict = q.u < .68 ? 'missing' : 'present'; buzz(18) } }
+    tap: p => { const q = bookPoint(rayAt(p.x0,p.y0)); if (q) {
+      if (G.paradeChoice) G.morningAnswer = q.u < .68 ? 'ask' : 'tick'
+      else G.verdict = q.u < .68 ? 'missing' : 'present'
+      buzz(18)
+    } }
   },
   { id: 'tick', when: () => G.phase === 'roll' || G.phase === 'last' && rig.at === 'book', at: ['book'], hit: r => { let q = bookPoint(r); if (!q || q.u < -.02 || q.u > 1.04) return null; let i = Math.round((q.v * PH + 12 - paper.row(0)) / 62); if (i < 0 || i > 7 || q.v < .26) return null; TARGETS.row = i; return .01 }, tap: () => on.tick(TARGETS.row) },
   { id: 'rub', when: () => G.phase === 'night' && free() && !G.corrected && book.sheets[book.top]?.canvas === rollPage.page && book.sheets[book.top].f < .05, at: ['book'], hit: r => { let q = bookPoint(r), b = boxAt(5); return q && abs(q.u - b.x / PW) < .12 && abs(q.v - b.y / PH) < .052 ? .01 : null }, grab: rubbing },
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },
-  { id: 'book', when: () => free() && rig.at !== 'book', hit: box(1.40, .78, .475, .26, .05, .36), go: 'book' },
+  { id: 'book', when: () => free() && rig.at !== 'book', hit: r=>rig.at==='choice' ? hitBox(r,[1.39,.78,.48,.62,.36,.52]) : hitBox(r,[1.40, .78, .475, .26, .05, .36]), go: 'book' },
   { id: 'dial', when: () => (free() || G.watch === 'dial') && !spin && !(G.ringing && !W.held), at: ['dial'], hit: r => { const { r: radius } = dialAt(0, 0, r); return radius < .062 && radius > .018 ? .01 : null }, grab: p => { let q = dialAt(p.x0, p.y0), i = -1, best = .3; for (let j = 0; j < 10; j++) { let d = abs(q.a - paper.dialAngle(j)); d = min(d, abs(d - 2 * PI)); if (d < best) { best = d; i = j } } if (i < 0 || q.r > .064) return null; if (!W.held) lift(); return dialing(i, q.a) } },
   { id: 'phone', when: free, hit: box(1.72, .87, .26, .30, .20, .24), tap: async () => { if (W.held) { hangUp(); return } if (rig.at === 'dial' || (G.ringing && rig.at === 'desk')) lift(); else { let r = G.ringing; if (await walk(r ? 'desk' : 'dial') && (r || G.ringing)) lift() } } },
   { id: 'torch', when: () => free() && !W.torch, hit: box(1.94, .77, .48, .17, .12, .22), tap: async () => { if (rig.at !== 'desk' && rig.at !== 'dial' && !await walk('desk')) return; W.torch = true; W.torchOn = true; play('torch', { g: .7 }); play('cloth', { g: .3 }); buzz(12); on.find('torch') } },
   { id: 'leaf', when: () => free() && W.doorTo > .5 && W.door > .7, at: ['open', 'door'], hit: box(.43, 1.03, .45, .12, 2.02, .92), tap: () => { touch(V(.40, 1.0, .80), 'palm', 'p', .5); on.shut() } },
+  { id:'follow', at:['hall'], when:()=>free() && G.hunt?.state==='lure',
+    hit:r=>hitBox(r,[G.hunt.x,1,-1.15,1.4,2.4,1.55]), go:'d43' },
   { id: 'out', when: () => free() && W.door > .7, at: ['open', 'door'], hit: box(0, 1.0, -.6, .90, 2.1, .9), go: 'hall' },
   { id: 'in', when: () => free() && W.door > .7 && ST[rig.at].out, hit: box(0, 1.03, -.12, 1.0, 2.1, .16), go: 'open' },
   ...[42, 43, 44].map(n => ({ id: 'count' + n, when: free, at: ['d' + n], hit: quadHit('p_str' + n, .02), tap: () => { let b = pic['p_str' + n].position; touch(V(b.x - .09, b.y - .04, b.z - .004), 'point', 'i', .6); play('tap', { at: [b.x, b.y, b.z], g: .4 }); on.dust(n) } })),
@@ -341,7 +419,7 @@ function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at
     // A ray through a wall is not a path through Bunk 44's doorway.
     if (p.z > -.1) return null
     return p.x > -2.6 ? 'd44' : p.x > -9.6 ? 'd43' : 'd42' } if (!p || p.z < .1 || p.z > 7.3 || abs(p.x) > 2.9) return null; let best = null, bd = 9; for (let s of STAND) { let d = hypot(ST[s].p[0] - p.x, ST[s].p[2] - p.z); if (d < bd) { bd = d; best = s } } return best }
-const corridorTargets = new Set(['in', 'count42', 'count43', 'count44', 'd42', 'd43', 'knockout', 'putback'])
+const corridorTargets = new Set(['follow','in', 'count42', 'count43', 'count44', 'd42', 'd43', 'knockout', 'putback'])
 export function pick(x, y) {
   let best = null, bd = Infinity
   for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (G.phase === 'night' && ST[rig.at].out && !corridorTargets.has(t.id)) continue; if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
@@ -364,7 +442,12 @@ export function move(id, x, y) {
   if (p.h) { if (p.h.move(x, y, dx, dy) === 'look') { p.h = null; p.target = null } } else if (p.moved && G.phase !== 'title') { rig.grab = true; look(dx, dy) }
 }
 export function up(id) {
-  let p = ptr; if (!p || p.id !== id) return; ptr = null; rig.grab = false; if (p.h) { p.h.up(p); return }
+  let p = ptr; if (!p || p.id !== id) return; ptr = null; rig.grab = false
+  if (!p.moved && !p.h && !G.opened && ['d42','d43'].includes(rig.at) &&
+      (G.hunt?.calls || G.hunt?.state==='retreat' || clock.now<G.backBy) && !p.target?.id?.startsWith('count')) {
+    walk('open'); return
+  }
+  if (p.h) { p.h.up(p); return }
   if (p.moved) { let u = ST[rig.at].up; if (u && rig.t >= 1 && free() && abs(p.x - p.x0) > innerWidth * .30 && abs(p.x - p.x0) > abs(p.y - p.y0) * 1.3) stepBack(u); return } let t = p.target; if (t?.when && !t.when()) return   // the moment has passed
   if (t?.tap) t.tap(p); else if (t?.go) { if (t.go !== rig.at) walk(t.go) }
   else if (free()) { let s = floorTap(p.x, p.y), u = ST[rig.at].up; if (u) stepBack(u); else if (W.held) hangUp(); else if (s && s !== rig.at) walk(s) }

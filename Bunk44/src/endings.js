@@ -7,11 +7,11 @@ import { play, line, level, dread, hush } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved, save } from './state'
 import { memory, caption, tip, untip, titleCard, eyes, showMark } from './ui'
-import { newRoll, on, penHold, penRest, hangUp, touch, buzz } from './touch'
+import { newRoll, drawRoll, writeTick, on, penHold, penRest, hangUp, touch, buzz } from './touch'
 import { V, leave as visitorGone } from './visitor'
 import { speak, tell, you, sergeant, sleepingBreath, holdBreath, later, RBED } from './speech'
 import { H, show, pose, warm, loadHutNow, bareWrist } from './hut'
-import { E, leave as leaveHut } from './evening'
+import { E, steadyRavi, leave as leaveHut } from './evening'
 import { fist } from './match'
 import { wake } from './men'
 import { glare } from './reveal'
@@ -37,7 +37,23 @@ async function openFist(wrist, arm, bare) {
   const at = V3(...wrist), back = V3(...arm).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize()
   const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
   Object.assign(fist, { on: true, k: 1, open: 0, bare, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); await wait(1.4); play('cloth', { at: wrist, g: .5 })
-  for (let k = 1; k <= 26; k++) { turn(PI * .94 * smooth(k / 26)); await wait(.03) } await wait(.35); fist.show = [true, false]; for (let k = 1; k <= 30; k++) { fist.open = k / 30; await wait(.03) } buzz(12); await wait(.8)
+  for (let k = 1; k <= 26; k++) { turn(PI * .94 * smooth(k / 26)); await wait(.03) }
+  await wait(.35)
+  fist.show = [true, false]
+  G.checkHand = true; G.openingHand = false
+  tip('Hold his fist to see what he kept', Infinity)
+  let last = clock.now
+  while (fist.open < 1) {
+    await wait(.025)
+    const dt = clock.now-last
+    last = clock.now
+    if (G.openingHand) {
+      const before = fist.open
+      fist.open = Math.min(1, before+dt*.65)
+      if (before < .5 && fist.open >= .5) { buzz(14); play('cloth',{at:wrist,g:.65}) }
+    }
+  }
+  G.checkHand = G.openingHand = false; untip(); await wait(.8)
 }
 
 // ---- 1. all present --------------------------------------------------------------
@@ -102,7 +118,7 @@ export async function wrongRavi() { if (U.shut.value < .9) await eyes(1, 1); awa
 /** Where he was all night. The line to the bunk has been open since the night before. */
 async function found(hand) {
   await memory(hand ? 'At dawn I checked the bed. The uniform was there. Nobody in it.' :
-    'I held the door until dawn. Only then did I tell Sergeant where I’d left Ravi.', 4.5)
+    'At dawn I let Sergeant in. I showed him where the count was wrong.', 4.5)
   await memory(hand ? 'I told Sergeant about the drain. He sent me to lead the search.' :
     'Sergeant gave me a stretcher and told me to show him the way.', 4)
   for (let i=0;i<5;i++) play('mud'+i%3,{via:'head',delay:i*.39,g:.5})
@@ -117,6 +133,7 @@ async function found(hand) {
   play('crackle',{via:'phone',g:.35})
   await memory('The line was still open. I could hear our fan turning in Bunk 44.', 4.2)
   await memory('The medic checked Ravi’s wrist. Then he took off his beret.', 4.3)
+  if (G.found.has('p_birthday')) await memory('I kept seeing that line in his card. Home on Sunday. I promise.', 4.4)
   if (hand) { bareWrist('slump', true); const open = openFist([.117, .112, 1.107], [.62, .42, .62]); go('otherhand', 1.6); await memory('His other hand was shut.', 2.6); await open; await memory('His match was as long as mine. He’d made sure I got away first.', 4.8)
     await memory('I’d let something else sleep in his bed.', 3.8) }
   await eyes(1, 1.8); fist.on = false; fist.k = 0; bareWrist('slump', false); back()
@@ -132,9 +149,34 @@ export async function nobodyLooked() {
 // ---- 4. two of us -------------------------------------------------------------------------
 /** You opened it for the right one, and never told anybody. The other one kept his name. */
 export async function twoOfUs() {
-  if (U.shut.value < .9) await eyes(1, 1); await titleCard('0600','Bunk 44 · First parade. I had slipped Ravi into bed without reporting the fall.',4.3); await parade(); await sergeant('s_lee', AT); await you('present', .6); await sergeant('s_ravi', AT, .3)
+  if (U.shut.value < .9) await eyes(1, 1); await titleCard('0600','Bunk 44 · First parade. I’d got Ravi into bed. His tick was still in the book.',4.3); await parade(); await sergeant('s_lee', AT); await you('present', .6); await sergeant('s_ravi', AT, .3)
   const say = (at, g) => play('r_ravi', { at, g, wet: .5, ref: 1.4 }); say(RBED, 1.5); caption('Present, Sergeant.', 'Ravi', 2.2); await wait(1.5); say([-.1, 1.5, .5], 1.7); caption('Present, Sergeant.', 'Ravi, behind you', 2.4); buzz([16, 60, 16]); dread(.3, .3); await wait(1.2); if (!rig.grab) turnTo(.9, .9, 1.6, .9); await wait(1.4)
-  G.expect = 5; penHold(); hover(5); later(3, () => { if (G.expect === 5) tip('Tick the box', 6) }); await until(() => G.done === 5, 12); untip(); G.expect = -1; penRest(); await wait(.8); await memory('Sergeant looked up. He looked at his book. He wrote eight.', 4)
+  // Morning echoes last parade. Lee can challenge the second voice, but
+  // the entry that let it stay is on yesterday's page.
+  G.paradeChoice = true
+  showMark(true)
+  drawRoll()
+  tip('Tap Ravi’s name to call him again, or tick his box', Infinity)
+  await until(() => G.morningAnswer)
+  G.paradeChoice = false
+  untip(); drawRoll()
+  if (G.morningAnswer === 'ask') {
+    await memory('“Sergeant. Call him again.”', 2.2)
+    await sergeant('s_ravi', AT, .3)
+    turnTo(1.72,.87,.26,1.1)
+    await wait(.75)
+    play('r_ravi', {at:[1.72,.87,.26], g:1.4, ref:1.6})
+    caption('Present, Sergeant.', 'From the phone on its cradle', 2.8, 0)
+    await wait(3.05)
+    await memory('Sergeant counted our heads instead. Eight.', 3.3)
+  } else {
+    penHold(); hover(5); await wait(.5); writeTick(5); await wait(.65); penRest()
+    await wait(.65)
+    play('tick', {at:[1.46,.78,.45],g:1.1,rate:.81})
+    for (let i=1;i<=11;i++) { G.secondMark=i/11; drawRoll(); await wait(.035) }
+    buzz([16,90,16])
+    await memory('I’d only ticked the box once.', 3.6)
+  }
   await memory('Ravi was back. Last night’s false tick was still in the book.', 4.5)
   G.ringing = true; await wait(5.2); await eyes(1, 1.8); G.ringing = false; W.ring = 0; finish('two')
 }
@@ -152,12 +194,55 @@ export async function strengthSeven() {
   play('buzz', { at: [0, 3, 3.7], g: .6 }); W.T.tube = .95; for (let v of [.3, 1, .2]) { W.tubeF = v; await wait(.09) } W.tubeF = 1; glare.on = false; for (let i = 0; i < 8; i++) play('boot' + i % 3, { at: [-1 + random() * 2, .1, 2 + random() * 3], g: .7, delay: .3 + i * .17 }); await wait(1.4); await eyes(1, 1.5); fig.ravi.on = false; W.T.tube = 0; W.doorTo = W.door = 0
   return rescueMorning()
 }
+async function searchParty() {
+  await titleCard('2255', 'Firing range · I rode back with the medic. Sergeant had heard Ravi in the trees. He was searching the wrong side.', 4.8)
+  const back = await hutAt('across', true, '')
+  if (!back) { await memory('Sergeant found Ravi at the broken plank. The medic took over.', 4); return }
+  level('rain',.8,.7); level('fan',0,.2)
+  H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78)
+  const trees = [7,1.5,-6]
+  await eyes(0,1.5)
+  const voice = await speak('h_lee','In the trees',{at:trees,ref:5,g:2},.3)
+  await wait(voice.len+.3)
+  await memory('I knew that voice. It had called to me from those trees before. I tried our signal.', 4)
+  H.beamAt.set(5.22,1.35,-2.42); H.beamAim.set(4.4,.07,-2.21); H.beamTo = .84
+  await go('signal',1.4)
+  E.count = 0; E.signal = true
+  tip('Tap three times on the plank to signal Ravi',9999)
+  await until(()=>E.count===3)
+  E.signal = false; untip()
+  await wait(.9)
+  for (const at of [trees,[4.1,-.55,-1.8]]) {
+    for (let i=0;i<2;i++) { play('knock2',{at,g:1.4,ref:6}); await wait(.39) }
+    caption(at === trees ? 'Two knocks from the trees.' : 'Two more. Under my knees.', '', 2.2, 0)
+    if (at !== trees) { buzz([22,130,22]); rig.shake=.16 }
+    await wait(2)
+  }
+  // The torch dips under the planks only after both replies. A blink hides
+  // the change of pose even if the player was peering straight down.
+  await eyes(1,.19)
+  pose('fallen'); H.brow = -.8; H.tilt = -.1
+  H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78); H.beamTo = 1.6
+  eyes(0,.4)
+  await go('edge',1.6)
+  await you('y_ravi',.4)
+  await steadyRavi()
+  play('clack',{at:[4,-.3,-1.7],g:.75})
+  await memory('Ravi squeezed my hand. His mouth hadn’t moved.', 3.4)
+  await eyes(1,1)
+  for (let i=0;i<5;i++) play('mud'+i%3,{via:'head',delay:.42*i,g:.55})
+  await memory('We carried him to the jeep. Halfway there, we heard a third voice.', 4)
+  const last = await speak('h_prom', 'At the drain, in my voice', {at:[4,-.5,-1.78],g:1.7,ref:3},.4)
+  await wait(last.len+1.2)
+  back()
+}
 export async function rescueMorning(report) {
+  if (report === 'honest') await searchParty()
   G.rescue = report
-  await titleCard('0600', report === 'honest' ? 'Bunk 44 · Sergeant found Ravi in the drain. One hand was clenched shut.' :
+  await titleCard('0600', report === 'honest' ? 'Bunk 44 · After the medic dressed his leg, Ravi asked to see my match.' :
     report === 'evidence' ? 'Bunk 44 · The search party found Ravi on the track from the range.' :
     G.real === 'range' ? 'Bunk 44 · The search party brought Ravi back in the jeep.' : 'Bunk 44 · The medic dressed Ravi’s leg. He slept in his own bed.', 3.2)
-  await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.60, .80, 2.57], [.88, -.40, -.16], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
+  await parade(); G.phase = 'epilogue'; resetRig('bed'); rig.pitch += .04; await wait(.6); go('bedside', 2.4); await openFist([1.417, .915, 2.61], [.82, -.37, .28], true); let h = await speak('e_long', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.1)
   await memory('I asked him why he’d let me go first.', 3.2); h = await speak('e_why', 'Ravi', { at: RBED, g: 1.7, wet: .35, ref: 1.3 }, .3); await wait(h.len + 1.6)
   hush(.05, .1); G.breath = false; V.x = 0; await memory('Sergeant made me read both entries out loud.', 4.2)
   await memory('Seven at last parade. Eight only when Ravi came back.', 4.3)
@@ -172,10 +257,10 @@ const accounts = {
     'On Sunday his mum rang to thank me for bringing him home. Behind her I heard it again. “Thank you, Lee.”'],
   nobody: ['Nobody went looking', 'I kept the door shut. I never corrected the count. The search began at first light, too late for Ravi.',
     'I took his birthday card to his mum. She asked if he’d been alone. That was the last time I lied for him.'],
-  two: ['Two of us', 'I brought my buddy inside. I kept the accident out of the book. At parade, two voices answered to his name.',
+  two: ['Two of us', 'I brought my buddy inside. I left the false tick in the book. At parade, two voices answered to his name.',
     'On Sunday the phone rang halfway through lunch. When his mum reached for it, we both grabbed her wrist.'],
   seven: ['Strength seven', 'I crossed out the lie. Sergeant accounted for seven men and sent help for the eighth. Ravi and I got two weeks’ confinement.',
-    'His mum brought the cake to the camp gate. Ravi lit the candle with his match. I’ve still got mine.']
+    'His mum brought cake to the camp gate. Ravi lit the candle with his match. She’d brought me another Milo tin.']
 }
 let title = () => {}
 export const setTitle = f => { title = f }
@@ -201,22 +286,37 @@ async function finish(id) {
   sheet.querySelector('h1').textContent = name
   sheet.querySelector('p').textContent = id === 'present' && G.lockedOutside ? 'I was locked outside. When Sergeant called my name, someone inside answered in my voice.' : id === 'seven' && G.real === 'door' ?
     'I corrected the count and told Sergeant what happened. He found Ravi against our door and called the medic. Two weeks’ confinement for both of us.' : account
+  if (id === 'two' && G.morningAnswer === 'ask') sheet.querySelector('p').textContent =
+    'I asked Sergeant to call Ravi again. The third answer came from the phone. Last night’s roll still said eight.'
+  if (id==='wrong' && G.slid) {
+    const why=G.slid==='ajar' ? 'I left the door open.' : G.slid==='unlocked' ? 'I shut the door but left it unlocked.' : 'I watched the bolt slide back on its own.'
+    sheet.querySelector('p').textContent=why+' It walked in. The real Ravi died waiting for help at the range.'
+  }
   if (G.rescue) sheet.querySelector('p').textContent = G.rescue === 'honest' ?
     'I left Ravi’s box empty. Sergeant got to him before he had to crawl out. We both got two weeks’ confinement.' :
+    G.byReport ? 'The guardroom believed the book. I changed eight to seven. The jeep found Ravi on the track. Two weeks’ confinement each.' :
+    G.byCount ? 'Eight listed on the door. Seven in the room. I corrected the roll and sent the jeep for Ravi. We both lost book-out.' :
     'Faizal’s entry showed me how to stop it. I corrected the count and called for help. We both got two weeks’ confinement.'
   sheet.querySelector('#retry').textContent = G.rescue === 'honest' ? 'What if I’d covered for Ravi? · 22:58' : 'Replay from 22:58 · Bunk 44'
-  sheet.querySelector('aside').textContent = after
-  const restart = full => {
+  sheet.querySelector('aside').textContent = id === 'seven' && !G.sawTin ?
+    'His mum brought cake to the camp gate. Ravi lit the candle with his match. I’ve still got mine.' : after
+  const sameDoor = sheet.querySelector('#againDoor')
+  sameDoor.hidden = !G.result
+  const restart = (full, atDoor=false) => {
     if (!G.turnable) return
     G.turnable = false
     sheet.hidden = true
-    saved.resume = full ? null : {real: G.rescue === 'honest' ? 'range' : G.real === 'range' ? 'door' : 'range'}
+    saved.resume = full ? null : atDoor ? {
+      real:G.real, atDoor:true, sawTin:G.sawTin, readOld:G.read.has('faizal'),
+      askedForHelp:G.askedForHelp, reported:G.reported, told:G.told, minutes:G.testMinutes
+    } : {real: G.rescue === 'honest' ? 'range' : G.real === 'range' ? 'door' : 'range'}
     saved.met = !full
     save()
     title()
     U.shut.value = 0
     on.title()
   }
+  sameDoor.onclick = () => restart(false,true)
   sheet.querySelector('#retry').onclick = () => restart(false)
   sheet.querySelector('#full').onclick = () => restart(true)
   G.turnable = true

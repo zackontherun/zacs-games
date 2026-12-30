@@ -1,6 +1,6 @@
 // The little that is not in the room: captions, the title card, eyelids, and one paper form for settings.
 import { U, perf } from './gfx'
-import { saved, save, ENDINGS } from './state'
+import { saved, save, ENDINGS, replay } from './state'
 import { volume, pauseAudio } from './audio'
 import { rig } from './rig'
 import { clock, wait } from './clock'
@@ -25,6 +25,11 @@ let lid = null
 /** Eyelids: 0 open, 1 shut. */
 export function eyes(to, secs = 1.2) { lid = { a: U.shut.value, b: to, t: 0, d: secs }; return wait(secs) }
 export function updateUi(dt) {
+  const facingPhone = rig.at === 'cradle' || rig.at === 'dial'
+  if (facingPhone !== updateUi.facingPhone) {
+    updateUi.facingPhone = facingPhone
+    hint.toggleAttribute('data-phone', facingPhone)
+  }
   const reading = innerHeight < 510 && innerWidth > innerHeight && (rig.at === 'book' || rig.at === 'orders')
   if (reading !== updateUi.reading) {
     updateUi.reading = reading
@@ -38,7 +43,7 @@ export function updateUi(dt) {
 export const clearUi = () => { $('#glint').hidden = true; cap.className = hint.className = card.className = ''; lid = null }
 /** The pause mark is there when a night begins, then all but disappears. A touch near the top of the screen brings it back. */
 let rest = 0; const wake = ms => { clearTimeout(rest); mark.classList.remove('rest'); rest = setTimeout(() => mark.classList.add('rest'), ms) }
-export const showMark = v => { mark.hidden = !v; if (v) wake(9000) }
+export const showMark = v => { mark.hidden = !v; if (v) { $('#chapters').hidden = true; wake(9000) } }
 addEventListener('pointerdown', e => { if (!mark.hidden && e.clientY < innerHeight * .16) wake(4000) }, true)
 export const paused = { on: false }
 export const hooks = { again() {} }
@@ -53,16 +58,32 @@ function fill() {
 
   let list = form.querySelector('ul'); list.innerHTML = ''
   for (let [name, value, next] of ROWS) { let li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${name}</i><em>${value()}</em>`; b.onclick = () => { next(); save(); fill() }; li.append(b); list.append(li) }
-  form.querySelector('#found').textContent = `Nights on record: ${saved.found.length} of ${ENDINGS.length}`
+  $('#leaveChapter').hidden = !replay
+  $('#found').textContent = (replay ? 'Chapter replay · ' : 'Nights on record · ') + saved.found.length + ' of ' + ENDINGS.length
 }
 export function pause(on) {
   if (paused.on === on) return; paused.on = on; form.hidden = !on; pauseAudio(on); if (on) fill()
 }
+const contents = $('#contents'), chapters = $('#chapters')
+function showContents(show) {
+  contents.hidden = !show
+  chapters.hidden = show
+  if (show) contents.querySelector('button').focus()
+  else chapters.focus()
+}
+chapters.onclick = () => showContents(true)
+$('#closeContents').onclick = () => showContents(false)
+contents.onclick = e => { if (e.target === contents) showContents(false) }
+for (const entry of contents.querySelectorAll('[data-start]')) entry.onclick = () => {
+  contents.hidden = true
+  hooks.chapter(entry.dataset.start)
+}
+$('#leaveChapter').onclick = () => { pause(false); hooks.chapter(null) }
 mark.onclick = () => pause(true)
 form.querySelector('#back').onclick = () => pause(false)
 form.querySelector('#again').onclick = () => { pause(false); hooks.again() }
 form.addEventListener('click', e => { if (e.target === form) pause(false) })
 document.addEventListener('visibilitychange', () => { if (document.hidden && !mark.hidden) pause(true); else if (document.hidden) pauseAudio(true); else if (!paused.on) pauseAudio(false) })
-addEventListener('keydown', e => { if (e.key === 'Escape' && !mark.hidden) pause(!paused.on) })
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!contents.hidden) showContents(false); else if (!mark.hidden) pause(!paused.on) } })
 export const fps = /[?&]fps/.test(location.search) ? $('#fps') : null
 if (fps) { fps.hidden = false; setInterval(() => { fps.textContent = `${Math.round(perf.fps)} fps  ${perf.ms.toFixed(1)} ms  x${perf.scale.toFixed(2)}${perf.half ? '  steady 30' : ''}` }, 400) }

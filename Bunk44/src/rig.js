@@ -9,6 +9,9 @@ export const ST = {
   book: { p: [1.408, 1.20, .565], at: [1.406, .765, .468], look: [.12, .5, .12], up: 'desk' },
   drawer: { p:[1.67,.80,1.20], at:[1.72,.66,.66], look:[.6,.55,.5], up:'desk' },
   desk: { p: [1.40, 1.285, 1.10], at: [1.58, 1.075, .16], look: [9, 1, 1] },
+  // The extension card and cradle stay in the same sight line on a narrow phone.
+  cradle: { p: [1.55, 1.185, .91], at: [1.709, .958, .225], look: [.14, .24, .18] },
+  behind: { p: [1.40, 1.285, 1.10], at: [1.95, .76, 2.55], look: [.54, .42, .4] },
   dial: { p: [1.68, 1.10, .60], at: [1.71, .835, .29], look: [.35, .9, .3], up: 'desk' },
   door: { p: [-.10, 1.52, .98], at: [-.225, 1.18, 0], look: [9, 1.1, 1.2], stand: 1 },
   press: { p: [-.05, 1.44, .40], at: [-.30, 1.24, 0], look: [.5, .5, .5], up: 'door', stand: 1 },
@@ -25,20 +28,22 @@ export const ST = {
   shut: { p: [.02, 1.52, -1.30], at: [-.07, 1.43, -.15], look: [.6, .5, .5], out: 1 },   // the wrong side of the third door
   bed: { p: [.62, 1.30, 2.62], at: [2.05, .55, 2.56], look: [9, 1.1, 1], stand: 1 },
   aisle: { p: [.42, 1.54, 3.35], at: [-1.35, 1.02, 5.75], look: [9, 1.1, 1.1], stand: 1 },
+  choice: { p:[.32,1.56,3.5], at:[.75,1.04,.2], look:[9,1,1], stand:1 },
   turn: { p: [.42, 1.50, .92], at: [-.10, 1.20, 5.2], look: [9, 1, 1], up: 'desk' },   // away from the desk, with the whole room in front of him
   window: { p: [1.30, 1.53, 6.62], at: [1.36, 1.62, 9.4], look: [9, 1, 1.1], stand: 1 },
   // the range hut: on the bench, out through the front, over the plank, on his knees at the edge of the drain
   hut: { p: [1.18, 1.16, .74], at: [-.02, .86, -.33], look: [9, .8, 1], hut: 1 },
   field: { p: [1.28,1.21,-.16], at: [-4.55,1,-9.3], look:[9,.8,1], hut:1 },
   talk: { p: [.97, 1.12, .65], at: [.19, .99, .20], look: [9, .8, 1], hut: 1 },
-  draw: { p: [1.00, 1.17, .50], at: [.40, .985, .14], look: [.8, .5, .8], hut: 1 },
+  draw: { p: [1.00, 1.17, .50], at: [.40, .985, .14], look: [.16, .17, .15], hut: 1 },
   hutout: { p: [1.45, 1.55, -1.95], at: [6, 1.1, -2.5], look: [.6, .5, .5], hut: 1, mid: [1.35, 1.5, -.9] },
+  signal: {p:[4.93,.68,-2.26], at:[4.4,.07,-2.21], look:[.32,.38,.3], hut:1},
   plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
   across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
   edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
   back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [.68, .55, .24], at: [.43, .36, .97], look: [.6, .8, .5], hut: 1, mid: [1.35, 1.35, -.9] },
   upper: { p: [.42, 1.71, .94], at: [2.08, 1.50, 2.55], look: [.6, .5, .5] },
-  bedside: { p: [.98, 1.26, 2.74], at: [1.52, .80, 2.60], look: [.7, .6, .8] },
+  bedside: { p: [1.02, 1.27, 2.58], at: [1.36, .91, 2.59], look: [.7, .6, .8] },
   otherhand: { p: [-.36, .64, .98], at: [.05, .06, .99], look: [.5, .5, .5], hut: 1 },
   hutphone: { p: [.98, 1.47, .66], at: [.42, 1.46, 1.43], look: [.9, .5, 1.1], hut: 1 },
   sill: { p: [.10, .98, .62], at: [-.20, .40, -.42], look: [.6, .7, .5] },   // down on one knee, at our own door
@@ -56,24 +61,34 @@ export function go(name, dur) {
   rig.dur = dur || clamp(.55 + d * .62, .6, s.out ? 3.6 : 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
   rig.onArrive?.(false); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever
 }
-export function look(dx, dy) { let k = 1.55 / innerHeight * 1.25; rig.vx = dx * k; rig.vy = dy * k; rig.ox += rig.vx; rig.oy += rig.vy }
+// A drag sets a direction. The last pointer sample is a distance, not a velocity.
+// Coalesced moves on a phone must travel exactly as far as the same drag at 120 Hz.
+export function look(dx, dy) {
+  const scale = 1.62 / Math.max(480, innerHeight)
+  rig.ox += dx * scale
+  rig.oy += dy * scale * .8
+  rig.vx = clamp(dx * scale, -.039, .039) // a slight lean while turning
+  rig.glance = null
+}
 export function turnTo(x, y, z, k = 1) {   // a glance the player can always override
   let [lx, up, dn] = ST[rig.at].look, lean = lx < 5, yaw = near(atan2(-(x - rig.p.x), -(z - rig.p.z)), rig.yaw + rig.ox) - rig.yaw, pitch = asin(clamp((y - rig.p.y) / hypot(x - rig.p.x, y - rig.p.y, z - rig.p.z), -1, 1)) - rig.pitch
   if (lean) { yaw = clamp(yaw, -lx * .8, lx * .8); pitch = clamp(pitch, -dn * .8, up * .8) } rig.glance = { yaw, pitch, k, t: lean ? 1.2 : 3 }
 }
+const naturalFov = () => cam.aspect > 1 ? 60 : clamp(66 + (.46 - cam.aspect) * 60, 60, 74)
 export function step(dt) {
   let s = ST[rig.at]; rig.phase += dt
   if (rig.t < 1) {
     let f = rig.from; rig.t = min(1, rig.t + dt / rig.dur); let k = smooth(rig.t)
     if (f.mid) { let u = 1 - k; rig.p.set(0, 0, 0).addScaledVector(f.a, u * u).addScaledVector(f.mid, 2 * u * k).addScaledVector(f.b, k * k) } else rig.p.lerpVectors(f.a, f.b, k)
     // look where he walks, then at the thing
-    let yk = smooth(rig.t * (f.mid ? 1.05 : 1.25)); rig.yaw = mix(f.yaw, f.y1, yk); rig.pitch = mix(f.pitch, f.p1, smooth(rig.t * 1.1 - .1)) - (f.d > 1 ? .10 * sin(PI * rig.t) : 0); rig.fov = mix(f.fov, f.f1, k)
+    let yk = smooth(rig.t * (f.mid ? 1.05 : 1.25)); rig.yaw = mix(f.yaw, f.y1, yk); rig.pitch = mix(f.pitch, f.p1, smooth(rig.t * 1.1 - .1)) - (f.d > 1 ? .10 * sin(PI * rig.t) : 0); rig.fov = k === 1 ? f.f1 : f.fov || f.f1 ? mix(f.fov || naturalFov(), f.f1 || naturalFov(), k) : 0
     if (f.d > .8) { let n = max(1, Math.round(f.d / .68)), q = rig.t * n; rig.bob = sin(PI * (q % 1)) * .026 * sin(PI * clamp(rig.t * 1.15)); if (Math.floor(q) > rig.stepped) { rig.stepped = Math.floor(q); rig.onStep?.() } }
     if (rig.t === 1) { let g = rig.onArrive; rig.onArrive = null; rig.bob = 0; g?.(true) }
   }
   if (rig.glance && (rig.glance.t -= dt) < 0) rig.glance = null   // never holds the head for long
   if (rig.glance && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
-  if (rig.grab) rig.glance = null; else { rig.ox += rig.vx * dt * 60 * .9; rig.oy += rig.vy * dt * 60 * .9; let k = exp(-dt * 5.2); rig.vx *= k; rig.vy *= k }
+  if (rig.grab) rig.glance = null
+  rig.vx *= exp(-dt * 12)
   // soft stops: the neck resists instead of hitting a wall
   let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), level = rig.t < 1 ? rig.from.p1 : rig.pitch, lo = lx < 5 ? -dn : -dn - level, hi = lx < 5 ? up : up - level   // on the way, by where he will end up
   if (lx < 5 && abs(rig.ox) > lx) rig.ox = mix(rig.ox, Math.sign(rig.ox) * lx, stop); if (rig.oy > hi) rig.oy = mix(rig.oy, hi, stop); if (rig.oy < lo) rig.oy = mix(rig.oy, lo, stop)
@@ -83,12 +98,17 @@ export function step(dt) {
   let sh = rig.shake, yaw = rig.yaw + rig.ox + .0065 * sw + sh * .02 * sin(w * 47), pit = rig.pitch + rig.oy + .0042 * br + sh * .024 * sin(w * 53) - rig.jolt * .03
   cam.position.copy(rig.p).add(rig.extra); cam.position.y += .0042 * br - rig.bob + sh * .006 * sin(w * 61); cam.position.x += .004 * sw + sin(PI * rig.stepped) * rig.bob
   cam.rotation.set(pit, yaw, rig.roll + .004 * sw - rig.vx * .22, 'YXZ')
-  let wide = cam.aspect > 1, base = rig.fov || (wide ? 48 : clamp(66 + (.46 - cam.aspect) * 60, 60, 74)); if (wide && rig.fov) base = rig.fov * .8
+  let base = (rig.fov || naturalFov()) * (cam.aspect > 1 ? .8 : 1)
+  // Look down into Ravi's hand. Keep the two match heads a thumb-width apart
+  // on phones of different heights, then ease out as he withdraws his fist.
+  const close = rig.at === 'draw' && !rig.drawn ? smooth((rig.t - .23) / .69) : 0
+  rig.drawZoom = mix(rig.drawZoom || 0, close, 1 - exp(-dt * 8))
+  base = mix(base, clamp(360 / PI * Math.atan(innerHeight * .000335), 15, 46), rig.drawZoom)
   // Fit both ends of the line of targets on narrow screens, including the extra figure.
-  rig.scanZoom = (rig.scanZoom || 0) + ((rig.at === 'field' ? 1 : 0) - (rig.scanZoom || 0)) * (1 - exp(-dt * 5))
+  rig.scanZoom = (rig.scanZoom || 0) + ((rig.at === 'field' || rig.at==='choice' ? 1 : 0) - (rig.scanZoom || 0)) * (1 - exp(-dt * 5))
   const fieldFov = 360 / PI * Math.atan(.405 / cam.aspect)
   base += max(0, fieldFov - base) * rig.scanZoom
   if (abs(cam.fov - base) > .01) { cam.fov = base; cam.updateProjectionMatrix() }
   cam.updateMatrixWorld(); U.eye.value.copy(cam.position)
 }
-export function reset(name) { let s = ST[name]; rig.at = name; rig.t = 1; rig.p.set(...s.p); rig.yaw = yawOf(s); rig.pitch = pitOf(s); rig.ox = rig.oy = rig.vx = rig.vy = rig.bob = 0; rig.fov = s.fov || 0; rig.roll = rig.rollTo = 0; rig.glance = null; rig.onArrive = null; rig.extra.set(0, 0, 0) }
+export function reset(name) { let s = ST[name]; rig.at = name; rig.t = 1; rig.p.set(...s.p); rig.yaw = yawOf(s); rig.pitch = pitOf(s); rig.ox = rig.oy = rig.vx = rig.vy = rig.bob = 0; rig.drawn = false; rig.drawZoom = rig.scanZoom = 0; rig.grab = false; rig.fov = s.fov || 0; rig.roll = rig.rollTo = 0; rig.glance = null; rig.onArrive = null; rig.extra.set(0, 0, 0) }

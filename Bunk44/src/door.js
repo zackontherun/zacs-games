@@ -23,18 +23,28 @@ async function atDoor(n, g = 1, gap = .3) { if (over()) throw CUT; let h = await
 const guard = f => (...a) => f(...a).catch(e => { if (e !== CUT) throw e })
 export const siege = guard(async () => {
   if (G.siege || G.reveal) return; G.siege = true; G.allowBolt = false; let it = G.real === 'range'; G.breath = false; holdBreath(); W.fan = 0; level('fan', 0, 1.2); level('night', .1, .8); level('rain', .55, 1); dread(.18, 3); G.still = true; await beat(G.hurry ? .8 : 2.2)
+  if (G.doorReplay) {
+    W.farF=W.midF=0
+    arrive(it?'it':'ravi',it?-.02:.03)
+    V.down=it?0:1
+    trail(it?'it':'ravi',3)
+    face('p_orders',1)
+    G.allowBolt=G.atDoor=true
+    await knock([.45],{low:!it})
+    return resolveDoor(it)
+  }
   let open = isOut() || ajar(); if (open) { if (!isOut() || !it) dim('farF'); caption(it ? '(Boots on the stairs.)' : '(Something on the stairs. Dragging.)', '', 3, 2); for (let i = 0; i < 5; i++) { play(it || i % 2 ? 'boot' + i % 3 : 'drag', { at: [-16.4 + i * .2, -.5, -1.1], via: 'out', g: .7 + i * .12 }); await beat(it ? .62 : .9) } if (!isOut() || !it) dim('midF'); await beat(.6); open = isOut() || ajar() } else W.farF = W.midF = 0
   arrive(it ? 'it' : 'ravi', open ? it ? -13.6 : -7.6 : it ? G.hurry ? -4.4 : -7 : -4.2); caption(it ? '(Boots in the corridor.)' : '(One boot. Something dragging.)', '', 3, 2); trail(it ? 'it' : 'ravi', 2); await walkTo(it && !G.hurry && !open ? 3.4 : it ? -.02 : .03, it && (G.hurry || open) ? 1.35 : 0); if (over()) throw CUT; trail(it ? 'it' : 'ravi', 3)
-  if (ajar()) { G.atDoor = true; await beat(.5); if (ajar()) { it ? itComesIn() : raviComesIn(); return } }
+  if (ajar()) { G.atDoor = true; await beat(.5); if (ajar()) { it ? itComesIn('ajar') : raviComesIn(); return } }
   if (it && V.x > .5) { if (!G.hurry) await beat(1.6); caption('(The boots come back.)', '', 2.4, 2); await walkTo(-.02, G.hurry ? 1.5 : .95) }
-  if (it && W.bolt > .5) { await beat(1.4); W.handle = 1; play('rattle', { at: [-.35, 1, -.05], via: 'out', g: .9 }); caption('(The handle. The bolt is open.)', '', 3, 2); await beat(G.hurry ? 4.5 : 3.2); if (W.bolt > .5) { W.bolt = 1; itComesIn(); return } }
+  if (it && W.bolt > .5) { await beat(1.4); W.handle = 1; play('rattle', { at: [-.35, 1, -.05], via: 'out', g: .9 }); caption('(The handle. The bolt is open.)', '', 3, 2); await beat(G.hurry ? 4.5 : 3.2); if (W.bolt > .5) { W.bolt = 1; itComesIn('unlocked'); return } }
   flickerHall(); if (rig.at !== 'orders') face('p_orders', 1); await beat(G.hurry ? .5 : 1.4); G.allowBolt = true; G.atDoor = true
   return it ? copyOutside() : raviOutside()
 })
 async function flickerHall() { for (let i = 0; i < 7; i++) { W.corrF = .25 + random() * .6; await wait(.05 + random() * .09) } W.corrF = .82 }
 const ask = call => { if (!W.held) { G.ringing = true; G.call = call } else G.recall = () => later(1.6, () => { if (over() || G.busy) return; G.ringing = true; G.call = call }) }
 /** Rings until it is answered, and waits until it is over. A phone left ringing is an answer as well. */
-async function call(f, secs = 26) { let done = false; ask(async () => { await f(); done = true }); if (!saved.nights) later(9, () => { if (G.ringing && !W.held) tip('Lift the receiver', 7) }); let t = clock.now; await until(() => over() || done || G.talking || !G.recall && clock.now - t > secs, 90); if (over()) throw CUT; if (!done && !G.talking) { G.ringing = false; G.call = null; return false } await until(() => over() || done, 90); if (over()) throw CUT; return true }
+async function call(f, secs = 26) { let done = false; ask(async () => { await f(); done = true }); if (!saved.nights) later(9, () => { if (G.ringing && !W.held) tip('Lift the receiver', 7) }); let t = clock.now; await until(() => over() || done || G.talking || !G.recall && clock.now - t > secs, 90); if (over()) throw CUT; if (!done && !G.talking) { G.ringing = false; G.call = null; return false } await until(() => over() || done, 90); if (G.tapping) await until(() => over() || done); if (over()) throw CUT; return true }
 /** The bolt starts to move on its own, and has about `secs` seconds to go from wherever it is.
     On the first night it stops just short, so that a careful player still hears who is on the phone. */
 export function creep(secs, cap = 1) { if (G.pressing) { shove(.7); return } let left = max(.3, 1 - W.bolt); W.creep = left / secs; W.creepCap = max(cap, W.bolt); W.creepWarn = 1 - left * .4; caption('(The bolt is sliding open.)', '', 3.4, 2) }
@@ -47,8 +57,13 @@ async function copyOutside() {
   await beat(1.8); await tell('ours'); await beat(.6); await atDoor('h_lee'); await beat(2.4)
   if (G.hurry) { await atDoor('h_dont', 1.1); await beat(2.4); reveal('ring'); return }
   await atDoor('h_come'); await beat(4); await call(realCall); await beat(2.5)
-  await tests()
-  await beat(G.result ? 4 : 1.5); await atDoor('h_dont', 1.05); await beat(3); creep(12, saved.nights ? 1 : .9); await beat(G.result ? 13 : 10); shove(.9); await beat(2.5)
+  return resolveDoor(true)
+}
+async function resolveDoor(it) {
+  if (!G.doorReplay) await tests()
+  else await matchWindow(false)
+  if (!it) return waitForRavi()
+  await beat(G.result ? 4 : 1.5); await atDoor('h_dont', 1.05); await beat(3); creep(12, .86); await beat(G.result ? 13 : 10); shove(.9); await beat(2.5)
   if (!G.result && G.tested) await chance(18)
   reveal('ring')
 }
@@ -61,7 +76,7 @@ async function realCall() {   // Ravi, at the range: he says things nobody has s
     const echo = await speak('y_door', 'Outside, in your voice', {at:[0,1.45,-.2], via:'out', g:2.2}, .2)
     if (await until(over, echo.len + .75)) { echo.stop(.05); return }
   }
-  if (!await phone('p_nine', .4)) return; await crackle(.7); tone()
+  if (!await phone('p_nine', .4)) return; G.askedForHelp=true; await crackle(.7); tone()
 }
 
 // ---- the door nights: Ravi is at the door, it is on the phone ------------------
@@ -77,15 +92,22 @@ async function raviOutside() {
     }
     if (!over() && !W.held) await afterwards()
   }
+  if (G.found.has('p_birthday')) { await atDoor('d_sunday'); await beat(1.4) }
   await beat(1.5); await atDoor('d_hear', .8); await beat(2.5)
-  await tests()
+  return resolveDoor(false)
+}
+async function waitForRavi() {
   await beat(5); await knock([1.0, 1.35], { g: .5, low: true }); await beat(5); await atDoor('d_leave', .75); await beat(G.result ? 16 : 11)
   if (!G.result && G.tested) await chance(18)
   reveal('ring')
 }
 /** The first call over again. Then it answers as you, because it has heard you say that too. */
 export async function copyCall() {
-  line('open'); await wait(.6); if (!await phone('p_lee', .35) || !await phone('p_hut', .5) || !await reply('y_door', .9)) return
+  line('open')
+  await wait(.6)
+  // If Hafiz took that call, Lee only knows the voice from the range.
+  const greeting = G.heardRange ? ['p_lee','p_hut'] : ['h_lee','h_come']
+  if (!await phone(greeting[0], .35) || !await phone(greeting[1], .5) || !await reply('y_door', .9)) return
   if (!await phone('y_door', .9, { who: 'Phone, in your voice' })) return; hush(.25, .1, 4)
   if (!await tapTest()) return
   if (!await phone('h_dont', .3)) return; await crackle(.8, .8); tone()
@@ -107,16 +129,25 @@ async function afterwards() {
   play('crackle', { at: PHONE, g: .6 }); caption('(The phone is on its cradle.)', '', 2.4, 2); await beat(1.3); if (W.held) return; await wire('h_come', .3, { who: 'Phone, hung up' }); dread(.35, .4); later(3, () => over() || dread(.15)) }
 
 // ---- the three tests -------------------------------------------------------------
-/** Three taps on the receiver. Either of them can finish it. */
+// A player can hang up without giving the signal. Silence earns no reply.
 async function tapTest() {
-  for (let round = 0; round < 2; round++) {
-    G.taps = []; G.tapping = true; let t = clock.now; if (!round) wait(1).then(() => { if (G.tapping && !G.taps.length) tip('Tap three times to send the signal', 8) })
-    await until(() => !W.held || G.taps.length && clock.now - G.taps[G.taps.length - 1] > .95 || !G.taps.length && clock.now - t > 9, 14); G.tapping = false; untip(); if (!W.held) return false
-    if (!G.taps.length) { for (let i = 0; i < 3; i++) { play('tap', { via: 'phone', g: 1.6, rate: .8 }); buzz(12); await wait(.42) } caption('(You tap it. One, two, three.)', '', 2.2, 2); G.taps.length = 3 }
-    await wait(.8); if (!W.held) return false
-    if (G.taps.length === 3) { for (let i = 0; i < 2; i++) { play('knock2', { via: 'phone', g: .9 }); if (!i) caption('(Two knocks, on the line.)', '', 2.4, 2); await wait(.40) } G.phoneKnows = true; await wait(1.1); return W.held }
-    play('knock2', { via: 'phone', g: .7 }); caption('(One knock. Then he waits.)', '', 2.4, 2); await wait(1.4); if (!W.held) return false
-  } return true
+  G.taps = []
+  G.tapping = true
+  tip('Tap three times to signal. Hold to hang up.', Infinity)
+  await until(() => !W.held || over() || G.taps.length === 3)
+  if (!W.held || over()) { G.tapping = false; untip(); return false }
+  await wait(.75)
+  untip()
+  for (let i = 0; i < 2; i++) {
+    if (!W.held || over()) { G.tapping = false; return false }
+    play('knock2', { via:'phone', g:.9 })
+    if (!i) caption('(Two knocks, on the line.)', '', 2.4, 2)
+    await wait(.40)
+  }
+  G.tapping = false
+  G.phoneKnows = true
+  await wait(1.1)
+  return W.held
 }
 /** Our own door, the same way. */
 let answering = 0
@@ -127,6 +158,10 @@ on.knock = async t => {
   if (k.length === 3) { await knock([.42], { low, g: low ? .75 : 1, text: '(Two knocks back.)' }); G.doorKnows = true } else await knock([], { low, g: .6, text: '(One knock. Then he waits.)' })
 }
 async function tests() {
+  if (G.askedForHelp) {
+    await memory('Nine would get Sergeant. But if I walked away and that was Ravi outside…', 4)
+    if (over()) throw CUT
+  }
   G.checkDoor = true
   let first = saved.nights < 2
   if (!G.doorKnows) { if (rig.at === 'desk') turnTo(0, 1.25, 0, .9); await until(() => over() || G.doorKnows, 6); if (over()) throw CUT; if (!G.doorKnows) { tip(['door', 'press'].includes(rig.at) ? 'Knock three times' : 'Knock on the door, three times', 9); await until(() => over() || G.doorKnows, 15); untip(); if (over()) throw CUT } }
@@ -141,6 +176,10 @@ async function tests() {
   await tell('t_never', .3)
   if (!G.result && G.match !== 'under') await memory('The match. Ravi kept the other one. We’d never said a word about it.', 4.6)
   if (over()) throw CUT
+  return matchWindow(first)
+}
+async function matchWindow(first) {
+  G.testMinutes=W.minutes
   G.tested = true
   if (G.match === 'desk') W.flicker = .5
   await until(() => over() || G.result, G.match === 'under' ? 8 : first ? 48 : 36)
@@ -243,7 +282,7 @@ export function stepDoor(dt) {
     if (G.bolting) { if (W.bolt < .02) { W.creep = 0 } }
     else if (G.pressing) { G.held = (G.held || 0) + dt; if (G.held > 2.4) { G.held = 0; W.creep = 0; shove(.9) } }
     else { let slip = sin(clock.now * 5.1) + sin(clock.now * 8.3) > -.5 ? 1.45 : .1; if (['book', 'gap'].includes(rig.at)) slip *= .5   // it waits for him to finish, a little
-      W.bolt = min(1, W.bolt + W.creep * slip * dt); if (W.bolt > W.creepWarn) { W.creepWarn = 2; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); G.reveal ? comeUp(true) : itComesIn(true) } }
+      W.bolt = min(W.creepCap, W.bolt + W.creep * slip * dt); if (W.bolt > W.creepWarn) { W.creepWarn = 2; caption('(The bolt is nearly out.)', '', 3, 2); play('bolt_clack', { at: [-.38, 1.15, .02], g: .7, rate: .8, ref: 1.8 }); buzz(20) } if (clock.now > creepSnd) { creepSnd = clock.now + 1.6; play('bolt_creep', { at: [-.38, 1.15, .02], g: 1.1, ref: 1.8 }) } if (W.creepCap < 1 && W.bolt >= W.creepCap) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .8, ref: 1.8 }) } if (W.bolt >= 1) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: 1.2, ref: 2 }); G.reveal ? comeUp(true) : itComesIn(true) } }
   }
   // his whole weight on the wood walks the bolt home again
   if (G.siege && G.pressing && !G.bolting && !G.opened && W.bolt > 0 && W.bolt < 1) { W.bolt = max(0, W.bolt - .15 * dt); if (!W.bolt) { W.creep = 0; play('bolt_clack', { at: [-.38, 1.15, .02], g: .9, ref: 1.8 }); buzz(22) } }

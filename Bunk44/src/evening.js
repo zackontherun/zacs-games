@@ -57,7 +57,7 @@ const striking = p => {
       E.tries++
       H.flame = .95
       buzz(12)
-      tip('Swipe across the box', 3)
+      tip('Swipe farther across the box', Infinity)
     }
   }
 }
@@ -104,13 +104,38 @@ addTargets([
     return { move:scan, up(){} }
   } },
   { id: 'strike', when: () => H.on && E.strike, hit: () => .001, grab: striking },
-  { id: 'crate', when: () => H.on && E.knock, hit: () => .001, tap: p => { E.taps.push(clock.now); let r = rayAt(p.x0, p.y0), t = (CRATE[1] - r.origin.y) / r.direction.y, q = t > 0 ? r.at(t, V3()) : V3(...CRATE); touch(V3(clamp(q.x, .62, .98), CRATE[1], clamp(q.z, -.16, .08)), 'fist', 'k', .5); play('knock1', { at: CRATE, g: 1.2, rate: 1.15 }); buzz(14) } },
+  { id: 'crate', when: () => H.on && E.knock, hit: () => .001, tap: p => { if (E.taps.length >= 3) return; E.taps.push(clock.now); tip(['', 'Two more', 'One more', 'Listen'][E.taps.length],Infinity); let r = rayAt(p.x0, p.y0), t = (CRATE[1] - r.origin.y) / r.direction.y, q = t > 0 ? r.at(t, V3()) : V3(...CRATE); touch(V3(clamp(q.x, .62, .98), CRATE[1], clamp(q.z, -.16, .08)), 'fist', 'k', .5); play('knock1', { at: CRATE, g: 1.2, rate: 1.15 }); buzz(14) } },
   { id: 'draw', when: () => H.on && E.draw, hit: () => .001, grab: p => {
     const near = i => { let h = headOf(i), q = screen(h); return Math.hypot(q.x - p.x0, q.y - p.y0) }
-    E.pick = near(0) < near(1) ? 0 : 1; const i = E.pick; pinch(i); buzz(8); let far = 0, auto = false
+    const d = [near(0), near(1)], i = d[0] < d[1] ? 0 : 1
+    if (E.pick >= 0 || d[i] > 86) {
+      if (E.pick < 0) tip('Touch either red match head', Infinity)
+      return { move() {}, up() {} }
+    }
+    E.pick = i; pinch(i); buzz(8); untip()
     const pull = k => { E.pulled = max(E.pulled, k); fist.pull[i] = E.pulled }
     E.pulled = 0; fist.pull[1 - i] = 0
-    return { step(dt) { if (auto) pull(min(1, E.pulled + dt * 1.6)) }, move(x, y) { far = max(far, Math.hypot(x - p.x0, y - p.y0)); pull(clamp(far / (innerHeight * .13))) }, up() { if (E.pulled < 1 && E.draw) { const go_ = () => { if (E.pulled < 1 && E.draw) { pull(min(1, E.pulled + .08)); wait(.03).then(go_) } }; go_() } } }
+    return {
+      move(x, y) {
+        if (E.draw) pull(clamp(hypot(x - p.x0, y - p.y0) / min(96, innerHeight * .13), 0, .98))
+      },
+      async up(q) {
+        if (!E.draw) return
+        if (q.cancelled) {
+          fist.pull[i] = E.pulled = 0; E.pick = -1; drop()
+          tip('Touch either red match head', Infinity)
+          return
+        }
+        while (E.draw && E.pulled < 1) { pull(min(1, E.pulled + .08)); await wait(.03) }
+      }
+    }
+  } },
+  { id: 'signal', when: () => H.on && E.signal, hit: () => .001, tap: () => {
+    if (E.count >= 3) return
+    E.count++; buzz(15)
+    touch(V3(4.48,.06,-2.15), 'fist','k',.24)
+    play('knock_me', {via:'head', g:.92})
+    tip(['','Two more knocks','One more knock','Listen'][E.count], 90)
   } },
   { id: 'run', when: () => H.on && E.run, hit: () => .001, tap: () => { E.gone = true } },
   { id: 'hold', when: () => H.on && E.reach, hit: () => .001, grab: () => { E.holding = true; play('grip', { at: [4.4, -.4, -1.8], g: 1 }); buzz([18, 30, 18]); return { move() {}, up() { E.holding = false } } } },
@@ -126,7 +151,7 @@ export async function evening() {
   await eyes(0, 1.8); await wait(.5); await ravi('h_lee', .5); strikeAt(.22); await wait(.5); await ravi('h_light', .3)
   // a box of matches, and the dark
   H.box = true; for (let i = 0; i <= 12; i++) { H.boxK = i / 12; await wait(.03) } H.at.copy(headAt()); E.lit = false; holdMatch(); E.strike = true; let t = clock.now, hinted = false
-  while (!E.struck && clock.now - t < 24) { H.at.copy(headAt()); if (!hinted && clock.now - t > 1.6 && !E.tries) { hinted = true; tip('Swipe across the box', 9) } await until(() => E.struck, .001) }
+  while (!E.struck) { H.at.copy(headAt()); if (!hinted && clock.now - t > 1.6 && !E.tries) { hinted = true; tip('Swipe across the box', Infinity) } await until(() => E.struck, .001) }
   E.strike = false; untip(); play('flare', { at: [.9, 1, .45], g: 1.1 }); buzz([10, 20, 30]); H.flame = 1.6; H.flameTo = 1; E.lit = true; H.expo = 2.0
   let a = headAt(), b = V3(.375, .925, .285); await wait(.45); for (let i = 1; i <= 40; i++) { H.at.lerpVectors(a, b, smooth(i / 40)).y += .05 * sin(i / 40 * PI); if (i === 8) H.box = false; await wait(.028) }
   await wait(.35); H.emberTo = 1; play('puff', { at: RAVI, g: .5, rate: 1.5 }); await wait(1.1); H.emberTo = .5
@@ -148,7 +173,11 @@ export async function evening() {
   await ravi('h_prank', .7)
   E.prank=false; H.glance = 0; home(); await wait(.3)
   H.smile = .55; H.tilt = -.05; H.arm = -.4; await ravi('h_sunday', .5); H.arm = -.68; H.smile = .95; H.brow = .5; await ravi('h_cook', .3); await lee('y_come', .5)
-  await memory('He’d saved two dollars a day for her cake.', 3)
+  G.sawTin = true
+  await memory('First week here, I got a parcel from his mum. Six pineapple tarts in a Milo tin.', 4.6)
+  H.smile = .65; H.glance = -.24
+  await memory('I’d never met her. Ravi had told her I never got any mail.', 3.8)
+  H.glance = 0
   await company()
   await patrol()
   H.brow = .6; H.tilt = .045; H.smile = .2; await ravi('h_ans', .5); await lee('h_can', .4); H.smile = .8; H.nod = .12; await ravi('h_thank', 1); H.nod = 0
@@ -214,13 +243,14 @@ async function patrol() {
 /** Two matches in his fist, and nobody says what they are for. Lee's account must never have anybody say it either. */
 async function draw() {
   const mid = V3(.62, .84, .16); let out = 0
-  H.glance = 0; H.brow = .2; W.tubeF = .42; go('draw', 1.5); Object.assign(fist, { on: true, open: 0, bare: false, pull: [0, 0], show: [true, true] }); fist.hold = () => { const h = offer(out, true); fist.at.copy(h.at).addScaledVector(h.arm, -.018); fist.arm.copy(h.arm); fist.up.copy(h.arm).cross(UP).normalize().lerp(UP, 1 - out) }; play('cloth', { at: RAVI, g: .5 }); for (let k = 1; k <= 24; k++) { out = smooth(k / 24); await wait(.03) }
+  H.glance = 0; H.brow = .2; W.tubeF = .42; rig.drawn = false; go('draw', 1.5); Object.assign(fist, { on: true, open: 0, bare: false, pull: [0, 0], show: [true, true] }); fist.hold = () => { const h = offer(out, true); fist.at.copy(h.at).addScaledVector(h.arm, -.018); fist.arm.copy(h.arm); fist.up.copy(h.arm).cross(UP).normalize().lerp(UP, 1 - out) }; play('cloth', { at: RAVI, g: .5 }); for (let k = 1; k <= 24; k++) { out = smooth(k / 24); await wait(.03) }
   await wait(.4); E.draw = true; E.pick = -1; E.pulled = 0
-  memory('We couldn’t risk being seen together. Long match goes first. Short one waits.', 4); wait(4.6).then(() => { if (E.draw && E.pick < 0) tip('Pull one out', 8) })
-  await until(() => E.pulled >= 1, 17); E.draw = false; untip()
-  if (E.pulled < 1) { E.pick = max(0, E.pick); pinch(E.pick); while (E.pulled < 1) { E.pulled = min(1, E.pulled + .07); fist.pull[E.pick] = E.pulled; await wait(.03) } }
+  memory('We couldn’t risk being seen together. Long match goes first. Short one waits.', 4); wait(4.6).then(() => { if (E.draw && E.pick < 0) tip('Draw either match from his fist', Infinity) })
+  await until(() => E.pulled >= 1)
+  E.draw = false; untip()
   // it comes away in your fingers, and his closes on the other
-  const i = E.pick, from = headOf(i); fist.show[i] = false; buzz(16); play('tap', { at: [mid.x, mid.y, mid.z], g: .5, rate: 1.8 }); const to = chest(.015, -.055, -.38); H.at.copy(from); H.base = null; mine()
+  rig.drawn = true
+  const i = E.pick, from = headOf(i); fist.show[i] = false; buzz(16); play('tap', { at: [mid.x, mid.y, mid.z], g: .5, rate: 1.8 }); const to = chest(.015, -.024, -.38); H.at.copy(from); H.base = null; mine()
   for (let k = 1; k <= 20; k++) { H.at.lerpVectors(from, to, smooth(k / 20)); await wait(.03) }
   fist.pull[1 - i] = -.9; await wait(.5); play('cloth', { at: RAVI, g: .4 }); for (let k = 23; k >= 0; k--) { out = smooth(k / 24); await wait(.03) }
   await memory('Long. He closed his hand. I never saw his.', 3.8)
@@ -234,11 +264,13 @@ const home = () => { if (!rig.grab) turnTo(.19, .99, .20, 1.25) }
 async function flicker() { while (H.on && H.pose === 'sit' && W.T.tube) { await wait(5 + random() * 6); if (!W.T.tube) break; if (E.listening) continue; W.tubeF = .25; await wait(.07); W.tubeF = 1; await wait(.09); W.tubeF = .5; await wait(.05); W.tubeF = 1 } }
 /** Three from you, two from him. If the count is wrong he shows you, and waits. */
 async function lesson() {
-  let shown = 0
-  for (let round = 0; round < 4; round++) {
-    E.taps = []; E.knock = true; let t = clock.now; if (!round) wait(3.5).then(() => { if (E.knock && !E.taps.length) tip('Knock on the crate', 8) }); await until(() => E.taps.length && clock.now - E.taps[E.taps.length - 1] > .95, 11); E.knock = false; untip(); if (E.taps.length === 3) break
-    if (round === 3) break; shown++; for (let i = 0; i < 3; i++) { play('knock1', { at: [.1, .4, .1], g: 1, rate: 1.05 }); await wait(.40) } caption('(He knocks. One, two, three.)', '', 2.4, 2); if (!E.taps.length && shown > 1) break; await wait(.7)
-  }
+  E.taps = []
+  E.knock = true
+  if (!await until(() => E.taps.length, 2.2)) tip('Tap the crate three times', Infinity)
+  await until(() => E.taps.length === 3)
+  E.knock = false
+  await wait(.6)
+  untip()
   saved.rhythm = E.taps.length === 3 ? [E.taps[1]-E.taps[0], E.taps[2]-E.taps[1]] : null
   await wait(.25); for (let i = 0; i < 2; i++) { play('knock2', { at: [.1, .4, .1], g: 1.1, rate: 1.05 }); await wait(.36) } caption('(Ravi knocks twice.)', '', 2, 2); await wait(.7)
 }
@@ -260,16 +292,15 @@ async function promise() {
   let clasp = () => reach(() => ({ at: V3(...HAND), up: V3(.2, 1, .2), sx: .16, sy: -.10, sz: -.12 }), 'grip', 'm'), offer = () => reach(() => ({ at: V3(HAND[0] + .17, HAND[1] + .17, HAND[2] + .03), up: V3(0, 1, 0), sx: .18, sy: -.16, sz: -.10 }), 'palm', 'p'); wait(.9).then(() => { if (E.reach && !E.holding) offer() })
   while (true) {
     await wait(.05); const idle = clock.now - releasedAt
-    const auto = !grip && !E.holding && idle > 20
     if (!grip && !E.holding && held && !busy && said < 3 && idle > 2 && !reminded) {
       reminded = true
-      tip('Hold on until he finishes', 6)
+      tip('Hold on until he finishes', Infinity)
       buzz([12, 70, 12])
     }
-    if (!!E.holding !== grip) { grip = !!E.holding; H.clasp = grip; H.tilt = grip ? -.035 : -.12; H.brow = grip ? .65 : -.9; if (grip) { untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; releasedAt = clock.now; reminded = false; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
-    if (!grip && !busy && !held && clock.now - t0 > 2.6 && !told) { told = true; tip('Hold his hand', 9) }
-    if ((grip || auto) && !busy && said < 3) { busy = true; lines[said++]().then(() => { busy = false }) }
-    if (said >= 3 && !busy) { if (auto) break; if (!grip) break; if (!E.whistled) { E.whistled = clock.now; play('whistle', { at: GATE, g: .8, ref: 4 }); caption('(Last parade.)', '', 2.4, 2) } else if (clock.now - E.whistled > 3.4 && !E.tipped) { E.tipped = true; tip('Let go', 9) } else if (clock.now - E.whistled > 26) break }
+    if (!!E.holding !== grip) { grip = !!E.holding; H.clasp = grip; H.tilt = grip ? -.035 : -.12; H.brow = grip ? .65 : -.9; if (grip) { reminded = false; untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; releasedAt = clock.now; reminded = false; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
+    if (!grip && !busy && !held && clock.now - t0 > 2.6 && !told) { told = true; tip('Hold his hand', Infinity) }
+    if (grip && !busy && said < 3) { busy = true; lines[said++]().then(() => { busy = false }) }
+    if (said >= 3 && !busy) { if (!grip) break; if (!E.whistled) { E.whistled = clock.now; play('whistle', { at: GATE, g: .8, ref: 4 }); caption('(Last parade.)', '', 2.4, 2) } else if (clock.now - E.whistled > 3.4 && !E.tipped) { E.tipped = true; tip('Let go', Infinity) } }
   }
   // the torch goes with you
   E.reach = false; untip(); drop(); buzz(24); play('grip', { at: [4.4, -.4, -1.8], g: .5, rate: .8 }); await wait(.5); play('torch', { at: [4.6, -.6, -1.7], g: .6 }); H.beamTo = 0; rig.oy += .1; await wait(.7); await go('across', 1.1)
@@ -298,6 +329,37 @@ async function promise() {
 }
 /** His palm, at the bottom of the drain (printed by hut.py). */
 const HAND = [4.39, -.36, -1.67]
+// The search party has the stretcher. Lee must keep his buddy still while they get it under him.
+export async function steadyRavi() {
+  E.reach = true; E.holding = false; E.rescuing = true
+  const grip = () => reach(() => ({ at: V3(...HAND), up: V3(.2,1,.2), sx:.16, sy:-.1, sz:-.12 }), 'grip', 'm')
+  const prompt = () => tip('Hold Ravi’s hand while they slide the stretcher under him', 9999)
+  prompt()
+  let held = 0, last = clock.now, warned = false, slide = false
+  while (held < 5) {
+    await wait(.04)
+    const now = clock.now
+    if (E.holding) {
+      if (!H.clasp) { H.clasp = true; grip(); untip() }
+      held += now - last
+      if (!slide && held > .6) {
+        slide = true
+        play('drag',{at:[4.35,-.5,-1.6],g:1.3})
+        caption('(The stretcher scrapes against the concrete.)','',2.5,2)
+      }
+      if (!warned && held > 2) {
+        warned = true; H.glance = -.6; buzz([25,80,30]); rig.shake = .14
+        play('h_dont',{at:[6,1,-3],ref:4,g:1.9})
+        caption('Don’t leave me here!', 'Behind you, in Ravi’s voice', 2.7, 0)
+      }
+    } else if (H.clasp) {
+      H.clasp = false; drop(); prompt()
+    }
+    last = now
+  }
+  E.reach = E.rescuing = false
+  H.clasp = false; H.glance = 0; untip(); drop()
+}
 export const quit = () => { if (H.on) leave() }
-export function leave() { fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
+export function leave() { fist.hold = null; fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
 

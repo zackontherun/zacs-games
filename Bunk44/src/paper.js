@@ -39,10 +39,12 @@ export function roll(ticks = [], morning = false) {
   ticks.forEach((t, i) => t && tick(g, 650, row(i) - 12)); return c
 }
 const lines = (g, L, y, font, size, step, col) => L.forEach(l => { if (l) { let [t, ...o] = Array.isArray(l) ? l : [l]; write(g, t, 60, y, size, font, col); if (o[0] === 'x') { g.font = `${size}px b${font}`; let w = g.measureText(t).width; scribble(g, 56, y - size * .28, w, col); scribble(g, 60, y - size * .18, w - 10, col, 3) } } y += step })
-export function tonight() {   // the night log: things he wrote, then tried to unwrite
+export function tonight(reported = false) {   // the night log: things he wrote, then tried to unwrite
   let [c, g] = form('OCCURRENCES', '28 AUG 96    DUTY RECRUIT: LEE W. M.')
   for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
-  lines(g, ['2230  Last parade. 8 present.', '2240  Lights out.', ['2245  Call for stretcher.', 'x'], '2245  Guardroom. No report.', '2246  Ravi back in bed.'], 244, 'lee', 37, 62, INK); return c
+  lines(g, ['2230  Last parade. 8 present.', '2240  Lights out.', ...(reported ?
+    ['2245  Reported Ravi missing.', '2245  No jeep. Roll says 8.', '2246  Voice from his bed.'] :
+    [['2245  Call for stretcher.', 'x'], '2245  Guardroom. No report.', '2246  Ravi back in bed.'])], 244, 'lee', 37, 62, INK); return c
 }
 export function yeo() {
   let [c, g] = form('OCCURRENCES', '19 NOV 94    DUTY RECRUIT: YEO H. L.'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
