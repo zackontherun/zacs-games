@@ -12,7 +12,7 @@ const fromLink = options.has('range') || options.has('bunk') || options.has('rol
 export let replay = fromLink
 const old = read()
 if (replay) Object.assign(old, FRESH(), { rhythm: null })
-export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: 1 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
+export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: 1, assist: 0 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
 // Optional chapter starts never write to the regular save or carry into a full replay.
 if (options.has('bunk')) saved.resume = {real: 'range'}
 else if (options.has('roll')) saved.atRoll = true

@@ -2,13 +2,13 @@
 // What it has to leave behind: Ravi himself, everything he says out loud (something is listening), and one thing he does
 // without a word: two matches in his fist, one drawn, the other never shown.
 import { U, cam, obj } from './gfx'
-import { H, show, pose, warm, loadHutNow, chest, offer } from './hut'
-import { W, V as V3, hitBox, rayAt, screen } from './world'
-import { rig, ST, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
+import { H, show, pose, warm, loadHutNow, chest, offer, onWood, seam, TOP, wetPlanks } from './hut'
+import { W, V as V3, hitBox, rayAt, screen, onPlane, across, nearest } from './world'
+import { rig, ST, look, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
 import { play, level, hush, line, dread } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved } from './state'
-import { memory, caption, tip, untip, titleCard, eyes } from './ui'
+import { memory, caption, uncaption, tip, untip, titleCard, eyes } from './ui'
 import { reach, drop } from './hand'
 import { fist, headOf } from './match'
 import { addTargets, touch, buzz } from './touch'
@@ -62,6 +62,40 @@ const striking = p => {
   }
 }
 
+// ---- at the drain -----------------------------------------------------------
+/** Where on the wood a ray lands, if it lands within a thumb's width of it. px: how wide that thumb is. */
+function planks(ray, px = 26) {
+  const p = onPlane(ray, 1, TOP); if (!p) return null
+  const w = onWood(p); return w.off * across(p, 1) <= px ? w.at : null
+}
+/** Fingertips, palm, wrist and the low end of the sleeve, as he holds them up. */
+const ARM = [V3(4.40, -.42, -1.735), V3(4.335, -.46, -1.70), V3(4.26, -.52, -1.665), V3(4.19, -.60, -1.62)]
+const onHand = (x, y) => nearest(x, y, ARM) < clamp(across(ARM[1], .085), 40, 84)
+/** Once the thumb has found him it may wander. A small pull to one side lets Lee look round without letting go. */
+function gripping() {
+  if (saved.assist && E.holding) return { move() {}, up(q) { if (!q.cancelled) E.holding = false } }   // one tap to take it, one to let go
+  const t0 = clock.now
+  E.holding = true; E.slipped = false; E.misses = 0
+  play('grip', { at: [4.4, -.4, -1.8], g: 1 }); play('cloth', { at: [4.3, -.5, -1.7], g: .5, delay: .07 }); buzz([18, 30, 18]); rig.jolt = .55
+  return {
+    move(x, y, dx, dy) { if (!E.rescuing) return; rig.grab = true; E.gazed = clock.now; look(dx * 2.1, dy * 1.1) },
+    // A call, a turned phone or the pause form takes the thumb away. That is not the same as letting him go.
+    up(q) { rig.grab = false; if (saved.assist && !q.cancelled && clock.now - t0 < .4) return; E.slipped = !!q.cancelled; E.holding = false }
+  }
+}
+/** The torch follows the finger: onto the wood and the ground close by, or out over the grass to the trees. */
+function aim(x, y) {
+  const ray = rayAt(x, y), p = onPlane(ray, 1, .05), close = p && p.distanceTo(cam.position) < 5.5
+  if (!E.aimed) { E.aimed = true; buzz(9) }
+  E.to.copy(close ? p : ray.at(15, V3())); E.close = !!close; E.ray = ray.direction.clone()
+}
+/** The torch slides along the boards, for a player who has only found concrete. */
+async function skim() {
+  tip('Tap three times on the wood', 90)
+  const back = H.beamAim.clone(), was = H.beamTo; H.beamTo = 1.15
+  for (let i = 0; i <= 34 && E.signal; i++) { const x = 4.75 - 1.1 * smooth(i / 34); H.beamAim.set(x, TOP, seam(x)); await wait(.035) }
+  await wait(.25); if (E.signal) { H.beamAim.copy(back); H.beamTo = was }
+}
 // ---- what can be touched ----------------------------------------------------
 const box = (...b) => r => hitBox(r, b)
 // Use the same field of fire on the second look. The extra board is only there briefly.
@@ -130,21 +164,42 @@ addTargets([
       }
     }
   } },
-  { id: 'signal', when: () => H.on && E.signal, hit: () => .001, tap: () => {
+  // Lee's knuckles land where the thumb does. Anything that is not wood only sounds like concrete.
+  { id: 'signal', when: () => H.on && E.signal, hit: r => saved.assist || planks(r) ? .001 : null, tap: p => {
     if (E.count >= 3) return
+    const q = planks(rayAt(p.x0, p.y0), 40) || V3(4.48, TOP, -2.15)
     E.count++; buzz(15)
-    touch(V3(4.48,.06,-2.15), 'fist','k',.24)
-    play('knock_me', {via:'head', g:.92})
+    touch(q.clone().setY(TOP - .005), 'fist','k',.24)
+    play('knock_me', {at:[q.x,TOP,q.z], g:1.55, ref:1.1, wet:.25})
     tip(['','Two more knocks','One more knock','Listen'][E.count], 90)
   } },
+  { id: 'concrete', when: () => H.on && E.signal, hit: () => 9, tap: () => {
+    if (E.count >= 3) return
+    play('tap', {at:[4.4,-.3,-1.6], g:1.1, rate:.5, lp:620, wet:.7})
+    if (++E.misses >= 2) { E.misses = 0; skim() }
+  } },
+  { id: 'search', when: () => H.on && E.search, hit: () => .5, grab: p => {
+    aim(p.x0, p.y0)
+    return { move: aim, up(q) {
+      if (q.cancelled || q.moved || !E.search) return
+      const at = planks(rayAt(q.x0, q.y0), 22)
+      if (at || E.easy || saved.assist) E.found = at || V3(4.36, TOP, seam(4.36))
+    } }
+  } },
   { id: 'run', when: () => H.on && E.run, hit: () => .001, tap: () => { E.gone = true } },
-  { id: 'hold', when: () => H.on && E.reach, hit: () => .001, grab: () => { E.holding = true; play('grip', { at: [4.4, -.4, -1.8], g: 1 }); buzz([18, 30, 18]); return { move() {}, up() { E.holding = false } } } },
+  { id: 'hold', exact: true, when: () => H.on && E.reach, hit: (r, x, y) => saved.assist || onHand(x, y) ? .001 : null, grab: gripping },
+  { id: 'wall', when: () => H.on && E.reach && !E.holding, hit: () => 9, tap: () => {
+    if (++E.misses < 2) return
+    // he holds it up a little higher, into the light
+    E.misses = 0; H.moveTo.set(.03, .06, .03); wait(1.1).then(() => { if (!H.seek) H.moveTo.set(0, 0, 0) })
+    tip('Press on Ravi’s hand and hold it', Infinity)
+  } },
   { id: 'receiver', when: () => H.on && E.receiver, hit: () => .001, tap: () => { E.lifted = true } }
 ])
 
 // ---- the evening ---------------------------------------------------------
 export async function evening() {
-  for (let k in E) delete E[k]; Object.assign(E, { k: .8, tries: 0, taps: [] }); G.phase = 'hut'
+  for (let k in E) delete E[k]; Object.assign(E, { k: .8, tries: 0, taps: [], misses: 0 }); G.phase = 'hut'
   let there = loadHutNow(), slow = false; await titleCard('2150', 'Pulau Tekong · Firing range. I’m Lee. My buddy Ravi and I had sneaked out for a smoke.', 3.6); there.then(v => { slow = v ? 'yes' : 'no' }); await until(() => slow, 14); if (slow !== 'yes') return
   warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.6 }); pose('lean'); light({ moon: .30, spill: .22 }); Object.assign(W.L, W.T); resetRig('hut')
   level('fan', 0, .1); level('zinc', 1, 1.2); level('rain', .7, 1); level('rainOut', 0, .1); level('night', .8, 1); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .9 })
@@ -297,10 +352,10 @@ async function promise() {
       tip('Hold on until he finishes', Infinity)
       buzz([12, 70, 12])
     }
-    if (!!E.holding !== grip) { grip = !!E.holding; H.clasp = grip; H.tilt = grip ? -.035 : -.12; H.brow = grip ? .65 : -.9; if (grip) { reminded = false; untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy) break; releasedAt = clock.now; reminded = false; offer(); if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
-    if (!grip && !busy && !held && clock.now - t0 > 2.6 && !told) { told = true; tip('Hold his hand', Infinity) }
+    if (!!E.holding !== grip) { grip = !!E.holding; H.clasp = grip; H.curlTo = grip ? .62 : 0; H.tilt = grip ? -.035 : -.12; H.brow = grip ? .65 : -.9; if (grip) { reminded = false; untip(); held++; rig.shake = .12; clasp() } else { if (said >= 3 && !busy && !E.slipped) break; releasedAt = clock.now; reminded = false; offer(); if (E.slipped) tip(saved.assist ? 'Tap his hand to hold it' : 'Hold his hand', Infinity); else if (!busy) { busy = true; ravi('h_dont', .3).then(() => { busy = false }) } } }
+    if (!grip && !busy && !held && clock.now - t0 > 2.6 && !told) { told = true; tip(saved.assist ? 'Tap his hand to hold it' : 'Hold his hand', Infinity) }
     if (grip && !busy && said < 3) { busy = true; lines[said++]().then(() => { busy = false }) }
-    if (said >= 3 && !busy) { if (!grip) break; if (!E.whistled) { E.whistled = clock.now; play('whistle', { at: GATE, g: .8, ref: 4 }); caption('(Last parade.)', '', 2.4, 2) } else if (clock.now - E.whistled > 3.4 && !E.tipped) { E.tipped = true; tip('Let go', Infinity) } }
+    if (said >= 3 && !busy && !(E.slipped && !grip)) { if (!grip) break; if (!E.whistled) { E.whistled = clock.now; play('whistle', { at: GATE, g: .8, ref: 4 }); caption('(Last parade.)', '', 2.4, 2) } else if (clock.now - E.whistled > 3.4 && !E.tipped) { E.tipped = true; tip(saved.assist ? 'Tap to let go' : 'Let go', Infinity) } }
   }
   // the torch goes with you
   E.reach = false; untip(); drop(); buzz(24); play('grip', { at: [4.4, -.4, -1.8], g: .5, rate: .8 }); await wait(.5); play('torch', { at: [4.6, -.6, -1.7], g: .6 }); H.beamTo = 0; rig.oy += .1; await wait(.7); await go('across', 1.1)
@@ -329,37 +384,119 @@ async function promise() {
 }
 /** His palm, at the bottom of the drain (printed by hut.py). */
 const HAND = [4.39, -.36, -1.67]
-// The search party has the stretcher. Lee must keep his buddy still while they get it under him.
-export async function steadyRavi() {
-  E.reach = true; E.holding = false; E.rescuing = true
-  const grip = () => reach(() => ({ at: V3(...HAND), up: V3(.2,1,.2), sx:.16, sy:-.1, sz:-.12 }), 'grip', 'm')
-  const prompt = () => tip('Hold Ravi’s hand while they slide the stretcher under him', 9999)
-  prompt()
-  let held = 0, last = clock.now, warned = false, slide = false
-  while (held < 5) {
-    await wait(.04)
-    const now = clock.now
-    if (E.holding) {
-      if (!H.clasp) { H.clasp = true; grip(); untip() }
-      held += now - last
-      if (!slide && held > .6) {
-        slide = true
-        play('drag',{at:[4.35,-.5,-1.6],g:1.3})
-        caption('(The stretcher scrapes against the concrete.)','',2.5,2)
-      }
-      if (!warned && held > 2) {
-        warned = true; H.glance = -.6; buzz([25,80,30]); rig.shake = .14
-        play('h_dont',{at:[6,1,-3],ref:4,g:1.9})
-        caption('Don’t leave me here!', 'Behind you, in Ravi’s voice', 2.7, 0)
-      }
-    } else if (H.clasp) {
-      H.clasp = false; drop(); prompt()
-    }
-    last = now
+// ---- the search -------------------------------------------------------------
+/** Out past the sandbags, on the side Sergeant is searching. */
+export const TREES = [-6, 1.7, -6]
+/** Two weak strikes on the underside of the boards. The rain standing on them jumps, and for a moment there are knuckles in the gap. */
+async function weak(g = .62) {
+  for (let i = 0; i < 2; i++) {
+    play('knock2', { at: [4.36, -.25, seam(4.36)], g, rate: .84, lp: 1250, ref: 1.3, wet: .2 })
+    H.jump = 1; E.struckAt = clock.now; buzz(9); await wait(.46)
   }
-  E.reach = E.rescuing = false
-  H.clasp = false; H.glance = 0; untip(); drop()
+}
+/** His fist under the gap. It comes up to the wood with each strike, then slips back under the board where nobody can see it. */
+const under = () => { const t = clock.now - (E.struckAt ?? -9), k = t < .08 ? t / .08 : Math.exp(-max(0, t - .20) * 4.2); fist.at.set(4.40, -.24 + .14 * k, seam(4.40) + .006 + .17 * (1 - k)) }
+const showFist = on => { Object.assign(fist, on ? { on: true, k: 1, open: 0, bare: true, pull: [-.9, -.9], show: [false, false], hold: under } : { on: false, k: 0, bare: false, hold: null }); if (on) { fist.arm.set(.10, -1, .05); fist.up.set(1, 0, .15) } }
+const pair = async (at, o) => { for (let i = 0; i < 2; i++) { play('knock2', { at, g: 1.5, ref: 6, ...o }); await wait(.39) } }
+
+/** Somebody answered twice. The torch is the player's now, and nothing here says which of them is Ravi. */
+export async function answers() {
+  Object.assign(E, { search: false, found: null, aimed: false, easy: !!saved.assist, to: V3(2.7, .05, -2.55), close: true, ray: V3(-1, -.3, -.1) })
+  await wait(.9)
+  await pair(TREES); caption('Two knocks.', '', 1.9, 0)
+  go('search', 1.5); H.beamAt.set(5.45, .88, -2.0); H.beamAim.copy(E.to); H.beamTo = 1.35
+  await wait(.75)
+  wetPlanks(true); showFist(true)
+  weak(.8); await wait(.8); caption('Two more.', '', 1.9, 0); await wait(.5)
+  E.search = true
+  tip(E.easy ? 'Drag the torch to find him, or tap to climb down' : 'Drag the torch. Find him.', 8)
+  const start = clock.now, trees = V3(...TREES).sub(V3(...ST.search.p)).normalize()
+  let last = start, clean = start + 1.5, beat = start + 2.9, dwell = 0, far = 0, spoken = 0, lamp = start + 6.5, asked = 0
+  while (!E.found) {
+    await wait(.03)
+    const now = clock.now, dt = now - last; last = now
+    H.beamAim.lerp(E.to, 1 - Math.exp(-dt * 13))
+    // held low the torch lights the ground; lifted, it reaches the targets and the trees
+    H.beamAt.y = E.close ? .88 : 1.42; H.beamTo = E.close ? 1.35 : 3.4
+    dwell = E.aimed && E.close && onWood(H.beamAim).off < .10 ? dwell + dt : max(0, dwell - dt * 2)
+    if (dwell > 1.25) { E.found = onWood(H.beamAim).at; break }
+    far = E.aimed && !E.close && E.ray.dot(trees) > .955 ? far + dt : 0
+    if (far > .4 && !spoken) {
+      // It has one thing left to try, and he has heard it before. After that there is nothing in the trees at all.
+      spoken = now; play('h_leg', { at: TREES, ref: 6, g: 2.1 }); caption('My leg. Lee, my leg!', 'In the trees', 2.8, 0)
+      level('night', .05, .5)
+    }
+    if (!spoken && now > clean) { clean = now + 5.2; pair(TREES, { g: 1.35 }) }
+    if (now > beat) { beat = now + 3.3; weak() }
+    if (now > lamp) { lamp = now + 8; medicLooks() }
+    if (!asked && now - start > 13) { asked = 1; tip('Touch the wood', 9) }
+    if (!E.easy && now - start > 20) { E.easy = true; tip('Tap to climb down to him', Infinity) }
+  }
+  E.search = false; E.hunted = clock.now - start; untip(); H.medicOn = 0
+  // His palm goes down on the wood, and the next strike comes up through it.
+  const at = E.found.clone(); at.x = clamp(at.x, 4.32, 4.44); at.z = clamp(at.z, seam(at.x) - .11, seam(at.x) + .11)
+  H.beamAt.set(5.05, .86, -2.1); H.beamAim.copy(at); H.beamTo = 1
+  go('signal', .85); await wait(.3)
+  reach(() => ({ at: V3(at.x, TOP + .006, at.z), up: V3(0, 1, 0), sx: .17, sy: -.36, sz: -.02 }), 'relax', 'm')
+  await wait(.4); play('tap', { at: at.toArray(), g: .6, rate: .7 })
+  await wait(.6)
+  play('knock2', { at: [at.x, 0, at.z], g: 1.5, rate: .9, ref: 1.2 }); H.jump = 1.25; E.struckAt = clock.now; buzz([26, 40, 26]); rig.shake = .2
+  caption('Under my hand.', '', 1.7, 0)
+  await wait(1.05); drop()
+}
+/** The medic's lamp comes over your shoulder, crosses the boards and stays on the gap a moment. */
+async function medicLooks() {
+  H.medicAt.set(6.3, 1.5, -1.2); H.medicOn = 1.7
+  for (let i = 0; i <= 40 && E.search; i++) { const k = smooth(i / 40); H.medicAim.set(5.1 - .74 * k, .02, -1.2 + (seam(4.36) + 1.2) * k); await wait(.035) }
+  await wait(1.6); H.medicOn = 0
+}
+export const endSearch = () => { wetPlanks(false); showFist(false) }
+
+// ---- the stretcher -----------------------------------------------------------
+const PLACED = [0, 1.3, 2.6, 3.9, 5.2]   // seconds of holding still. At each of them the stretcher is a hand further under him.
+/** The search party has the stretcher. Lee keeps his buddy still while they get it under him, and something behind him asks him not to. */
+export async function steadyRavi() {
+  Object.assign(E, { reach: true, holding: false, rescuing: true, slipped: false, misses: 0 })
+  const easy = () => !!saved.assist, look0 = ST.edge.look; ST.edge.look = [1.3, .5, .35]
+  // Wrist to wrist this time. The arm stays where it is when Lee turns his head.
+  // Palm to palm, so that Ravi's fingers have something to close on.
+  const from = V3(.20, -.12, -.12).applyMatrix4(cam.matrixWorld), wrist = V3(4.29, -.50, -1.74)
+  const take = () => reach(() => { const at = wrist.clone(); at.y += H.lift; return { at, up: V3(.1, 1, .2), arm: from.clone().sub(at) } }, 'grip', 'm')
+  const open = () => reach(() => { const at = V3(4.50, -.16, -1.93); return { at, up: V3(0, 1, -.3), arm: from.clone().sub(at) } }, 'palm', 'p')
+  tip(easy() ? 'Tap Ravi’s hand to hold it' : 'Hold Ravi’s hand while they slide the stretcher under him', Infinity)
+  let held = 0, safe = 0, last = clock.now, freed = last, asked = true, lost = 0, voice = null, spoke = 0, scrape = null, next = 0
+  while (held < PLACED[4]) {
+    await wait(.04)
+    const now = clock.now, dt = now - last; last = now
+    if (rig.grab && E.gazed && now - E.gazed > .55) rig.grab = false   // his eyes come back to Ravi on their own
+    if (E.holding) {
+      if (!H.clasp) { H.clasp = true; H.seek = false; H.moveTo.set(0, 0, 0); H.curlTo = lost ? 1 : .7; H.brow = .65; H.glance = 0; take(); untip(); next = now + .35 }
+      held += dt
+      if (now > next) { next = now + .92; scrape = play('drag', { at: [4.35, -1.1, -1.6], g: 1.25, rate: .92 }); if (held < 1.2) caption('(The stretcher scrapes against the concrete.)', '', 2.2, 2) }
+      if (held >= PLACED[safe + 1]) { safe++; H.liftTo += .008; rig.jolt = .3; play('clack', { at: [4.2, -1.1, -1.6], g: .35, rate: .7 }) }
+      if (!spoke && held > 1.9) {
+        // It has only ever had his words. His mouth stays shut, and his fingers close.
+        spoke = now; voice = play('h_dont', { at: [5.5, 1, -3.4], ref: 4, g: 1.9 }); caption('Don’t leave me here!', 'Behind you, in Ravi’s voice', 2.7, 0)
+        H.glance = -.6; H.brow = .9; H.curlTo = 1.15; buzz([25, 80, 30]); rig.jolt = .7; rig.shake = .12
+      }
+      if (spoke && now - spoke > 2.4 && H.curlTo > 1) { H.curlTo = .8; H.glance = 0; H.brow = .5 }
+    } else {
+      if (H.clasp) {   // everything stops except his hand
+        H.clasp = false; H.seek = true; H.curlTo = .15; H.brow = -.9; H.glance = .12; held = PLACED[safe]; freed = now; asked = false
+        scrape?.stop(.05); if (spoke && now - spoke < 2.6) { voice.stop(.05); uncaption() } play('grip', { at: [4.4, -.4, -1.8], g: .45, rate: .8 }); buzz(12)
+        if (!E.slipped) lost++
+        open()
+      }
+      if (!asked && now - freed > .7) { asked = true; tip(easy() ? 'Tap his hand to take it again' : 'Take his hand again', Infinity) }
+    }
+  }
+  // What he does with his hand is the only answer he gives.
+  E.reach = false; untip(); scrape?.stop(.1); H.glance = 0; H.brow = .5; rig.grab = false; E.let = lost
+  await wait(.35)
+  if (!lost) for (let i = 0; i < 2; i++) { H.curlTo = 1.25; rig.jolt = .45; buzz(34); await wait(.30); H.curlTo = .62; await wait(.36) }
+  else { H.curlTo = 1.25; H.moveTo.set(.02, .035, .015); rig.jolt = .5; buzz([20, 40, 90]); await wait(1.3) }
+  E.rescuing = false; ST.edge.look = look0; E.kept = () => { H.clasp = false; H.curlTo = 0; H.moveTo.set(0, 0, 0); drop() }
 }
 export const quit = () => { if (H.on) leave() }
-export function leave() { fist.hold = null; fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
+export function leave() { endSearch(); ST.edge.look = [.45, .5, .35]; H.medic = H.medicOn = 0; fist.hold = null; fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
 

@@ -1,15 +1,15 @@
 // Touch. Finds what is under the finger and lets the hand do the obvious thing with it.
 import { Quaternion, Vector3 } from 'three'
 import { scene, cam, obj, pics } from './gfx'
-import { W, V, pic, book, rayAt, onPlane, hitBox, dialAt, dialPoint, pagePoint, holdPencil, flip } from './world'
+import { W, V, pic, book, rayAt, onPlane, hitBox, dialAt, dialPoint, pagePoint, holdPencil, flip, screen, across, nearest } from './world'
 import * as paper from './paper'
-import { rig, go, look, ST, clamp, smooth, turnTo } from './rig'
+import { rig, go, look, ST, clamp, smooth, turnTo, lens } from './rig'
 import { hand, reach, drop } from './hand'
 import { play, line, A } from './audio'
-import { G } from './state'
+import { G, saved } from './state'
 import { caption, tip } from './ui'
 import { clock, wait } from './clock'
-import { lay, slide, carry, DESK } from './match'
+import { lay, slide, carry, DESK, fist } from './match'
 const { abs, min, max, exp, hypot, PI, floor } = Math
 /** The story listens here. */
 export const on = { knock() {}, tick() {}, lift() {}, hang() {}, digit() {}, unbolt() {}, open() {}, find() {}, rubbed() {}, page() {}, title() {}, murmur() {}, switch() {}, locked() {}, press() {}, look() {}, pull() {}, any() {}, lever() {}, dab() {}, shut() {}, other() {}, dust() {}, take() {}, push() {}, tapped() {}, retryCall() {} }
@@ -74,13 +74,67 @@ const PW = paper.PAGE[0], PH = paper.PAGE[1]
 export const boxAt = i => ({ x: 650, y: paper.row(i) - 12 })
 export const bookPoint = r => { let p = onPlane(r, 1, book.y + .015); return p && { u: (p.x - book.x) / book.w + .5, v: (p.z - book.z) / book.h + .5, p } }
 export const rollPage = { base: null, page: null, ticks: [], smudge: 0, seven: 0 }
+// ---- the one row that matters ---------------------------------------------
+const LINE = 628   // Ravi's row, through the middle of his box
+const inset = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa' + k)) || 0
+/** Lee leans over Ravi's line until a thumb can tell the name from the box. The count, the pencil and a clear strip for the
+ *  instruction stay in the same view: above the page on an upright phone, beside it on one held sideways. */
+export function frameRow() {
+  const wide = innerWidth > innerHeight, t = Math.tan(lens() * PI / 360), unit = book.w / PW
+  let s, x, y, u   // css pixels to one unit of the page, and where on the screen the unit (u, 898) goes: the line with the count
+  if (wide) {
+    s = .54; u = 0; x = min(max(innerWidth * .32, 150 + inset('l')), innerWidth - 748 * s - inset('r')); y = innerHeight - 24 - inset('b')
+    document.documentElement.style.setProperty('--margin', x + 'px')
+  } else {
+    const top = 62 + inset('t'), low = innerHeight - 88 - inset('b')
+    s = min(innerWidth / 668, (low - top) / 850); u = 384; x = innerWidth / 2; y = low - .35 * max(0, low - top - 860 * s)
+  }
+  const a = 1.351, f = V(0, -Math.sin(a), -Math.cos(a)), up = V(0, Math.cos(a), -Math.sin(a)), far = unit * innerHeight / (2 * t * s)
+  const ray = f.clone().addScaledVector(V(1, 0, 0), (x / innerWidth * 2 - 1) * t * cam.aspect).addScaledVector(up, (1 - 2 * y / innerHeight) * t)
+  const p = pagePoint(u / PW, 898 / PH).addScaledVector(ray, -far)
+  ST.decide = { p: p.toArray(), at: p.clone().add(f).toArray(), look: [.05, .06, .05] }
+}
+export const lean = (secs = 1.2) => { frameRow(); return go('decide', secs) }
+/** The phone was turned while he was bent over the row. */
+export function reframe() { if (rig.at !== 'decide') return; frameRow(); rig.p.set(...ST.decide.p); rig.ox = rig.oy = 0; if (rig.from) rig.from.b.copy(rig.p) }
+/** What is under the finger on Ravi's line: 'name', 'box' or nothing. Both are measured in pixels from the ink, and the strip
+ *  between them belongs to neither. slack: how far a thumb may drift without letting go. */
+export function choiceAt(x, y, slack = 0) {
+  const q = bookPoint(rayAt(x, y)); if (!q) return ''
+  const at = (u, v) => screen(pagePoint(u / PW, v / PH)), gap = (a, b, n) => hypot(a.x - b.x, a.y - b.y) / n
+  const sx = gap(at(600, LINE), at(700, LINE), 100), sy = gap(at(650, LINE - 50), at(650, LINE + 50), 100), u = q.u * PW
+  if (abs(q.v * PH - LINE) * sy > min(24, 62 * sy * .72) + slack) return ''
+  if (u > 650 - max(34, 23 / sx) - slack / sx && u < PW + 6) return 'box'
+  return u > 44 && u < 482 + slack / sx ? 'name' : ''
+}
+const row = { on: '' }
+/** The pencil goes to whichever he means, and the ink under it darkens, before anything is decided. */
+function mean(what) {
+  if (row.on === what) return; row.on = what; drawRoll()
+  if (what) { const b = what === 'box' ? [654, 624] : [470, 634]; penHold(); pen.tu = b[0] / PW; pen.tv = b[1] / PH; pen.tup = .004 } else penRest()
+}
+const choosing = () => G.deciding && !G.verdict || G.paradeChoice && !G.morningAnswer
+function deciding(p) {
+  const what = choiceAt(p.x0, p.y0); let live = !!what
+  if (live) { mean(what); buzz(8); play('tap', { at: [1.46, .78, .45], g: .22, rate: 1.4 }) }
+  return {
+    move(x, y) { if (live && choiceAt(x, y, 9) !== what) { live = false; mean('') } },   // sliding away is how to say no
+    up(q) {
+      mean(''); if (!live || q?.cancelled || !choosing()) return
+      if (G.paradeChoice) G.morningAnswer = what === 'name' ? 'ask' : 'tick'; else G.verdict = what === 'name' ? 'missing' : 'present'
+      buzz(18)
+    }
+  }
+}
 const copy = c => { let d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d }
 export function newRoll(ticks, morning = false) { let r = rollPage; r.base = paper.roll([], morning); r.total = ticks.every(t => t); r.page = copy(r.base); r.ticks = ticks.slice(); r.smudge = r.seven = 0; drawRoll(); return r.page }
 export function drawRoll(fresh = -1, k = 1) {
   let r = rollPage, g = r.page.getContext('2d'); g.drawImage(r.base, 0, 0)
   if (G.deciding || G.paradeChoice) {
-    g.save(); g.fillStyle = 'rgba(172,65,20,.15)'; g.fillRect(102,599,400,56)
-    g.strokeStyle = '#872f1b'; g.lineWidth = 4; g.strokeRect(617,600,66,55); g.restore()
+    g.save(); g.fillStyle = row.on === 'name' ? 'rgba(120,34,12,.42)' : 'rgba(172,65,20,.15)'; g.fillRect(102,599,400,56)
+    if (row.on === 'name') { g.fillStyle = '#5d1a0e'; g.fillRect(122,650,346,5) }
+    if (row.on === 'box') { g.fillStyle = 'rgba(120,34,12,.42)'; g.fillRect(617,600,66,55) }
+    g.strokeStyle = row.on === 'box' ? '#5d1a0e' : '#872f1b'; g.lineWidth = row.on === 'box' ? 8 : 4; g.strokeRect(617,600,66,55); g.restore()
   }
   if (G.secondMark) paper.tick(g, 578, boxAt(5).y, G.secondMark, '#342b26')
   if (G.phase === 'roll' && G.verdict === 'missing') paper.write(g,'MISSING',476,638,25,'form','#84291f')
@@ -109,7 +163,7 @@ function stepPen(dt) {
   if (rubs?.alone) { if (rig.at === 'book' && book.top === 1) stepRub(dt); else endRub() } offer()
   let k = 1 - exp(-dt * 13); pen.u += (pen.tu - pen.u) * k; pen.v += (pen.tv - pen.v) * k; pen.up += (pen.tup - pen.up) * k
   if (writing) { let w = writing; w.k = min(1, w.k + dt * 2.6); let b = boxAt(w.i), a = min(1, w.k * 2.6), c = max(0, (w.k - .38) / .62), x = b.x - 20 + 15 * a + (c ? 33 * c : 0), y = b.y - 2 + 20 * a - 46 * c; pen.u = pen.tu = x / PW; pen.v = pen.tv = y / PH; pen.up = .0006; pen.tup = .0006; drawRoll(w.i, w.k); if (w.k === 1) { rollPage.ticks[w.i] = 1; drawRoll(); writing = null; pen.tup = .018 } }
-  if (pen.on) pen.p = pencilAt(pen.u, pen.v, pen.up, pen.rub); else if (pen.lay) { let top = book.sheets[book.top]; if (top && top.canvas === rollPage.page && top.f < .05) holdPencil(pagePoint(.93, .86, .005), V(-.04, .012, -1)); else holdPencil(pagePoint(1.10, .86, -.012), V(.06, .01, -1)) } else holdPencil(null, UP, false)
+  if (pen.on) pen.p = pencilAt(pen.u, pen.v, pen.up, pen.rub); else if (pen.lay) { let top = book.sheets[book.top]; if (top && top.canvas === rollPage.page && top.f < .05) holdPencil(pagePoint(rig.at === 'decide' ? .915 : .93, .86, .005), V(-.04, .012, -1)); else holdPencil(pagePoint(1.10, .86, -.012), V(.06, .01, -1)) } else holdPencil(null, UP, false)
 }
 /** The rubber end of the pencil on Ravi's tick. Holding still is enough, because his hand rubs by itself; scrubbing is faster.
  *  Past half way he finishes it whether the finger stays or not, so a tick that looks gone is gone. A swipe that only starts here turns the page. */
@@ -332,15 +386,22 @@ function dutyPhone(p) {
     }
   }
 }
+/** Ravi's closed hand, from the knuckles back over the cuff. */
+const knuckles = () => [.125, .055, -.05].map(k => fist.at.clone().addScaledVector(fist.arm, -k))
+const onFist = (x, y) => { const k = knuckles(); return nearest(x, y, k) < clamp(across(k[1], .062), 38, 88) }
+/** Lee's fingers go under Ravi's and ease them open. They never cover what is inside. */
+function prise() { handOff = Infinity; reach(() => ({ at: fist.at.clone().addScaledVector(fist.arm, -.10).addScaledVector(fist.up, .01), up: V(.6, .6, .6), sx: .12, sy: -.30, sz: .06 }), 'grip', 'i') }
 const TARGETS = [
   { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },
   ...cupboards.map(([x,z],i)=>({id:'padlock'+i,when:free,hit:box(x,.97,z,i<4?.09:.56,1.8,i<4?.56:.09),tap:()=>testLock(i,x,z)})),
-  { id: 'checkHand', when: () => G.checkHand, hit: () => .001,
+  { id: 'checkHand', exact: true, when: () => G.checkHand, hit: (r, x, y) => saved.assist || onFist(x, y) ? .001 : null,
     grab: () => {
-      G.openingHand = true
-      return {move(){}, up(){ G.openingHand = false }}
+      G.openingHand = true; prise(); buzz(9)
+      // With the wide touch setting one tap is enough. He finishes it by himself.
+      return {move(){}, up(q){ if (saved.assist && !q.cancelled) return; G.openingHand = false; letGo(.2) }}
     }
   },
+  { id: 'offHand', when: () => G.checkHand, hit: () => .002, tap() {} },   // a miss is only a miss. Nobody walks away from the bed
   { id: 'answerLee', when: () => G.answerNow, hit: () => 0,
     tap: () => { G.triedAnswer = true; G.answerNow = false; buzz(12) } },
   { id: 'watchPhone', when: () => G.watch === 'lift' || G.watch === 'drop', hit: box(1.72, .87, .26, .36, .28, .34), grab: dutyPhone, tap: () => { if (G.watch === 'lift') lift() } },
@@ -364,14 +425,7 @@ const TARGETS = [
   { id: 'push', when: () => free() && G.match === 'pocket', at: ['gap'], hit: () => .001, grab: pushing },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() },
   { id: 'putback', when: () => L && L.to, hit: () => 0, tap: putBack },
-  { id: 'decision', when: () => G.deciding && !G.verdict || G.paradeChoice && !G.morningAnswer, at: ['book'],
-    hit: r => { const q = bookPoint(r); return q && Math.abs(q.v * PH - 628) < 49 && q.u > 0 && q.u <= 1 ? .001 : null },
-    tap: p => { const q = bookPoint(rayAt(p.x0,p.y0)); if (q) {
-      if (G.paradeChoice) G.morningAnswer = q.u < .68 ? 'ask' : 'tick'
-      else G.verdict = q.u < .68 ? 'missing' : 'present'
-      buzz(18)
-    } }
-  },
+  { id: 'decision', exact: true, when: choosing, at: ['decide'], hit: (r, x, y) => choiceAt(x, y) ? .001 : null, grab: deciding },
   { id: 'tick', when: () => G.phase === 'roll' || G.phase === 'last' && rig.at === 'book', at: ['book'], hit: r => { let q = bookPoint(r); if (!q || q.u < -.02 || q.u > 1.04) return null; let i = Math.round((q.v * PH + 12 - paper.row(0)) / 62); if (i < 0 || i > 7 || q.v < .26) return null; TARGETS.row = i; return .01 }, tap: () => on.tick(TARGETS.row) },
   { id: 'rub', when: () => G.phase === 'night' && free() && !G.corrected && book.sheets[book.top]?.canvas === rollPage.page && book.sheets[book.top].f < .05, at: ['book'], hit: r => { let q = bookPoint(r), b = boxAt(5); return q && abs(q.u - b.x / PW) < .12 && abs(q.v - b.y / PH) < .052 ? .01 : null }, grab: rubbing },
   { id: 'page', when: () => free() && G.phase !== 'last', at: ['book'], hit: box(1.40, .78, .475, .26, .04, .36), grab: paging },
@@ -422,7 +476,7 @@ function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at
 const corridorTargets = new Set(['follow','in', 'count42', 'count43', 'count44', 'd42', 'd43', 'knockout', 'putback'])
 export function pick(x, y) {
   let best = null, bd = Infinity
-  for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (G.phase === 'night' && ST[rig.at].out && !corridorTargets.has(t.id)) continue; if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
+  for (let [ox, oy, pen_] of [[0, 0, 0], [0, 14, .25], [0, -14, .25], [14, 0, .25], [-14, 0, .25]]) { let r = rayAt(x + ox, y + oy); for (let t of TARGETS) { if (t.exact && (ox || oy)) continue; if (G.phase === 'night' && ST[rig.at].out && !corridorTargets.has(t.id)) continue; if (t.when && !t.when()) continue; if (t.at && !ready(t)) continue; let h = t.hit(r, x + ox, y + oy); if (h == null || h !== h) continue; if (h + pen_ < bd) { bd = h + pen_; best = t } } if (best && !ox && !oy) break }
   return best
 }
 
@@ -460,4 +514,4 @@ export function stepTouch(dt) {
   A.muffle += ((G.pressing ? 1 : rig.at === 'gap' ? .7 : rig.at === 'door' ? .25 : 0) - A.muffle) * (1 - exp(-dt * 6)); A.inside = smooth(abs(W.door) / 1.2)
   if (clock.now > handOff) { drop(); handOff = Infinity }
 }
-export function resetTouch() { ptr = null; spin = null; writing = null; pulled = null; handOff = 0; lay(''); pen.on = pen.lay = pen.rub = pen.offer = false; rubs = null; W.dial = 0; if (L) { L.m.material.uniforms.probe.value.copy(L.pr); L.parent.add(L.m); L.m.position.copy(L.p0); L.m.quaternion.copy(L.q0); L = null } G.lifted = null; drop(); W.held = false }
+export function resetTouch() { ptr = null; row.on = ''; spin = null; writing = null; pulled = null; handOff = 0; lay(''); pen.on = pen.lay = pen.rub = pen.offer = false; rubs = null; W.dial = 0; if (L) { L.m.material.uniforms.probe.value.copy(L.pr); L.parent.add(L.m); L.m.position.copy(L.p0); L.m.quaternion.copy(L.q0); L = null } G.lifted = null; drop(); W.held = false }

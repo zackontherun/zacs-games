@@ -38,6 +38,11 @@ export const ST = {
   draw: { p: [1.00, 1.17, .50], at: [.40, .985, .14], look: [.16, .17, .15], hut: 1 },
   hutout: { p: [1.45, 1.55, -1.95], at: [6, 1.1, -2.5], look: [.6, .5, .5], hut: 1, mid: [1.35, 1.5, -.9] },
   signal: {p:[4.93,.68,-2.26], at:[4.4,.07,-2.21], look:[.32,.38,.3], hut:1},
+  // From the camp side of the drain: the planks, the targets and the trees behind them in one view.
+  bank: { p: [6.35, 1.55, -2.30], at: [1.2, .72, -2.85], look: [.4, .4, .3], hut: 1 },
+  search: { p: [5.55, 1.24, -2.06], at: [1.2, -.20, -2.72], look: [.12, .10, .10], hut: 1 },
+  leaving: { p: [6.45, 1.50, -1.95], at: [4.25, .16, -2.24], look: [.3, .3, .3], hut: 1 },
+  leavingOn: { p: [7.35, 1.52, -1.80], at: [4.25, .20, -2.24], look: [.3, .3, .3], hut: 1 },
   plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
   across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
   edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
@@ -74,6 +79,8 @@ export function turnTo(x, y, z, k = 1) {   // a glance the player can always ove
   let [lx, up, dn] = ST[rig.at].look, lean = lx < 5, yaw = near(atan2(-(x - rig.p.x), -(z - rig.p.z)), rig.yaw + rig.ox) - rig.yaw, pitch = asin(clamp((y - rig.p.y) / hypot(x - rig.p.x, y - rig.p.y, z - rig.p.z), -1, 1)) - rig.pitch
   if (lean) { yaw = clamp(yaw, -lx * .8, lx * .8); pitch = clamp(pitch, -dn * .8, up * .8) } rig.glance = { yaw, pitch, k, t: lean ? 1.2 : 3 }
 }
+/** The lens before any close-up, exactly as step() sets it. */
+export const lens = () => naturalFov() * (cam.aspect > 1 ? .8 : 1)
 const naturalFov = () => cam.aspect > 1 ? 60 : clamp(66 + (.46 - cam.aspect) * 60, 60, 74)
 export function step(dt) {
   let s = ST[rig.at]; rig.phase += dt

@@ -12,12 +12,12 @@ const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 // Every light is a colour the game can change at any moment. Baking did the hard part.
 export const U = {
   lamp: { value: v3() }, corr: { value: v3() }, moon: { value: v3() }, tube: { value: v3() }, spill: { value: v3() }, amb: { value: v3() },
-  lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
+  lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, medicAt: { value: v3() }, medicTo: { value: v3(0, 0, -1) }, medic: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
   feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 }, dawn: { value: 0 },
   away: { value: v3(1, 1, 0) }, res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, bare: { value: 0 }, tDet: { value: null }
 }
 const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare;
+uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform vec3 medicAt,medicTo;uniform float medic;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare;
 `
 const POST = `
 vec3 grade(vec3 c){
@@ -88,6 +88,12 @@ float weight=smoothstep(.51,.625,position.y)*(1.-smoothstep(.30,.335,position.z)
 float weight=smoothstep(.59,.73,p.y)*(1.-smoothstep(.125,.23,p.x));
 float handWeight=smoothstep(.20,.38,p.x)*smoothstep(.69,.86,p.y);
 p+=handWeight*vec3(.021,.032,.012)*gesture.y;
+// offer.x closes the fingers across the palm. offer.yzw moves the hand, from the elbow up.
+vec3 knuckle=vec3(.416,.935,.08),across=vec3(-.483,.833,-.269),fp=position-knuckle;
+float finger=smoothstep(-.012,.045,dot(fp,vec3(.865,.406,-.296)))*step(.3,position.x)*step(.8,position.y);
+float fa=offer.x*finger,fc=cos(fa),fs=sin(fa);vec3 fd=p-knuckle;
+p=knuckle+fd*fc+cross(across,fd)*fs+across*dot(across,fd)*(1.-fc);n=n*fc+cross(across,n)*fs+across*dot(across,n)*(1.-fc);
+p+=handWeight*offer.yzw;
 #else
 float weight=smoothstep(.464,.545,p.y)*smoothstep(.12,.25,p.z);
 #endif
@@ -244,6 +250,11 @@ void main(){
   if(torchAt.y>.9) spot*=mix(.025,14.*smoothstep(.993,.999,c),smoothstep(3.,7.,-P.z));
 #endif
   irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
+#ifdef HUT
+  // the medic's lamp, colder than yours
+  if(medic>.004){vec3 M=medicAt-P;float m2=dot(M,M);M*=inversesqrt(m2);float mc=dot(-M,medicTo);
+    irr+=vec3(.74,.88,1.)*medic*(smoothstep(.955,.988,mc)+.07*smoothstep(.75,.96,mc))*max(0.,dot(bn,M))/(m2*.30+.35);}
+#endif
   vec3 col=alb*irr;
 #ifdef RANGE_VISITOR
   float rim=pow(1.-clamp(dot(n,V),0.,1.),2.);

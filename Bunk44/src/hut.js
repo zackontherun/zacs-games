@@ -6,11 +6,15 @@ import { W, fig } from './world'
 import * as paper from './paper'
 import { hand } from './hand'
 import { rig, smooth, clamp } from './rig'
-import { stick, forHut } from './match'
+import { stick, forHut, tube } from './match'
 const { sin, cos, exp, random, max, min, PI, abs } = Math
 const V3 = (x, y, z) => new Vector3(x, y, z), POSES = ['lean', 'sit', 'fallen', 'slump']
 /** What is true in there: which of his four poses is showing, how strong each light is, and where the fire is. */
-export const H = { on: false, ready: null, ok: false, pose: '', extra: false, box: false, flame: 0, flameTo: 0, at: V3(.9, 1, .5), ember: 0, emberTo: 0, beam: 0, beamTo: 0, beamAt: V3(4.42, -1.22, -1.46), beamAim: V3(4.02, -.60, -1.78), rain: 1, handset: true, torch: true, morning: false, expo: 2.6, stick: 0 }
+export const H = { on: false, ready: null, ok: false, pose: '', extra: false, box: false, flame: 0, flameTo: 0, at: V3(.9, 1, .5), ember: 0, emberTo: 0, beam: 0, beamTo: 0, beamAt: V3(4.42, -1.22, -1.46), beamAim: V3(4.02, -.60, -1.78), rain: 1, handset: true, torch: true, morning: false, expo: 2.6, stick: 0,
+  // his hand in the drain: how far the fingers are closed, where the hand is moved to, and whether it is feeling about for yours
+  curl: 0, curlTo: 0, move: V3(0, 0, 0), moveTo: V3(0, 0, 0), seek: false, lift: 0, liftTo: 0,
+  // the medic's lamp, and the rain lying on the planks
+  medic: 0, medicOn: 0, medicAt: V3(5.6, 1.1, -1.5), medicAim: V3(4.3, .07, -2.25), jump: 0 }
 const EMBER = { lean: V3(), sit: V3() }, F = {}
 let names = []
 // Call after loadHutNow(). A different character can use any calibrated pose.
@@ -37,6 +41,7 @@ function build(skin) {
   add(new Mesh(quad(.05, .05), glow('uniform float k;void main(){float d=length(T-.5)*2.;o=vec4((vec3(1.,.30,.05)*smoothstep(.17,.08,d)*2.+vec3(1.,.25,.04)*exp(-d*d*16.)*.35*smoothstep(1.,.6,d))*k,1.);}', { k: { value: 0 } })), 'ember')
   let box = new Mesh(slab(.053, .015, .036), mat({ tex: paper.tex(label()), pic: true, live: 1, probe: [.1, .1, .3] })); box.material.defines.HUT = 1; add(box, 'box')
   let far = [[13, 1.1, -9.5, 1.3], [16.5, 1.5, -13, 1], [-15, 2.2, -21, .7]]; for (let [x, y, z, s] of far) { let m = new Mesh(quad(2.6 * s, 2.6 * s), glow('void main(){float d=length(T-.5)*2.;o=vec4(vec3(1.,.55,.20)*(smoothstep(.055,.02,d)+.10*exp(-d*d*9.)*smoothstep(1.,.5,d))*(.9+.1*sin(time*5.+P.x)),1.);}')); m.position.set(x, y, z); add(m, 'camp' + x).face = true }
+  add(beads(), 'beads').visible = false
   let lens = new Mesh(quad(.07, .07), glow('void main(){float d=length(T-.5)*2.;o=vec4(vec3(1.,.88,.62)*(smoothstep(.55,.3,d)+.5*exp(-d*d*4.)*smoothstep(1.,.6,d))*tube.g,1.);}')); lens.position.set(-.35, .578, .52); lens.rotation.x = -PI / 2; add(lens, 'lens')
   for (let k of ['lean', 'sit']) { let b = obj['ravi_' + k]; b.userData.q = b.quaternion.clone(); b.userData.y = b.position.y }
   obj.extra.userData.far = obj.extra.position.clone()
@@ -57,6 +62,42 @@ function build(skin) {
   sleeve(obj.ravi_sit.geometry, sever(obj.ravi_sit.geometry, [.432, .150, .44])); sever(obj.ravi_slump.geometry, [-.346, -.048, -.21])
   EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
 }
+// ---- the planks over the drain ---------------------------------------------
+/** Both boards as they were laid (hut.py): centre, half length, half width, turn. Their top is at TOP. */
+export const TOP = .07, BOARDS = [[4.15, -2.12, .87, .1225, .0213], [4.15, -2.39, .87, .1225, -.0282]]
+/** The nearest point of the wood to p, and how far outside the wood p is (0 when it is on a board). */
+export function onWood(p) {
+  let best = null
+  for (const [x, z, l, w, a] of BOARDS) {
+    const c = cos(a), s = sin(a), dx = p.x - x, dz = p.z - z, u = dx * c + dz * s, v = dz * c - dx * s
+    const cu = clamp(u, -l, l), cv = clamp(v, -w, w), off = Math.hypot(u - cu, v - cv)
+    if (!best || off < best.off) best = { off, at: V3(x + cu * c - cv * s, TOP, z + cv * c + cu * s) }
+  } return best
+}
+/** Halfway across the gap between them, at a given distance along. */
+export const seam = x => { const e = (b, k) => b[1] + (x - b[0]) * Math.tan(b[4]) + k * b[3]; return (e(BOARDS[0], -1) + e(BOARDS[1], 1)) / 2 }
+/** Rainwater and grit standing along the gap. It jumps when somebody strikes the wood from below. */
+const BEADS = 64, bead = [], DROP = [[0, 1, 0], [0, -1, 0]], RIM = 8   // a crown, a foot, and a round rim between them
+for (let k = 0; k < RIM; k++) DROP.push([Math.cos(k * PI * 2 / RIM), 0, Math.sin(k * PI * 2 / RIM)])
+function beads() {
+  const V = DROP.length, p = new Float32Array(BEADS * V * 3), n = new Float32Array(BEADS * V * 3), c = new Uint8Array(BEADS * V * 4), I = []
+  for (let i = 0; i < BEADS; i++) {
+    const x = 3.72 + 1.12 * ((i + random() * .8) / BEADS), side = i % 2 ? 1 : -1, r = .0032 + random() * .0042, col = i % 3 ? [112, 126, 136] : [84, 72, 55]
+    bead.push({ x, z: seam(x) + side * (.030 + random() * random() * .10), r, long: .85 + random() * .5, v: .45 + random() * .75, y: 0, dy: 0 })
+    // darker where the water meets the wood, so that it stands up from it
+    DROP.forEach((d, k) => { n.set(k > 1 ? [d[0] * .8, .6, d[2] * .8] : d, (i * V + k) * 3); c.set([...col.map(v => v * (k ? .58 : 1)), 255], (i * V + k) * 4) })
+    for (let k = 0; k < RIM; k++) { const a = i * V + 2 + k, b = i * V + 2 + (k + 1) % RIM; I.push(a, i * V, b, b, i * V + 1, a) }
+  }
+  const m = new Mesh(geometry(p, n, new Float32Array(BEADS * V * 2), c, new Uint16Array(I)), mat({ vcol: true, live: 1 })); forHut(m.material); lay(m); return m
+}
+function lay(m) { const p = m.geometry.attributes.position, V = DROP.length; bead.forEach((b, i) => DROP.forEach((d, k) => p.setXYZ(i * V + k, b.x + d[0] * b.r * b.long, TOP + b.r * .5 + b.y + d[1] * b.r * (b.y > .004 ? 1.5 : .6), b.z + d[2] * b.r))); p.needsUpdate = true }
+function stepBeads(dt) {
+  const m = F.beads; if (!m?.visible) return
+  if (H.jump) { for (const b of bead) { const d = Math.abs(b.x - 4.36); b.dy = max(b.dy, b.v * H.jump * exp(-d * 1.7)) } H.jump = 0 }
+  let live = false; for (const b of bead) if (b.dy || b.y) { live = true; b.y += b.dy * dt; b.dy -= 5.2 * dt; if (b.y <= 0) { b.y = 0; b.dy = b.dy < -.25 ? -b.dy * .22 : 0 } }
+  if (live) lay(m)
+}
+export const wetPlanks = v => { F.beads.visible = v }
 const landmarks = { sit:true, lean:true, fallen:true }
 /** His open left hand goes last in the index, so that a fist can take its place on the same sleeve. tip: a point on that hand. */
 function sever(g, tip) {
@@ -99,6 +140,7 @@ export function pose(k) {
   H.blinkAt = time + 1.35
   H.shiftAt = time + .6
   H.eyeX = H.eyeY = 0
+  H.curl = H.curlTo = H.lift = H.liftTo = 0; H.seek = false; H.move.set(0, 0, 0); H.moveTo.set(0, 0, 0)
   if (landmarks[k]) {
     const u = obj['ravi_' + k].material.uniforms
     for (const key of ['gaze', 'focus', 'expression', 'gesture', 'offer']) u[key].value.fill(0)
@@ -130,6 +172,13 @@ function act(dt) {
   gesture[0] += (H.arm + .035*sin(time*1.9) - gesture[0]) * (1 - exp(-dt*3.2))
   gesture[1] += ((H.clasp ? .05 : .52 + .27*sin(time*4.3)) - gesture[1]) * ease
   gesture[2] += (H.tilt + (hurt ? .013 : .009)*sin(time*1.23) - gesture[2]) * ease
+  if (hurt) {
+    const o = u.offer.value, k = 1 - exp(-dt * (H.curlTo > H.curl ? 15 : 7)); H.curl += (H.curlTo - H.curl) * k
+    H.move.lerp(H.moveTo, 1 - exp(-dt * 7)); o[0] = H.curl
+    // feeling for a hand that has gone: side to side, never settling on one place
+    o[1] = H.move.x + (H.seek ? .022 * sin(time * 3.1) : 0); o[2] = H.move.y + (H.seek ? .020 + .016 * sin(time * 4.7 + 1) : 0); o[3] = H.move.z + (H.seek ? .052 * sin(time * 2.3) : 0)
+    H.lift += (H.liftTo - H.lift) * (1 - exp(-dt * 5))
+  }
   if (seated) {
     const c = cos(gesture[0]), s = sin(gesture[0])
     EMBER.sit.set(.04 + c*.297 - s*.261, .36 + s*.297 + c*.261, .432)
@@ -142,7 +191,7 @@ let time = 0
 export const chest = (x, y, z) => t0.set(x, y, z).applyMatrix4(cam.matrixWorld).clone()
 export function stepHut(dt) {
   if (!H.on) return; time += dt
-  for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a) } }
+  for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a); o.position.y = (o.userData.y0 ??= o.position.y) + H.lift } }
   if (landmarks[H.pose]) act(dt)
   if (H.near) obj.extra.position.set(-.18, -.12, -5.4)
   else obj.extra.position.copy(obj.extra.userData.far)
@@ -155,6 +204,8 @@ export function stepHut(dt) {
   F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
   let e = EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
   H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = (H.pose === 'fallen' ? .52 : 1) * H.beam * (.94 + .06 * sin(time * 27)); U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize()
+  H.medic += (H.medicOn - H.medic) * (1 - exp(-dt * 4)); U.medic.value = H.medic * (.96 + .04 * sin(time * 21)); U.medicAt.value.copy(H.medicAt); U.medicTo.value.copy(H.medicAim).sub(H.medicAt).normalize()
+  stepBeads(dt)
   for (let k of POSES) obj['ravi_' + k].material.uniforms.probe.value.set(1, .55, .9)
   U.amb.value.multiplyScalar(1.4); W.hut = H.expo; U.gap.value = 0
 }

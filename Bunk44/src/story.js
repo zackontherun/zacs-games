@@ -10,7 +10,7 @@ import { play, line, level, dread, hush, silence, A } from './audio'
 import { clock, wait, until, clearScenes } from './clock'
 import { G, newNight, saved, save, crateRhythm, selectChapter } from './state'
 import { memory, caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks } from './ui'
-import { on, drawRoll, newRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, hangUp, buzz } from './touch'
+import { on, lean, drawRoll, newRoll, rollPage, boxAt, pen, penHold, penRest, writeTick, resetTouch, SLEEPERS, coverAt, hangUp, buzz } from './touch'
 import { V, arrive, leave } from './visitor'
 import { E, evening, lend, quit } from './evening'
 import { speak, tell, you, phone, reply, sergeant, crackle, tone, forget, quiet, sleepingBreath, holdBreath, later, RBED, PHONE } from './speech'
@@ -114,7 +114,8 @@ hooks.task = () => {
   if (G.watch) return {lift:'Tap the receiver to call for help.', dial:'Dial 9 for the guardroom or 4 for Medical.', drop:callChoice, line:'Listen to the duty phone and the bunk behind you.'}[G.watch]
   if (G.phase === 'hut') {
     if (E.signal) return 'At the drain · Tap the plank three times and listen.'
-    if (E.rescuing) return 'Hold Ravi’s hand until the stretcher is in place.'
+    if (E.search) return 'Two answers. Drag the torch and find Ravi. Touch what moves.'
+    if (E.rescuing) return saved.assist ? 'Tap Ravi’s hand to hold it until the stretcher is in place.' : 'Hold Ravi’s hand until the stretcher is in place.'
     if (E.receiver) return 'Search party · Tap the receiver in Ravi’s hand.'
     if (E.reach) return E.whistled ? 'Let go. Go back for help.' : 'Hold Ravi’s hand until he finishes speaking.'
     if (E.run) return 'Tap to run from the patrol.'
@@ -158,9 +159,10 @@ async function roll() {
     await wait(.35); sergeant('s_lim'); await wait(.6); await r('r_lim'); await marked(4, 9)
   }
   await memory('Report him and we’d lose Sunday. Cover for him and I could still call the medic once Sergeant left.', 5.8)
+  penRest(); lean(1.3)   // he bends over the one line that matters while Sergeant says the name
   await sergeant('s_ravi')
   level('fan', .3, .6); penRest(); G.deciding = true; G.expect = 5; drawRoll()
-  tip('Tap Ravi’s name to report him missing, or tick his box to cover for him', 9999)
+  tip('Name to report him. Box to cover for him.', 9999)
   const chosen = () => !!G.verdict
   if (!await until(chosen, 4)) {
     for (let i = 0; i < 3 && !chosen(); i++) {
@@ -170,7 +172,7 @@ async function roll() {
     if (!chosen()) await sergeant('s_ravi2', [.4, 1.65, 2.2])
   }
   await until(chosen)
-  G.deciding = false; G.expect = -1; untip(); drawRoll(); level('fan', 1)
+  G.deciding = false; G.expect = -1; untip(); drawRoll(); level('fan', 1); go('book', 1.5)
   if (G.verdict === 'missing') {
     await you('y_missing', .4)
     await memory('I told him where to look. In the drain under the broken plank.', 3.4)

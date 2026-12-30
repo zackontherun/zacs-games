@@ -24,6 +24,13 @@ Position the new recruit and drive his gaze and expressions independently. Omitt
 
 Chromium checks covered an independent second recruit sharing the portrait and Ravi’s five poses at 390×844, plus all five staged endings through replay at 844×390.
 
+## Release 8, the 2230 choice to the 2255 rescue
+- **Roll call.** Ravi’s name and his box each have their own zone, measured in pixels from the ink. The gap, the other rows and any slide between them do nothing. Letting go on the same thing commits it. Dawn uses the same view.
+- **Drain.** Only the planks, with a thumb’s margin, count as knocks, only Ravi’s hand or wrist can be held, only his fist opens. Misses answer with concrete, a pass of the torch over the wood, or a hand held a little higher.
+- **Pause has a Touch row.** “On the object” is the default. “Tap anywhere” widens every target in the drain and at the bedside, and a tap holds or lets go.
+- **Check on a phone:** the pitch and direction of the two pairs of knocks, the weight of the torch, and how long the grip feels.
+- Touch targets live in `touch.js` (`choiceAt`, `onFist`) and `evening.js` (`planks`, `onHand`). The search is `answers()`, the grip is `steadyRavi()`, the last voice is `carried()` in `endings.js`.
+
 ## Story and navigation
 Use Pause for the current action. The opening establishes Lee’s duty, the promise and the risk to Sunday. The voice in the trees copies Ravi before the roll call. In the bunk, investigate the breathing, dial 5 for the range or answer the call, read March 1987, test the two voices and use the silent match. When Lee reports the lie, correct the roll or hold the door. Contextual cues follow the 3D objects. Keep the end of play explicit. Never reset the view to the duty desk after an ending. Only the two search-party outcomes revisit the range, at 0640. See SCREENPLAY.md for the current timeline.
 

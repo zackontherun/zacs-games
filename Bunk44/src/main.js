@@ -6,7 +6,7 @@ import { fonts, photos } from './paper'
 import * as world from './world'
 import { rig, step as stepBody, reset, ST } from './rig'
 import { tick, clock, wait, until } from './clock'
-import { updateUi, paused, pause } from './ui'
+import { updateUi, paused, pause, hooks } from './ui'
 import { fetchAudio, start, listen, play, volume, A } from './audio'
 import * as touch from './touch'
 import { stepVisitor, V } from './visitor'
@@ -36,7 +36,8 @@ function input() {
 async function boot() {
   let bar = $('#load i'), done = 0; const progress = k => { done = Math.max(done, k); bar.style.transform = `scaleX(${done})` }
   try {
-    if (!gl.getContext()) throw Error('webgl'); fetchAudio(); await Promise.all([load(k => progress(k * .95)), loadHand(), fonts(), photos()]); world.build(); buildMatches(); addEventListener('resize', () => { resize(); if (paused.on) gl.render(scene, cam) }); resize(); setAudio(async () => { await start(); volume(saved.sound) })
+    if (!gl.getContext()) throw Error('webgl'); fetchAudio(); await Promise.all([load(k => progress(k * .95)), loadHand(), fonts(), photos()]); world.build(); buildMatches(); let across = innerWidth
+    addEventListener('resize', () => { if (innerWidth !== across) { across = innerWidth; touch.cancel() } resize(); touch.reframe(); if (paused.on) { stepBody(0); gl.render(scene, cam) } }); resize(); hooks.release = () => touch.cancel(); setAudio(async () => { await start(); volume(saved.sound) })
     title(); frame(1 / 60); gl.compile(scene, cam); for (let k in obj) obj[k].userData.v = obj[k].visible, obj[k].visible = true; gl.render(scene, cam); for (let k in obj) obj[k].visible = obj[k].userData.v   // upload it all now, not at the first scare
     frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHutNow(); fetchMen()
   } catch (e) { console.error(e); cannotOpen('Bunk 44 could not finish loading. Check your signal, then tap to try again.') }

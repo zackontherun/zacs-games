@@ -7,12 +7,13 @@ import { play, line, level, dread, hush } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved, save } from './state'
 import { memory, caption, tip, untip, titleCard, eyes, showMark } from './ui'
-import { newRoll, drawRoll, writeTick, on, penHold, penRest, hangUp, touch, buzz } from './touch'
+import { lean, newRoll, drawRoll, writeTick, on, penHold, penRest, hangUp, touch, buzz } from './touch'
 import { V, leave as visitorGone } from './visitor'
 import { speak, tell, you, sergeant, sleepingBreath, holdBreath, later, RBED } from './speech'
 import { H, show, pose, warm, loadHutNow, bareWrist } from './hut'
-import { E, steadyRavi, leave as leaveHut } from './evening'
+import { E, TREES, answers, endSearch, steadyRavi, leave as leaveHut } from './evening'
 import { fist } from './match'
+import { drop } from './hand'
 import { wake } from './men'
 import { glare } from './reveal'
 import { swing, boots2bed } from './door'
@@ -41,7 +42,7 @@ async function openFist(wrist, arm, bare) {
   await wait(.35)
   fist.show = [true, false]
   G.checkHand = true; G.openingHand = false
-  tip('Hold his fist to see what he kept', Infinity)
+  tip(saved.assist ? 'Tap his fist to see what he kept' : 'Hold his fist to see what he kept', Infinity)
   let last = clock.now
   while (fist.open < 1) {
     await wait(.025)
@@ -53,7 +54,7 @@ async function openFist(wrist, arm, bare) {
       if (before < .5 && fist.open >= .5) { buzz(14); play('cloth',{at:wrist,g:.65}) }
     }
   }
-  G.checkHand = G.openingHand = false; untip(); await wait(.8)
+  G.checkHand = G.openingHand = false; untip(); drop(); await wait(.8)
 }
 
 // ---- 1. all present --------------------------------------------------------------
@@ -156,10 +157,11 @@ export async function twoOfUs() {
   G.paradeChoice = true
   showMark(true)
   drawRoll()
-  tip('Tap Ravi’s name to call him again, or tick his box', Infinity)
+  lean(1.1)
+  tip('Name to call him again. Box to tick him present.', Infinity)
   await until(() => G.morningAnswer)
   G.paradeChoice = false
-  untip(); drawRoll()
+  untip(); drawRoll(); go('book', 1.2)
   if (G.morningAnswer === 'ask') {
     await memory('“Sergeant. Call him again.”', 2.2)
     await sergeant('s_ravi', AT, .3)
@@ -196,45 +198,55 @@ export async function strengthSeven() {
 }
 async function searchParty() {
   await titleCard('2255', 'Firing range · I rode back with the medic. Sergeant had heard Ravi in the trees. He was searching the wrong side.', 4.8)
-  const back = await hutAt('across', true, '')
+  const back = await hutAt('bank', true, '')
   if (!back) { await memory('Sergeant found Ravi at the broken plank. The medic took over.', 4); return }
   level('rain',.8,.7); level('fan',0,.2)
-  H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78)
-  const trees = [7,1.5,-6]
+  Object.assign(W.T, { moon:.55, spill:.32, amb:1.3 }); H.expo = 2.7
+  H.beamAt.set(6.1,.88,-2.1); H.beamAim.set(4.7,.07,-2.25); H.beamTo = 1
   await eyes(0,1.5)
-  const voice = await speak('h_lee','In the trees',{at:trees,ref:5,g:2},.3)
-  await wait(voice.len+.3)
-  await memory('I knew that voice. It had called to me from those trees before. I tried our signal.', 4)
-  H.beamAt.set(5.22,1.35,-2.42); H.beamAim.set(4.4,.07,-2.21); H.beamTo = .84
+  const voice = await speak('h_lee','In the trees',{at:TREES,ref:6,g:2.3},.3)
+  await wait(voice.len+.2)
+  await memory('I knew that voice. I tried our signal.', 2.7)
+  H.beamAt.set(5.05,.86,-2.1); H.beamAim.set(4.45,.07,-2.25); H.beamTo = .62
   await go('signal',1.4)
-  E.count = 0; E.signal = true
+  E.count = E.misses = 0; E.signal = true
   tip('Tap three times on the plank to signal Ravi',9999)
   await until(()=>E.count===3)
   E.signal = false; untip()
-  await wait(.9)
-  for (const at of [trees,[4.1,-.55,-1.8]]) {
-    for (let i=0;i<2;i++) { play('knock2',{at,g:1.4,ref:6}); await wait(.39) }
-    caption(at === trees ? 'Two knocks from the trees.' : 'Two more. Under my knees.', '', 2.2, 0)
-    if (at !== trees) { buzz([22,130,22]); rig.shake=.16 }
-    await wait(2)
-  }
-  // The torch dips under the planks only after both replies. A blink hides
-  // the change of pose even if the player was peering straight down.
+  await answers()
   await eyes(1,.19)
-  pose('fallen'); H.brow = -.8; H.tilt = -.1
+  endSearch(); pose('fallen'); H.brow = -.8; H.tilt = -.1; H.expo = 3.2
+  Object.assign(W.T, { moon:.8, spill:.5, amb:1.6 })
   H.beamAt.set(4.42,-1.22,-1.46); H.beamAim.set(4.02,-.60,-1.78); H.beamTo = 1.6
   eyes(0,.4)
   await go('edge',1.6)
   await you('y_ravi',.4)
   await steadyRavi()
   play('clack',{at:[4,-.3,-1.7],g:.75})
-  await memory('Ravi squeezed my hand. His mouth hadn’t moved.', 3.4)
-  await eyes(1,1)
-  for (let i=0;i<5;i++) play('mud'+i%3,{via:'head',delay:.42*i,g:.55})
-  await memory('We carried him to the jeep. Halfway there, we heard a third voice.', 4)
-  const last = await speak('h_prom', 'At the drain, in my voice', {at:[4,-.5,-1.78],g:1.7,ref:3},.4)
-  await wait(last.len+1.2)
+  await memory(E.let ? 'He wouldn’t let go of me again. His mouth hadn’t moved.' : 'Ravi squeezed my hand. His mouth hadn’t moved.', 3.2)
+  await carried()
   back()
+}
+/** They carry him up towards the jeep. Behind them, at an empty drain, somebody makes Lee's promise again. */
+async function carried() {
+  await eyes(1,.8)
+  E.kept?.(); pose(''); H.beamTo = 0; H.expo = 2.9; Object.assign(W.T, { moon:.55, spill:.32, amb:1.3 })
+  resetRig('leaving'); H.medicAt.set(6.9,1.45,-1.6); H.medicOn = 2.1
+  let walking = true, scrape = null
+  // the lamp goes ahead of the stretcher party and swings as he walks
+  ;(async () => { for (let t = 0; walking; t += .035) { H.medicAim.set(3.75 + .27*t + .22*Math.sin(t*3.1), 0, -2.3 + .03*t + .13*Math.sin(t*2.2)); await wait(.035) } })()
+  ;(async () => { for (let i = 0; walking; i++) { play('mud'+i%3,{at:[rig.p.x-.2,.05,rig.p.z],g:.7}); if (i%2===0) scrape = play('drag',{at:[7.6,.4,-1.4],g:.8,rate:.86,ref:1.6}); await wait(.52) } })()
+  caption('Ravi was on the stretcher. He still had hold of my sleeve.', '', 3.4, 0)
+  eyes(0,.9); go('leavingOn',4.6)
+  await wait(3.7)
+  play('h_prom',{at:[4,-.5,-1.78],g:2.1,ref:3})
+  caption('I’ll come back.', 'At the drain, in my voice', 2.8, 0)
+  await wait(.28)
+  // Nobody moves. The rain goes on.
+  walking = false; scrape?.stop(.08); rig.dur = rig.t = 1; rig.from = null
+  await wait(2.0)
+  await eyes(1,.07)
+  H.medicOn = H.medic = 0
 }
 export async function rescueMorning(report) {
   if (report === 'honest') await searchParty()
