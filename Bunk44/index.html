@@ -21,6 +21,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 #cap{bottom:calc(14px + env(safe-area-inset-bottom))}#cap,#hint{padding:12px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.34) 62%,rgba(0,0,0,0))}#hint{bottom:calc(100px + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
 #cap.on,#hint.on{opacity:1}#cap b{display:block;font-weight:400;font-size:.74em;letter-spacing:.06em;color:#a89f86}#cap .snd{color:#a9a48f}#cap .vo{color:#ece5d2}
 @media(max-height:500px){#cap{bottom:calc(4px + env(safe-area-inset-bottom))}#hint{bottom:calc(58px + env(safe-area-inset-bottom))}}
+@media(max-height:740px){#hint[data-phone]{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:max(42px,env(safe-area-inset-left));right:max(42px,env(safe-area-inset-right));padding:7px 8px;background:radial-gradient(ellipse at center,rgba(0,0,0,.84),rgba(0,0,0,.5) 62%,transparent)}}
+@media(max-height:500px){#hint[data-phone]{top:env(safe-area-inset-top);font-size:15px;line-height:1.28}}
 #card{inset:0;display:flex;flex-direction:column;justify-content:center;gap:.7em;opacity:0;transition:opacity 1s}#card.on{opacity:1}#card .h{font-size:clamp(40px,13vw,78px);letter-spacing:.05em}#card .s{font-size:clamp(15px,4.2vw,20px);color:#9c947c}
 #mark{position:fixed;top:calc(4px + env(safe-area-inset-top));right:calc(4px + env(safe-area-inset-right));width:48px;height:48px;border:0;background:none;opacity:.34;padding:0;transition:opacity .5s}#mark.rest{opacity:.09;transition-duration:2.5s}#mark:before,#mark:after{content:"";position:absolute;top:17px;width:3px;height:14px;background:#e2dac4;border-radius:1px}#mark:before{left:19px}#mark:after{left:26px}#mark[hidden]{display:none}
 #form{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}#form[hidden]{display:none}
@@ -46,6 +48,25 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 #glint{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;pointer-events:none;border:1px solid #f4deb2;box-shadow:0 0 8px #100f08,inset 0 0 4px #141205;animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:.33;transform:scale(.65)}50%{opacity:.9;transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){#glint{animation:none}}
+#chapters{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));background:transparent;color:#dbd2b9;text-shadow:0 1px 4px #000;border:0;font:15px Form,monospace;padding:12px;min-height:46px;cursor:pointer}
+#chapters::after{content:"  ›";color:#cbad75}
+#contents{position:fixed;inset:0;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom))}
+#contents[hidden],#form button[hidden]{display:none}
+#contents section{width:min(345px,100%);max-height:100%;overflow:auto;background:linear-gradient(109deg,#c1b797,#ded4b8 34%,#ccc2a6);color:#29291f;font:16px/1.35 Form,monospace;box-shadow:0 10px 32px #000;padding:22px 23px 12px;transform:rotate(-.65deg)}
+#contents h2{font:20px Form,monospace;margin:0;border-bottom:2px double #5a5541;padding-bottom:13px}
+#contents h2 small{font-size:14px;color:#73402c;float:right;line-height:26px}
+#contents button{background:none;border:none;text-align:left;border-bottom:1px solid #958c74;display:block;width:100%;color:inherit;font:inherit;min-height:52px;padding:8px 1px;cursor:pointer}
+#contents time{display:inline-block;width:76px;color:#344774}
+#contents p{font-size:14px;color:#554f3c;margin:16px 0 2px}
+#contents #closeContents{border:0;font-size:15px;color:#723824;min-height:46px}
+@media(max-height:420px){#contents section{padding:13px 20px 5px}#contents p{margin-top:10px}#contents button{min-height:44px}#contents h2{padding-bottom:6px}}
+@media(max-height:460px) and (min-width:640px){
+  #form section{display:grid;grid-template-columns:minmax(242px,1.18fr) minmax(205px,1fr);column-gap:26px;width:min(684px,100%);padding:15px 22px;align-items:start}
+  #form h2,#form #task{grid-column:1/-1;margin:0 0 7px;padding-bottom:5px}
+  #form ul{grid-column:1;grid-row:3/8}
+  #form button{min-height:44px;font-size:15px}
+  #form p{margin-top:7px}
+}
 </style>
 </head>
 <body>
@@ -54,10 +75,20 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 <i id="glint" hidden aria-hidden="true"></i>
 <div id="hint"></div>
 <div id="card"></div>
+<button id="chapters" aria-haspopup="dialog" type="button" hidden>Chapters</button>
+<div id="contents" hidden><section role="dialog" aria-modal="true" aria-labelledby="logTitle">
+<h2 id="logTitle">Duty log <small>BUNK 44</small></h2>
+<button type="button" data-start="range"><time>21:50</time>Firing range</button>
+<button type="button" data-start="roll"><time>22:30</time>Roll call</button>
+<button type="button" data-start="bunk"><time>22:58</time>Bunk 44</button>
+<p>Chapter replays leave your saved night and endings untouched.</p>
+<button type="button" id="closeContents">‹ Back to cover</button>
+</section></div>
 <button id="mark" type="button" aria-label="Pause and settings" hidden></button>
-<div id="form" hidden><section role="dialog" aria-label="Paused"><h2>Duty recruit, at ease</h2><p id="task"></p><ul></ul><button id="back" type="button"><i>Resume</i></button><button id="again" type="button"><i>Restart this playthrough</i></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
+<div id="form" hidden><section role="dialog" aria-label="Paused"><h2>Duty recruit, at ease</h2><p id="task"></p><ul></ul><button id="back" type="button"><i>Resume</i></button><button id="again" type="button"><i>Restart this playthrough</i></button><button type="button" hidden id="leaveChapter"><i>Leave replay</i><em>Cover</em></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
 <section id="outcome" hidden aria-label="Epilogue"><article>
 <small id="archive"></small><h1></h1><p></p><aside></aside>
+<button type="button" id="againDoor" hidden>Try the same door again · Match in hand</button>
 <button type="button" id="retry">Replay from 22:58 · Bunk 44</button>
 <button type="button" id="full">Start over · Firing range</button>
 </article></section>
