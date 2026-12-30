@@ -129,7 +129,7 @@ export function update(dt, t) {
   else if (W.beam) { const b = W.beam; b.now = (b.now || 0) + (b.k - (b.now || 0)) * (1 - exp(-dt * 16)); U.torch.value = b.now * (.95 + .05 * sin(time * 23)); (b.cur ||= b.to.clone()).lerp(b.to, 1 - exp(-dt * (b.speed || 5))); U.torchAt.value.copy(b.at); U.torchTo.value.copy(b.cur).sub(b.at).normalize() }
   else { U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld)) }
   left.visible = tk > .5; if (left.visible) { left.position.set((wide ? -.245 : -.128) - .06 * W.low, -.222 - .17 * W.low + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
-  let who = fig.it.on ? fig.it : fig.ravi.on ? fig.ravi : null; shade.visible = !!who && who.z > -2; if (who) shade.position.set(who.x, .006, who.z + .27)
+  let who = fig.it.on ? fig.it : fig.ravi.on ? fig.ravi : null; shade.visible = !!who && who.z > -2; if (who) shade.position.set(who.x, .006, who.z + (W.foot ?? .27))
   for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = f.gain ?? (k === 'it' ? .07 : .50) } }
 }
 const q1 = new Quaternion().setFromAxisAngle(V(1, 0, 0), .38).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), .95)).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), -.22))

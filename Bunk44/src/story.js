@@ -179,7 +179,7 @@ async function talk() {
     const list = []; if (!G.askedShoulder) list.push({ t: '“Shoulder still pain?”', id: 'shoulder' }); if (G.tin && !G.askedTart) list.push({ t: '“Last one. You want?”', id: 'tart' }); if (!G.shone) list.push({ t: 'Shine the torch in his eyes', id: 'torch', act: true }); list.push({ t: 'Leave him', id: 'leave', act: true })
     if (list.length === 1) { await memory(him.state === 'lie' ? 'He was only pretending to sleep.' : 'He kept looking at me.', 2.6); return }
     const pick = await choose(list); if (pick === 'leave' || !pick) return
-    if (pick === 'shoulder') { G.askedShoulder = true; await you('y_shoulder', .5); him.eyes = 1; await say('i_pain', .5); play('cloth', { at: headAt().toArray(), g: .6 }); await memory('He rubbed it. The left one.', 2.8) }
+    if (pick === 'shoulder') { G.askedShoulder = true; await you('y_shoulder', .5); him.eyes = 1; await say('i_pain', .5); him.rub = 1; play('cloth', { at: headAt().toArray(), g: .6 }); await memory('He rubbed it. The left one.', 2.8); him.rub = 0 }
     if (pick === 'tart') { G.askedTart = true; await you('y_tart', .6); him.eyes = 1; await say('i_tart', .6); await memory('He’s never said no to that before.', 2.6) }
     if (pick === 'torch') {
       G.shone = true; const h = headAt(); play('torch', { g: .7 }); W.beam = { at: V3(rig.p.x - .1, rig.p.y - .12, rig.p.z), to: h.clone(), k: 1.25, speed: 40 }; buzz(10); await wait(.35); him.eyes = 1; await say('i_eyes', .4); him.stare = 1; await wait(1.6); await memory('It’s Ravi. His face was still wet. It had been more than an hour.', 3.8); play('torch', { g: .6 }); W.beam.k = 0; await wait(.5); W.beam = null; him.stare = 0
@@ -232,7 +232,7 @@ const QUESTIONS = {
   sun: { t: '“What are we doing on Sunday?”', ask: 'q_sun', run: async () => { await far('p_sun', .3); await close('i_sun', .4) } },
   gun: { t: '“Who carried the gun today?”', ask: 'q_gun', run: async () => { await far('p_gun', .35); await close('i_gun', .4) } },
   plank: { t: '“What happened at the plank?”', ask: 'q_plank', run: async () => { await far('p_plank', .4); await close('i_plank', .5) } },
-  sho: { t: '“Which shoulder?”', ask: 'q_sho', run: async () => { await far('p_sho', .4); await close('i_sho', .6); await you('y_sho', .4); await close('i_sho2', .5) } },
+  sho: { t: '“Which shoulder?”', ask: 'q_sho', run: async () => { await far('p_sho', .4); him.rub = 1; await close('i_sho', .6); await you('y_sho', .4); await close('i_sho2', .5); him.rub = 0 } },
   tart: { t: '“Who gets the last tart?”', ask: 'q_tart', when: () => G.tin, run: async () => { await far('p_tart', .4); await close('i_tart2', .5); await you('y_tart2', .4); await close('i_tart3', .5) } }
 }
 /** Two of them, and nobody waits for you. */
@@ -346,7 +346,7 @@ async function monday() {
 }
 async function morning() {
   await memory('I was so tired. I was asleep before I thought about it.', 3.4); W.dawn = 1; W.T.lamp = 0; hush(.35, .5); level('rain', 0, .5); level('rainOut', 0, .5); resetRig('top'); put('stand', { x: 1.0, z: 1.15, follow: true, stare: 1 }); him.stare = 1; W.minutes = 360; play('koel', { at: [2, 3, 12], g: .5, ref: 4 }); await titleCard('0600', 'Roll call', 2); await eyes(0, 1.4); await wait(.8); const S = [.1, 1.6, .7]
-  await sergeant('s_ravi', S, .8, { g: 1.8 }); await say('r_ravi', .7); await sergeant('s_correct', S, 1.4, { g: 1.8 }); await eyes(1, 1.2)
+  if (!rig.grab) turnTo(him.x + .12, 1.32, him.z, 1.1); await sergeant('s_ravi', S, .8, { g: 1.8 }); await say('r_ravi', .7); await sergeant('s_correct', S, 1.4, { g: 1.8 }); await eyes(1, 1.2)
 }
 
 /** 0600, for the two endings where he told the truth. */

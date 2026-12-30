@@ -54,7 +54,7 @@ export const ST = {
   hutphone: { p: [.98, 1.47, .66], at: [.42, 1.46, 1.43], look: [.9, .5, 1.1], hut: 1 },
   // the new night: standing by the beds, his bed from the desk, his own bunk above it, the third door, the boots, the end of the table
   parade: { p: [.30, 1.55, 1.02], at: [1.25, 1.05, 3.3], look: [9, .9, .9], stand: 1 },
-  him: { p: [1.02, 1.36, 1.02], at: [1.40, 1.10, 1.98], look: [9, 1, 1], stand: 1 },
+  him: { p: [1.02, 1.36, 1.02], at: [1.47, 1.10, 1.82], look: [9, 1, 1], stand: 1 },
   asleep: { p: [1.42, 1.30, 1.42], at: [2.42, .80, 2.5], look: [9, 1, 1], stand: 1 },
   top: { p: [1.95, 2.12, 2.50], at: [1.24, .95, .25], look: [9, 1, 1.2] },
   third: { p: [-1.72, 1.36, 1.36], at: [-2.98, 1.00, 1.36], look: [9, 1, 1.1], stand: 1 },

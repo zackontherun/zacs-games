@@ -1,5 +1,5 @@
 // Rendering: one baked-light shader for the whole bunk, plus live light for things that move.
-import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, RawShaderMaterial, GLSL3, Texture, DataTexture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, NoColorSpace, DoubleSide, Vector3, Matrix4, ColorManagement, LinearSRGBColorSpace, UniformsUtils } from 'three'
+import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, RawShaderMaterial, GLSL3, Texture, DataTexture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, NoColorSpace, DoubleSide, Vector2, Vector3, Matrix4, ColorManagement, LinearSRGBColorSpace, UniformsUtils } from 'three'
 import { gunzipSync } from 'fflate'
 import { get, cannotOpen } from './net'
 ColorManagement.enabled = false
@@ -106,6 +106,17 @@ p-=neck;p.xy=tilt*p.xy;p.yz=nod*p.yz;p.xz=turn*p.xz;p+=neck;
 n.xy=tilt*n.xy;n.yz=nod*n.yz;n.xz=turn*n.xz;
 #endif
 vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;O=p;N=mat3(modelMatrix)*n;T=uv;S=prop;gl_Position=projectionMatrix*viewMatrix*w;}`
+const BODY = `precision highp float;in vec3 position,normal;in vec2 uv,ao;in vec4 skinIndex,skinWeight,eyes;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform mat4 bones[37];uniform vec3 look;
+#ifdef HEAD_
+in vec3 blink,open,brows,smile;uniform float grin;
+#endif
+out vec3 P,N,O,R;out vec2 T,AO;out vec4 S,EY;
+void main(){vec3 p=position,n=normal;
+#ifdef HEAD_
+p+=(blink*look.x+open*look.y+brows*look.z+smile*grin)*.02;
+#endif
+ivec4 i=ivec4(skinIndex+.5);vec4 w=skinWeight/max(.001,dot(skinWeight,vec4(1.)));mat4 b=bones[i.x]*w.x+bones[i.y]*w.y+bones[i.z]*w.z+bones[i.w]*w.w;
+vec4 q=modelMatrix*(b*vec4(p,1.));P=q.xyz;O=R=p;N=mat3(modelMatrix)*(mat3(b)*n);T=uv;S=vec4(.8,.1,0.,1.);AO=ao;EY=eyes;gl_Position=projectionMatrix*viewMatrix*q;}`
 const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
 #ifdef RAVI
 in vec3 features;
@@ -117,12 +128,42 @@ uniform sampler2D portrait;
 uniform vec3 eyeMap,mouthMap,complexion,crop,fabric;
 uniform float hairline;
 #endif
+#ifdef FOLK
+in vec4 EY;in vec2 AO;in vec3 R;
+uniform sampler2D tNor;uniform vec3 tone;uniform vec2 aim;uniform float soaked,bump,lidded;uniform vec3 shorn,tan_;
+float hash2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
+float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+1.),f.x),f.y);}
+// an eye is drawn, not modelled: the ball turns, the lids and the light stay where they are
+vec3 eyeball(vec2 p,out float spark){
+  float r=length(p),px=max(fwidth(r),.004);vec2 q=p+aim;float a=atan(p.y,p.x);const float RI=.455,PU=.21;
+  float veins=smoothstep(.52,.78,nz(vec2(a*5.5,r*5.))*.6+nz(vec2(a*17.+3.2*r,r*11.))*.5)*smoothstep(.40,.95,r);
+  vec3 white=mix(vec3(.40,.37,.33),vec3(.34,.16,.12),clamp(veins*.6+.35*smoothstep(.62,1.05,abs(q.x)),0.,1.));
+  float fib=nz(vec2(a*14.,r*6.))*.6+nz(vec2(a*37.,r*9.))*.4;vec3 iris=vec3(.040,.019,.010)*(.42+1.05*fib)*mix(1.3,.4,smoothstep(RI*.55,RI,r));iris*=1.+.9*smoothstep(.15,-.35,p.y)*smoothstep(PU,PU+.1,r);
+  iris=mix(iris,vec3(.003),1.-smoothstep(PU-px,PU+px+.015,r));vec3 c=mix(iris,white,smoothstep(RI-.028-px,RI+.022+px,r));
+  float lid=1.-.80*smoothstep(-.02,.40,q.y)-.36*smoothstep(.10,.42,-q.y)-.35*smoothstep(.45,.95,abs(q.x));c*=clamp(lid,.13,1.);
+  float px2=max(fwidth(q.x),.004);spark=(1.-smoothstep(.052,.070+px2,length((q-vec2(-.135,.165))*vec2(1.,1.25))))+.30*(1.-smoothstep(.02,.04+px2,length(q-vec2(.16,-.17))));return c;}
+vec3 lam(float d,float w){vec3 k=vec3(.24,.13,.10)*w;vec3 c=clamp((vec3(d)+k)/(1.+k),0.,1.);return c*mix(vec3(1.),c,.30*w);}
+#else
+vec3 lam(float d,float w){return vec3(max(0.,d));}
+#endif
 float tube1(float x,float t){return smoothstep(.75+.22*t,.25,abs(x));}   // water draws a light out towards whoever looks at it
 float box(vec2 p,vec2 c,vec2 h,float s){vec2 q=(abs(p-c)-h)/s;return smoothstep(1.,-1.,q.x)*smoothstep(1.,-1.,q.y);}
 void main(){
   vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
   vec3 V=eye-P;float dist=length(V);V/=dist;
-#ifdef VCOL
+float skin=0.,ball=0.,spark=0.;
+#ifdef FOLK
+  vec3 tn=texture(tNor,T).rgb;vec3 tc=texture(tCol,T).rgb,alb;float rough,det,kind;
+  {vec3 q0=cross(dFdy(P),n),q1=cross(n,dFdx(P));vec2 s0=dFdx(T),s1=dFdy(T);vec3 tg=q0*s0.x+q1*s1.x,bt=q0*s0.y+q1*s1.y;float dm=max(dot(tg,tg),dot(bt,bt));float k=dm==0.?0.:inversesqrt(dm);vec2 m=(tn.xy*2.-1.)*bump;
+   if(EY.z<.5)n=normalize(tg*(m.x*k)-bt*(m.y*k)+n*sqrt(max(.1,1.-dot(m,m))));}
+#ifdef HEAD_
+  float gum=step(.1,EY.w)*step(EY.w,.24),crop=step(.24,EY.w);ball=step(.5,EY.z);skin=1.-ball-gum;alb=tc*tc;{float hair=max(crop,1.-smoothstep(.10,.42,dot(tc*tc,vec3(.4,.4,.2))/dot(tone*tone,vec3(.4,.4,.2))));alb=mix(alb,min(alb,shorn),crop);alb*=mix(vec3(1.),tan_,skin*(1.-hair));rough=mix(mix(.60,.44,soaked),.86,hair*(1.-ball)*(1.-gum));n=normalize(mix(n,normalize(N)*(gl_FrontFacing||crop>.5?1.:-1.),crop>.5?1.:max(.35,hair*.8)*(1.-ball)));}det=.10;kind=0.;
+  if(ball>.5){alb=eyeball(EY.xy*1.5,spark);rough=.25;det=0.;}
+#else
+  skin=smoothstep(.2,.4,tn.b)*smoothstep(.8,.6,tn.b);float boot=smoothstep(.75,.95,tn.b);alb=mix(tc*tc,tc*tc*4.*tone*tone*tan_,skin);kind=1.-skin-boot;kind=kind>.5?1.:0.;det=mix(.85,.10,max(skin,boot));rough=mix(mix(.92,.80,soaked),mix(.58,.44,soaked),max(skin,boot));
+  alb*=mix(1.,.62,soaked*(1.-skin));
+#endif
+#elif defined(VCOL)
   vec3 alb=S.rgb;float rough=.80,det=.12,kind=0.;
 #ifdef MAN
   // singlet and shorts, cut by where the cloth would be on a man standing straight
@@ -225,6 +266,16 @@ void main(){
   l1.r*=1.12;l2.r*=.6;
 #endif
   float ao=l2.z;
+#ifdef FOLK
+  // light from the lamp and the room, dimmed where his own chin, arms and collar are in the way
+#ifndef HUT
+  l1=vec3(l1.r*1.05,probe.x*(.70*max(0.,-n.z)+.18*max(0.,n.y)+.045),l1.b*.55);l2=vec3(probe.z*(.35+.65*up)*.6,0.,.5);
+#endif
+  float front=mix(1.,AO.y,.80),sky=mix(1.,AO.x,.85);l1*=vec3(front,mix(front,sky,.5),mix(front,sky,.5));l2.xy*=sky;ao*=mix(front,sky,.5);
+#ifdef HEAD_
+  float cave=mix(tn.b,1.,ball);l1*=cave;l2*=cave;ao*=cave;front*=cave;
+#endif
+#endif
   vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);
 #ifdef FLOOR
   // light under the door, cut by whoever is standing there
@@ -255,13 +306,20 @@ void main(){
   // your own torch falls off slower, or the rain would eat it before the hut
   if(own>.5) spot*=(1.+d2*.075)*mix(.30,1.,smoothstep(.945,.99,c)); else if(torchAt.y>.9) spot*=mix(.025,14.*smoothstep(.993,.999,c),smoothstep(3.,7.,-P.z));
 #endif
-  irr+=vec3(1.,.86,.62)*spot*max(0.,dot(bn,L))/(d2*.55+.35);
+  
+#ifdef FOLK
+  spot*=front;
+#endif
+  irr+=vec3(1.,.86,.62)*spot*lam(dot(bn,L),skin)/(d2*.55+.35);
 #ifdef HUT
   // the medic's lamp, colder than yours
   if(medic>.004){vec3 M=medicAt-P;float m2=dot(M,M);M*=inversesqrt(m2);float mc=dot(-M,medicTo);
-    irr+=vec3(.74,.88,1.)*medic*(smoothstep(.955,.988,mc)+.07*smoothstep(.75,.96,mc))*max(0.,dot(bn,M))/(m2*.30+.35);}
+    irr+=vec3(.74,.88,1.)*medic*(smoothstep(.955,.988,mc)+.07*smoothstep(.75,.96,mc))*lam(dot(bn,M),skin)/(m2*.30+.35);}
 #endif
   vec3 col=alb*irr;
+#ifdef FOLK
+  col+=spark*ball*vec3(.80,.92,.88)*(.004+.45*(1.-exp(-dot(irr,vec3(.333))*2.2)))*lidded;
+#endif
 #ifdef RANGE_VISITOR
   float rim=pow(1.-clamp(dot(n,V),0.,1.),2.);
   col=min(col*.095,vec3(.018,.023,.028))+flash*vec3(.55,.72,1.)*(.004+.105*rim);
@@ -309,6 +367,9 @@ void main(){
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
   float k=gl*gl*(pw+2.)*.05;
+#ifdef FOLK
+  k*=mix(.22,mix(.42,.60,soaked),skin)*front;
+#endif
 #if defined(FIG) || defined(RAVI)
   k*=.22;   // rain on skin, not varnish
 #endif
@@ -330,7 +391,7 @@ void main(){
 #elif !defined(HUT)
   // soft reflections of the lit windows and the door in polished surfaces
   vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao);
-#if defined(FIG) || defined(VCOL)
+#if defined(FIG) || defined(VCOL) || defined(FOLK)
   rf*=.06;
 #endif
   if(R.z<-.02&&P.z>.02){float t=-P.z/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;
@@ -379,6 +440,12 @@ export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, out = 
   let a = atlas ? tex_[atlas] : {}
   return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
 }
+/** A person with bones (src/folk.js). head: the face, with lids, lips and eyes of its own. */
+export function folkMat({ tex, nor, head, hut, bones, tone, look, grin = 0 }) {
+  const defines = { FOLK: 1 }; if (head) defines.HEAD_ = 1; if (hut) defines.HUT = defines.HFIG = 1
+  return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: BODY, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex }, tNor: { value: nor }, tL1: { value: null }, tL2: { value: null }, live: { value: 1 }, gain: { value: 1 }, pic: { value: 0 }, probe: { value: v3(.1, .1, .42) }, bones: { value: bones }, tone: { value: tone }, look: { value: look }, aim: { value: new Vector2() }, grin: { value: grin }, soaked: { value: 0 }, bump: { value: 1 }, lidded: { value: 1 }, shorn: { value: tone.x > .55 ? v3(.105, .074, .055) : v3(.026, .020, .016) }, tan_: { value: tone.x > .55 ? v3(1, 1, 1) : v3(.74, .70, .68) } }) })
+}
+export const plainBin = u => plain(u)
 export const glassMat = () => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: GLASS, side: DoubleSide, uniforms: uni({}) })
 export const skyMat = side => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: SKY, side: DoubleSide, uniforms: uni({ side: { value: side } }) })
 export const flatMat = (body, extra = {}, opt = {}) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: HEAD + 'in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;' + POST + body, side: DoubleSide, uniforms: uni(extra), ...opt })

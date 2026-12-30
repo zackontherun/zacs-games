@@ -57,13 +57,13 @@ export function buildMatches() {
   for (let i = 0; i < 2; i++) { let s = stick(); s.visible = false; s.frustumCulled = false; scene.add(s); loose.push(s) }
 }
 let was = -1
-const TONE = [.40, .47, .58], CUFF = .045
+const TONE = [.37, .335, .32], CUFF = .045
 const X = V3(), Y = V3(), Z = V3(), M = new Matrix4(), T = V3(), UP = V3(0, 1, 0)
 export const HOLE = [[.040, -.026, -.047], [.040, -.012, -.050]], PALM = [.018, -.033, -.062]
 export function stepFist(dt) {
-  cuff.visible=!!fist.bare
+  const bare = fist.bare || fist.whole; cuff.visible=!!fist.bare
   F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
-  if (fist.open + (fist.bare ? 2 : 0) !== was) { was = fist.open + (fist.bare ? 2 : 0); let from = fist.bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (B[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (B[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
+  if (fist.open + (bare ? 2 : 0) !== was) { was = fist.open + (bare ? 2 : 0); let from = bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (B[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (B[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
   Z.copy(fist.arm).normalize(); Y.copy(fist.up).addScaledVector(Z, -fist.up.dot(Z)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); F.quaternion.setFromRotationMatrix(M); F.position.copy(fist.at).addScaledVector(Z, fist.hold ? 0 : (1 - fist.k) * .30); F.updateMatrixWorld()
   two.forEach((s, i) => {
     if (!fist.show[i]) return; s.visible = true

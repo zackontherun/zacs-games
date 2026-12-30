@@ -1,0 +1,177 @@
+// Ravi and the boy. One body with bones, two heads. The shapes began as two neighbours from Hold the Lift (tools/people).
+import { Mesh, Group, BufferGeometry, BufferAttribute, Vector3, Quaternion, Matrix4, Layers } from 'three'
+import { get } from './net'
+import { H } from './hut'
+import { W } from './world'
+import { image, folkMat, plainBin, scene, cam, gl } from './gfx'
+import { makeBody } from './body'
+import { tube, forHut } from './match'
+const { sin, cos, max, min, abs, exp, PI, atan2, hypot, random } = Math, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
+const TYPES = { u2: Uint16Array, i2: Int16Array, u1: Uint8Array, i1: Int8Array }
+export const folk = { ok: false, ready: null, ravi: null, boy: null }
+export const loadFolk = () => folk.ready ||= (async () => {
+  const none = () => {}, [bin, raviH, boyH, hn, b, bn] = await Promise.all([get('assets/folk.bin.gz').then(b => b.arrayBuffer()), ...['ravi_h', 'boy_h', 'folk_hn', 'folk_b', 'folk_bn'].map(f => image(`assets/${f}.webp`, none))])
+  let u8 = plainBin(new Uint8Array(bin)), buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), A = {}
+  for (const k in H.arrays) { const a = H.arrays[k]; if (a.length === 3 && typeof a[0] === 'string') A[k] = new TYPES[a[0]](buf, 4 + n + a[1], a[2]) }
+  const pos = k => { const q = A[k], lo = H.arrays[k + '_lo'], hi = H.arrays[k + '_hi'], p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = lo[i % 3] + q[i] / 65535 * (hi[i % 3] - lo[i % 3]); return new BufferAttribute(p, 3) }
+  const geo = (p, nor, uv, a) => { const g = new BufferGeometry(); g.setAttribute('position', pos(p)); g.setAttribute('normal', new BufferAttribute(A[nor], 4, true)); g.setAttribute('uv', new BufferAttribute(A[uv], 2, true)); g.setAttribute('ao', new BufferAttribute(A[a + '_ao'], 2, true)); g.setAttribute('skinIndex', new BufferAttribute(A[a + '_si'], 4)); g.setAttribute('skinWeight', new BufferAttribute(A[a + '_sw'], 4)); g.setIndex(new BufferAttribute(A[a + '_i'], 1)); return g }
+  const face = w => { const g = geo(w + '_p', w + '_n', 'h_uv', 'h'); g.setAttribute('eyes', new BufferAttribute(A.h_eye, 4, true)); for (const m of ['blink', 'open', 'brows', 'smile']) g.setAttribute(m, new BufferAttribute(A[w + '_' + m], 4, true)); return g }
+  folk.ravi = person(H, face('ravi'), geo('b_p', 'b_n', 'b_uv', 'b'), { head: raviH, hn, body: b, bn }, { tone: V(.470, .325, .235), size: 1 })
+  folk.boy = person(H, face('boy'), geo('b_p', 'b_n', 'b_uv2', 'b'), { head: boyH, hn, body: b, bn }, { tone: V(.655, .520, .425), size: .945 })
+  // build every version of them now, not at the first scare
+  for (const t of [raviH, boyH, hn, b, bn]) gl.initTexture(t)
+  for (const hut of [true, false]) { folk.ravi.place(hut); folk.boy.place(hut); gl.compile(scene, cam) }
+  return folk.ok = true
+})().catch(e => { console.warn('folk', e); folk.ready = null; return false })
+
+function person(H, headG, bodyG, T, { tone, size }) {
+  const b = makeBody(H.bones), root = new Group(), look = V(), mats = {}, meshes = {}
+  for (const [k, g, tex, nor] of [['head', headG, T.head, T.hn], ['body', bodyG, T.body, T.bn]]) {
+    mats[k] = [false, true].map(hut => folkMat({ tex, nor, head: k === 'head', hut, bones: b.out, tone, look })); const m = meshes[k] = new Mesh(g, mats[k][0]); m.frustumCulled = false; root.add(m)
+  }
+  root.scale.setScalar(size); root.visible = false; scene.add(root)
+  const p = { root, b, look, size, meshes, mats, aim: mats.head[0].uniforms.aim.value, hut: false,
+    each(f) { for (const k in mats) for (const m of mats[k]) f(m.uniforms) },
+    place(hut) { p.hut = hut; for (const k in mats) { meshes[k].material = mats[k][+hut]; meshes[k].layers.set(hut ? 1 : 0) } root.layers.set(hut ? 1 : 0) },
+    pose(f) { f(b); b.commit() } }
+  mats.head[1].uniforms.aim.value = p.aim; return p
+}
+/** On his feet, arms hanging, at ease. k: { bow, turn, nod, lean, sway } */
+export function standing(k = {}) {
+  return b => {
+    const { P, rest, I, turn, set, follow } = b, bow = k.bow || 0, lean = k.lean || 0, sway = k.sway || 0
+    P[I.hips].copy(rest[I.hips]).add(V(sway * .02, -.012 - .02 * bow - (k.go || 0) * (.022 + .016 * abs(sin(k.phase || 0))), -.02 * bow)); set('hips', turn(.02, 0, sway * .02)); set('spine', turn(.05 + .10 * bow + lean * .4, 0, -sway * .015)); set('chest', turn(.02 + .22 * bow + lean, (k.turn || 0) * .12, -sway * .03))
+    set('neck', turn(.10 + .42 * bow + lean + (k.nod || 0) * .4, (k.turn || 0) * .5, (k.tilt || 0) * .4)); set('head', turn(.02 + .85 * bow + lean + (k.nod || 0), k.turn || 0, k.tilt || 0)); follow('eyeL'); follow('eyeR')
+    for (const [s, x] of [['L', 1], ['R', -1]]) {
+      b.W[I['clav' + s]].copy(b.W[I.chest]); b.place('clav' + s); const sh = b.place('arm' + s).clone(), hang = (k.droop || 0)
+      const go = k.go || 0, ph = (k.phase || 0) + (x < 0 ? PI : 0), sw = go * sin(ph), up = go * max(0, cos(ph)); b.arm(s, sh.clone().add(V(x * (.075 - .02 * bow), -.505 + .03 * abs(sw), .06 + .05 * bow - .13 * sw)), V(x * .35, -.1, -1)); b.palm(s, V(x * .06, -1, .10 + .1 * bow), V(-x * .9, 0, -.25)); b.fingers(s, .28 + hang, .42, .20, .22)
+      b.leg(s, V(x * (.105 - .02 * go), rest[I.footL].y + .085 * up, x * .015 * (1 - go) + .25 * sw - .03 * go), turn(.55 * up - .28 * max(0, sw) + .5 * go * max(0, -sin(ph)) * (1 - max(0, cos(ph))), x * .16 * (1 - .7 * go), 0), V(x * .12, 0, 1))
+    }
+  }
+}
+const near = a => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }, clamp = (x, a, b) => max(a, min(b, x)), soft = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x))
+const q0 = new Quaternion(), v0 = V(), v1 = V(), v2 = V()
+/** Points one arm at something, in the body's own space. k: 0 hanging, 1 raised. */
+export function reachOut(b, s, aim, k) {
+  if (k < .002) return; const x = s === 'L' ? 1 : -1, sh = b.P[b.I['arm' + s]], rest = b.P[b.I['hand' + s]].clone().sub(sh), d = v0.copy(aim).normalize(), e = soft(k), L = (b.arms[0] + b.arms[1]) * (.86 + .11 * e)
+  const to = rest.clone().normalize().lerp(d, e).normalize().multiplyScalar(rest.length() * (1 - e) + L * e).add(sh); b.arm(s, to, V(x * .5, -1, -.25)); const f = to.clone().sub(b.P[b.I['fore' + s]]).normalize()
+  b.palm(s, v1.copy(f).addScaledVector(d, e * .8).normalize().clone(), V(-x * (1 - e) - x * .25 * e, -.96 * e, 0).normalize()); b.fingers(s, .28 + 1.05 * e, .42 + .75 * e, .20 - .12 * e, .22 + .5 * e)
+}
+/** One hand goes across and rubs the other shoulder. s: the hand. f, n: how that hand was resting. */
+function rub(b, s, k, t, f, n) {
+  if (k < .01) return; const { P, I, W } = b, x = s === 'L' ? 1 : -1, o = s === 'L' ? 'R' : 'L', e = soft(k), c = W[I.chest], knead = sin(t * 5.2) * .014
+  const at = V(x * .055, .075 + knead, .085 + .5 * knead).applyQuaternion(c).add(P[I['arm' + o]]); at.lerp(P[I['hand' + s]], 1 - e); at.addScaledVector(V(0, 0, 1).applyQuaternion(c), .16 * e * (1 - e))
+  b.arm(s, at, V(x * .6, -1, .35 * e - .3)); b.palm(s, f.clone().normalize().lerp(V(-x * .86, .12, -.42).applyQuaternion(c), e), n.clone().normalize().lerp(V(-x * .30, -.62, -.72).applyQuaternion(c), e)); b.fingers(s, .28 + .32 * e + knead * 6, .42 + .1 * e, .20 + .35 * e, .2)
+}
+/** Sitting low with his back to something and his knees up: h is the height of the seat. */
+export function sitting(k = {}) {
+  return b => {
+    const { P, rest, I, turn, set, follow } = b, h = k.h ?? .10, slump = k.slump || 0, foot = k.foot ?? .52
+    P[I.hips].set(0, h, 0); set('hips', turn(-.20 - .1 * slump, 0, 0)); const fold = k.fold || 0; set('spine', turn(.12 + .25 * slump + .30 * fold, 0, 0)); set('chest', turn(.36 + .25 * slump + .62 * fold, (k.turn || 0) * .15, .02)); set('neck', turn(.30 + .2 * slump + .55 * fold + (k.nod || 0) * .4, (k.turn || 0) * .5, (k.tilt || 0) * .4)); set('head', turn(.10 + .5 * slump + (k.nod || 0), k.turn || 0, k.tilt || 0)); follow('eyeL'); follow('eyeR')
+    for (const [s, x] of [['L', 1], ['R', -1]]) {
+      const spread = (k.spread || [.20, .24])[x < 0 ? 1 : 0], fz = foot + (x < 0 ? .06 : 0), ay = rest[I.footL].y + (k.floor || 0); b.leg(s, V(x * spread, ay, fz), turn(0, x * .30, 0), V(x * .42, 1, .5)); const knee = P[I['shin' + s]].clone()
+      b.W[I['clav' + s]].copy(b.W[I.chest]); b.place('clav' + s); b.place('arm' + s); const own = { at: knee.clone().add(V(-x * .06, .06, .16)), f: V(-x * .35, -.45, .8), n: V(-x * .2, -.8, -.4), curl: .5 }, ask = k['arm' + s], a = (typeof ask === 'function' ? ask(own, b) : ask) || own
+      b.arm(s, a.at, a.pole || V(x * .9, -.35, -.3)); b.palm(s, a.f, a.n); b.fingers(s, a.curl ?? .4, (a.curl ?? .4) + .15, a.idx ?? (a.curl ?? .4) * .8, a.thumb ?? .25)
+    }
+  }
+}
+/** Turns towards a point in the world as far as a neck goes. Returns { turn, nod } for a pose, eyes make up the rest. */
+export function facing(p, at, base, was = {}, k = 1) {
+  const e = v2.copy(at), dx = e.x - p.root.position.x, dz = e.z - p.root.position.z, want = near(atan2(dx, dz) - p.root.rotation.y), up = atan2(p.root.position.y + base - e.y, hypot(dx, dz))
+  was.turn = (was.turn || 0) + (clamp(want, -1.05, 1.05) - (was.turn || 0)) * k; was.nod = (was.nod || 0) + (clamp(up, -.45, .5) - (was.nod || 0)) * k; was.ex = clamp(want - was.turn, -.5, .5); was.ey = clamp(up - was.nod, -.3, .3); return was
+}
+export const cast = { loom: .34, on: true, t: 0, ravi: {}, it: {}, blinkAt: 0 }
+/** Everybody the game wants to see standing somewhere, once a frame. The old figures stay as places and switches. */
+export function stepFolk(dt, fig, obj, him, boy) {
+  if (!folk.ok || !cast.on) { if (folk.ok) folk.ravi.root.visible = folk.boy.root.visible = false; return }
+  cast.t += dt; const t = cast.t; W.foot = 0; cast.ravi.rub = (cast.ravi.rub || 0) + ((him.rub ? 1 : 0) - (cast.ravi.rub || 0)) * (1 - exp(-dt * 4))
+  for (const [k, p] of [['ravi', folk.ravi], ['it', folk.boy]]) {
+    if (k === 'ravi') { cig(false); if (H.on && H.pose) { obj.fig_ravi.visible = false; hutRavi(dt, obj); continue } p.b.away.L = false }
+    const f = fig[k], o = obj['fig_' + k], c = cast[k]; o.visible = false; if (k === 'ravi' && !cam.layers.test(LAYER1)) { p.meshes.body.visible = !cast.nobody; if (him.state === 'sit') { seatHim(dt, him, true); continue } if (him.state === 'lie') { layHim(him); continue } } else p.meshes.body.visible = true
+    p.root.visible = !!f.on; if (!f.on) { c.turn = c.nod = c.go = 0; c.x = c.z = undefined; continue }
+    const hut = cam.layers.test(LAYER1); if (p.hut !== hut || !p.set) { p.place(hut); p.set = true }
+    const gone = dt ? hypot(f.x - (c.x ?? f.x), f.z - (c.z ?? f.z)) : 0, stride = gone < .25 && dt ? min(1, gone / dt / .45) : 0; c.x = f.x; c.z = f.z; c.go = (c.go || 0) + (stride - (c.go || 0)) * (1 - exp(-dt * 7)); c.phase = (c.phase || 0) + gone * 6.2;
+    p.root.position.set(f.x, c.go > .1 ? 0 : f.y || 0, f.z); p.root.rotation.set(f.rx || 0, f.yaw, f.rz || 0); const mine = him.state === 'stand', stare = mine && him.follow, grim = mine && him.stare && k === 'ravi' ? .20 : 0, w = stare ? facing(p, cam.position, 1.60 * p.size, c, dt ? 1 - exp(-dt * (him.stare ? 6 : 2.4)) : 1) : Object.assign(c, { turn: 0, nod: 0, ex: 0, ey: 0 })
+    c.loom = (c.loom || 0) + ((grim ? cast.loom : 0) - (c.loom || 0)) * (dt ? 1 - exp(-dt * 2.2) : 1); const bow = k === 'it' ? boy.bow : c.loom, br = sin(t * 1.5)
+    p.pose(b => { standing({ bow, turn: w.turn, nod: w.nod + grim + .008 * br, lean: .010 * br, sway: .35 * sin(t * .53), go: c.go, phase: c.phase, droop: k === 'it' ? .1 : 0 })(b); if (k === 'it') reachOut(b, 'L', boy.aim, boy.arm); else rub(b, 'R', c.rub, t, V(-.06, -1, .1), V(.9, 0, -.25)) })
+    if (t > cast.blinkAt + .18) cast.blinkAt = t + 2.2 + random() * 3.4; const bl = him.stare || k === 'it' ? 0 : t > cast.blinkAt && t < cast.blinkAt + .18 ? sin((t - cast.blinkAt) / .18 * PI) : 0
+    p.look.set(max(bl, k === 'it' ? bow * .55 : 0), mine ? him.mouth * .9 : 0, 0); p.each(u => { u.grin.value = 0 }); p.aim.set(w.ex, -(w.ey - grim - (k === 'it' ? 0 : .8 * c.loom))); p.each(u => { u.gain.value = (f.gain ?? .5) * (hut ? GAIN.hut : GAIN.bunk)[k]; u.probe.value.set(f.lit ?? 1.1, .06, f.warm || .30); u.soaked.value = k === 'it' ? 1 : .8 })
+  }
+}
+const away = (c, want, k) => { c.turn = (c.turn || 0) + (clamp(want, -1.05, 1.05) - (c.turn || 0)) * k; c.nod = (c.nod || 0) + (.18 - (c.nod || 0)) * k; c.ex = clamp(want - c.turn, -.4, .4); c.ey = 0; return c }
+/** Him on the edge of the bed: upright, hands on his thighs. him.js still decides where he is and which way he looks. */
+export function seatHim(dt, him, on) {
+  const p = folk.ravi, c = cast.sit ||= {}; if (!on) return; p.root.visible = true; if (p.hut || !p.set) { p.place(false); p.set = true }
+  p.root.position.set(him.x + .16, 0, him.z); p.root.rotation.set(0, -PI / 2, 0); const w = him.follow ? facing(p, cam.position, 1.24, c, dt ? 1 - exp(-dt * (him.stare ? 7 : 2.6)) : 1) : away(c, near((him.glance || 0) + (him.face ?? -PI / 2) + PI / 2), dt ? 1 - exp(-dt * 3) : 1), grim = him.stare && him.follow ? .16 : 0, br = sin(cast.t * 1.4)
+  const arm = x => ({ at: V(x * .155, .70, .30), f: V(-x * .20, -.35, 1), n: V(0, -1, -.3), curl: .42, thumb: .2 })
+  p.pose(b => { sitting({ h: .575, foot: .40, turn: w.turn, nod: w.nod + grim - .10 + .008 * br, slump: .25 + .02 * br, spread: [.17, .19], armL: arm(1), armR: arm(-1) })(b); rub(b, 'R', cast.ravi.rub, cast.t, arm(-1).f, arm(-1).n) })
+  const b = him.lids || 0, t = cast.t; if (t > cast.blinkAt + .18) cast.blinkAt = t + 2.2 + random() * 3.4; const bl = him.stare ? 0 : t > cast.blinkAt && t < cast.blinkAt + .18 ? sin((t - cast.blinkAt) / .18 * PI) : 0
+  p.look.set(max(b, bl), him.mouth * .9, 0); p.aim.set(w.ex, -(w.ey - grim)); p.each(u => { u.gain.value = GAIN.bunk.ravi * .40; u.probe.value.set(1.0, .06, .30); u.soaked.value = .8 })
+}
+export const GAIN = { bunk: { ravi: 1.5, it: 2.4 }, hut: { ravi: 1.5, it: 2.0 } }
+const LAYER1 = new Layers(); LAYER1.set(1)
+
+// ---- Ravi in the range hut -------------------------------------------------------
+// hut.js says what he does (H.pose, glance, nod, tilt, brow, smile, arm, voice). Here he does it.
+const S = { was: '', t: 0, turn: 0, nod: 0, tilt: 0, brow: 0, smile: 0, open: 0, up: 1, glance: 0, bow: 0, ex: 0, ey: 0, dart: 0, next: 0, blink: 1, out: 0, shut: false, rub: 0, face: {} }
+const wrist = { at: V(), arm: V() }, m0 = new Matrix4(), OFFER = V(.435, .475, .267)   // where he holds his fist out, from the place he sits
+let smoke = null
+function cig(on) { if (smoke) smoke.visible = on; if (!on) H.tip = null }
+/** The cigarette, from the filter at `at` along `dir`, both in his own space. */
+function hold(p, at, dir) {
+  if (!smoke) { smoke = tube([[0, 0, 0], [0, .021, 0]], .0041, [206, 150, 88]); const w = tube([[0, .021, 0], [0, .074, 0]], .0040, [226, 222, 210]), e = tube([[0, .074, 0], [0, .079, 0]], .0037, [70, 62, 58]); smoke.add(w, e); smoke.traverse(o => { o.layers.set(1); o.frustumCulled = false; forHut(o.material) }); scene.add(smoke) }
+  p.root.updateMatrixWorld(); smoke.position.copy(at).applyMatrix4(p.root.matrixWorld); const d = v2.copy(dir).transformDirection(p.root.matrixWorld); smoke.quaternion.setFromUnitVectors(v1.set(0, 1, 0), d); smoke.visible = true; (H.tip ||= V()).copy(smoke.position).addScaledVector(d, .080); H.follow?.()
+}
+const mixed = (a, b, k) => ({ at: a.at.clone().lerp(b.at, k), f: a.f.clone().normalize().lerp(b.f.clone().normalize(), k), n: a.n.clone().normalize().lerp(b.n.clone().normalize(), k), curl: a.curl + (b.curl - a.curl) * k, idx: (a.idx ?? a.curl * .8) + ((b.idx ?? b.curl * .8) - (a.idx ?? a.curl * .8)) * k, thumb: (a.thumb ?? .25) + ((b.thumb ?? .25) - (a.thumb ?? .25)) * k, pole: (a.pole || V(0, -1, -.3)).clone().lerp(b.pole || V(0, -1, -.3), k) })
+/** What he does with his face and his head, eased. Runs once a frame. */
+function mind(dt) {
+  const s = S, fresh = s.was !== H.pose; s.t += dt; if (fresh) { s.was = H.pose; s.face = {}; s.out = 0; s.shut = false } const e = r => dt && !fresh ? 1 - exp(-dt * r) : fresh ? 1 : 0, to = (n, v, r) => { s[n] += (v - s[n]) * e(r) }
+  const energy = H.voice?.energy?.() || 0; to('open', energy, energy > s.open ? 32 : 16); to('rub', H.rub || 0, 4); to('brow', H.brow + .32 * energy, 4.6); to('smile', H.smile, 4.6); to('glance', H.glance + .02 * sin(s.t * 1.6), 4.6); to('bow', H.nod + .017 * sin(s.t * 2.3) + .05 * s.open, 4.6); to('tilt', H.tilt * 1.4 + .012 * sin(s.t * 1.23), 4.6); to('up', clamp((H.arm + .62) / .46, 0, 1) + .06 * sin(s.t * 1.9), 3.2)
+  if (s.t > s.next) { s.next = s.t + .55 + random() * 1.8; s.dart = (random() - .5) * .10 } if (s.t > s.blinkAt + .19 || !s.blinkAt) s.blinkAt = s.t + 1.6 + random() * 3; s.blink = s.t > s.blinkAt && s.t < s.blinkAt + .18 ? sin((s.t - s.blinkAt) / .18 * PI) : 0
+}
+function hutRavi(dt, obj) {
+  const p = folk.ravi, s = S, k = H.pose, o = obj['ravi_' + k]; for (const q of ['lean', 'sit', 'fallen', 'slump']) obj['ravi_' + q].visible = false; if (!p.hut || !p.set) { p.place(true); p.set = true } mind(dt); p.root.visible = true
+  const floor = !!o.userData.turn
+  if (k === 'slump') { p.root.position.set(.42, 0, 1.25); p.root.rotation.set(0, PI - .10, 0) } else { p.root.position.set(o.position.x, floor ? 0 : o.position.y, o.position.z); p.root.rotation.set(0, .814 + (o.userData.turn || 0), 0) }
+  arrange(p); const dark = k === 'slump'
+  p.look.set(dark ? 1 : max(k === 'lean' ? .48 : .12 + .12 * clamp(s.smile, 0, 1), s.blink), s.open * .9, s.brow * .7); p.aim.set(s.ex, -s.ey)
+  p.each(u => { u.grin.value = dark ? 0 : clamp(s.smile, 0, 1) * .75; u.gain.value = 1.25; u.soaked.value = dark || floor ? 1 : .35; u.probe.value.set(.5, .3, .3) })
+}
+/** Puts his bones where the moment wants them. Also called by offer(), so a hand is never a frame behind. */
+function arrange(p) {
+  const s = S, k = H.pose, br = .010 * sin(s.t * 1.3)
+  if (k === 'slump') { p.b.away.L = s.shut; p.pose(slumped()); return done(p) }
+  const o = p.root, floor = o.position.y === 0, w = facing(p, cam.position, .80, s.face, .08), look = 1 - min(1, abs(s.glance) * 2.2); s.turn = clamp(w.turn * look * .85 + s.glance * 1.5, -1.2, 1.2); s.nod = w.nod * look * .7; s.ex = clamp(w.ex * look + s.dart + clamp(s.glance * .25, -.12, .12), -.5, .5); s.ey = clamp(w.ey * look + s.bow * .2, -.3, .3); p.b.away.L = s.shut
+  if (k === 'lean') {
+    s.ex = 0; s.ey = .42
+    const mouth = b => V(0, .008, .105).applyQuaternion(b.W[b.I.head]).add(b.P[b.I.head]), cup = x => (own, b) => { const m = mouth(b), f = V(0, -.18, 1).applyQuaternion(b.W[b.I.head]); return { at: m.clone().addScaledVector(f, .055).add(V(x * .085, -.125, -.02)), f: V(-x * .42, .78, .42), n: V(-x * .92, -.05, -.30), curl: .45, idx: .30, thumb: .15, pole: V(x, -.8, -.1) } }
+    p.pose(sitting({ h: .115, foot: .50, floor: -.402, slump: .1, fold: .62 + br, spread: [.20, .22], turn: .10, nod: -.18, armL: cup(1), armR: cup(-1) }))
+    const b = p.b, m = mouth(b), q = b.W[b.I.head]; hold(p, m.addScaledVector(V(0, -.2, 1).applyQuaternion(q).normalize(), -.012), V(.10, -.16, 1).applyQuaternion(q).normalize()); return done(p)
+  }
+  const lift = clamp(s.up, 0, 1.05), rest = { at: V(-.13, .115 + .20, .40), f: V(.25, -.25, 1), n: V(.35, -.9, -.1), curl: .55, idx: .30, thumb: .35, pole: V(-.9, -.5, -.3) }, high = { at: V(-.175, .115 + .40, .34), f: V(.36, .80, .28), n: V(.62, -.10, -.72), curl: .55, idx: .28, thumb: .45, pole: V(-.75, -.9, -.1) }
+  const right = floor ? undefined : mixed(rest, high, soft(lift)), T = OFFER, left = own => { if (s.out < .002) return own; const to = p.root.worldToLocal(V(T.x, T.y, T.z).applyQuaternion(q0.setFromAxisAngle(v0.set(0, 1, 0), (o.rotation.y - .814))).add(v1.set(o.position.x, floor ? -.04 : o.position.y, o.position.z))); return mixed(own, { at: to, f: V(-.12, .35, 1), n: V(-1, -.05, 0), curl: 1.45, idx: 1.35, thumb: .8, pole: V(.7, -1, -.2) }, soft(s.out)) }
+  p.root.updateMatrixWorld(); p.pose(b => { sitting({ h: floor ? .095 : .115, foot: floor ? .44 : .50, floor: floor ? 0 : -.402, slump: (floor ? .55 : .30) + br, fold: floor ? 0 : .16, spread: floor ? [.17, .25] : [.20, .22], turn: s.turn, nod: s.nod + s.bow - (floor ? .32 : .22), tilt: s.tilt, armL: left, armR: right })(b); if (s.rub > .01) rub(b, 'L', s.rub, s.t, V(-.35, -.45, .8), V(-.2, -.8, -.4)) })
+  if (!floor && !H.nosmoke) { const b = p.b, a = b.P[b.I.idxbR].clone().lerp(b.P[b.I.finbR], .5), f = a.clone().sub(b.P[b.I.handR]).normalize(), n = V(.62, -.10, -.72).applyQuaternion(q0.identity()); const out = V().crossVectors(b.P[b.I.idxaR].clone().sub(b.P[b.I.finaR]).normalize(), f).normalize(); if (out.dot(v0.set(0, .2, 1)) < 0) out.negate(); hold(p, a.addScaledVector(f, .012).addScaledVector(out, -.022), out.addScaledVector(f, .25).normalize()) } else cig(false)
+  done(p)
+}
+function done(p) { const b = p.b; p.root.updateMatrixWorld(); wrist.at.copy(b.P[b.I.handL]).applyMatrix4(p.root.matrixWorld); wrist.arm.copy(b.P[b.I.foreL]).sub(b.P[b.I.handL]).normalize().transformDirection(p.root.matrixWorld) }
+/** His left hand: k is how far it is held out, shut leaves it to the closer hand in match.js. Returns his wrist and the way his forearm runs back. */
+export function leftHand(k, shut) { const s = S; if (s.was !== H.pose) mind(0); s.out = k; s.shut = shut; if (folk.ravi.root.visible && H.pose) arrange(folk.ravi); return wrist }
+/** Asleep on his feet, nearly: his back to the wall, one leg out, his chin on his chest. */
+function slumped() {
+  return b => {
+    const { P, rest, I, turn, set, follow } = b
+    P[I.hips].set(0, .095, 0); set('hips', turn(-.34, 0, .03)); set('spine', turn(.16, 0, .04)); set('chest', turn(.42, .05, .09)); set('neck', turn(.66, .10, .16)); set('head', turn(.84, .20, .30)); follow('eyeL'); follow('eyeR')
+    b.leg('R', V(-.17, rest[I.footL].y - .01, .80), turn(-.45, -.45, 0), V(-.4, 1, .1)); b.leg('L', V(.27, rest[I.footL].y, .80), turn(-.35, .55, 0), V(.45, 1, .1))
+    const arms = { R: [V(-.075, .205, .215), V(.55, -.18, .60), V(.05, -1, -.1), .55, .45, .3], L: [V(.185, .315, .265), V(-.25, -.10, 1), V(-.3, -.95, .1), 1.25, 1.1, .7, V(1, -.35, -.3)] }
+    for (const [s, x] of [['L', 1], ['R', -1]]) { const a = arms[s]; b.W[I['clav' + s]].copy(b.W[I.chest]); b.place('clav' + s); b.place('arm' + s); b.arm(s, a[0], a[6] || V(x * .9, .1, -.5)); b.palm(s, a[1], a[2]); b.fingers(s, a[3], a[3] + .2, a[4], a[5]) }
+  }
+}
+
+/** In bed: only his head, on the pillow. him.pillow says where his eyes are and which way his face looks. */
+const flat = standing({ nod: -.05 })
+function layHim(him) {
+  const p = folk.ravi, w = him.pillow; if (!w) return; if (p.hut || !p.set) { p.place(false); p.set = true } p.root.visible = true; p.b.away.L = false; p.pose(b => { flat(b); rub(b, 'R', cast.ravi.rub, cast.t, V(-.06, -1, .1), V(.9, 0, -.25)) })
+  p.root.quaternion.setFromRotationMatrix(w.m); const e = v0.copy(p.b.P[p.b.I.eyeL]).add(p.b.P[p.b.I.eyeR]).multiplyScalar(.5).applyQuaternion(p.root.quaternion); p.root.position.copy(w.at).sub(e)
+  p.look.set(him.lidsNow || 0, him.mouth * .9, 0); p.aim.set(0, 0); p.each(u => { u.grin.value = 0; u.gain.value = GAIN.bunk.ravi * .42; u.probe.value.set(1.0, .06, .30); u.soaked.value = .8 })
+}

@@ -1,7 +1,7 @@
 // Going back. The range road, the boy beside the hut, and Ravi under the telephone.
 import { Mesh, Group } from 'three'
 import { U, cam, obj, scene, quad, flatMat } from './gfx'
-import { H, show, pose, warm, loadHutNow, chest, offer } from './hut'
+import { H, show, pose, warm, loadHutNow, chest, offer, otherHand } from './hut'
 import { W, V as V3, hitBox, fig } from './world'
 import { rig, ST, reset as resetRig, turnTo, go, smooth } from './rig'
 import { play, level, hush, dread } from './audio'
@@ -206,8 +206,8 @@ async function tooLate() {
   await memory('It was cold.', 2.2); level('night', .1, 1); const S = [.6, 1.6, -1.6]; await sergeant('s_there', S, .4, { ref: 2 }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); await wait(1.4); await memory('I couldn’t say it.', 2.8)
   await memory('The medic held his wrist for a long time. Then he took off his beret.', 4); drop()
   // his other hand
-  const at = V3(.117, .112, 1.107), back = V3(.62, .42, .62).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize(); const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
-  const g = obj.ravi_slump.geometry; g.setDrawRange(0, g.parts[1]); Object.assign(fist, { on: true, k: 1, open: 0, bare: false, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); H.beamTo = .5; go('other', 1.6); await memory('His other hand was shut.', 2.6); for (let k = 1; k <= 26; k++) { turn(PI * .94 * smooth(k / 26)); await wait(.03) }
+  const w = otherHand(true), at = w ? w.at.clone() : V3(.117, .112, 1.107), back = w ? w.arm.clone() : V3(.62, .42, .62).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize(); if (w) Object.assign(ST.other, { p: [at.x - .10, .74, at.z - .46], at: [at.x - .055, at.y - .02, at.z - .05] }); let palm = PI * .94; if (w) { const c = V3(...ST.other.p).sub(at), u = c.addScaledVector(back, -c.dot(back)).normalize().negate(); palm = atan2(V3(0, 0, 0).crossVectors(top, u).dot(back), top.dot(u)) } const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
+  const g = obj.ravi_slump.geometry; g.setDrawRange(0, g.parts[1]); Object.assign(fist, { on: true, k: 1, open: 0, bare: false, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); H.beamTo = .5; go('other', 1.6); await memory('His other hand was shut.', 2.6); for (let k = 1; k <= 26; k++) { turn(palm * smooth(k / 26)); await wait(.03) }
   fist.show = [true, false]; R.open = true; R.tapped = false; tip('Tap his hand to open it', Infinity); await until(() => R.tapped, 14); R.open = false; untip(); for (let k = 1; k <= 34; k++) { fist.open = smooth(k / 34); await wait(.03) } buzz(14); await wait(.8)
-  await memory('His match. It was as long as mine.', 3.2); await memory('He never broke one. He wanted me to go first.', 4); await eyes(1, 1.8); fist.on = false; fist.k = 0; g.setDrawRange(0, g.parts[0])
+  await memory('His match. It was as long as mine.', 3.2); await memory('He never broke one. He wanted me to go first.', 4); await eyes(1, 1.8); fist.on = false; fist.k = 0; otherHand(false); g.setDrawRange(0, g.parts[0])
 }

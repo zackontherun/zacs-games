@@ -12,6 +12,7 @@ import * as touch from './touch'
 import { him, put, headAt, seen, stepHim, loadHim } from './him'
 import { P, buildProps, stepProps } from './props'
 import { title, stepStory, setAudio, lightning, jump } from './story'
+import { folk, loadFolk, standing, sitting, cast, stepFolk, GAIN } from './folk'
 import { recruit, stepHut, loadHutNow, H, show, pose, chest } from './hut'
 import { buildMatches, stepFist, fist, lay, slide, carry, headOf } from './match'
 import { E, evening } from './range'
@@ -21,7 +22,7 @@ import { boy, stepBoy, poseBoy, armParts } from './boy'
 import { finish } from './endings'
 import { G, saved, save } from './state'
 const $ = q => document.querySelector(q)
-function frame(dt) { tick(dt); stepStory(dt); stepHim(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepBoy(dt); stepHut(dt); stepProps(dt, cam); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
+function frame(dt) { tick(dt); stepStory(dt); stepHim(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepBoy(dt); stepHut(dt); stepProps(dt, cam); stepFolk(dt, world.fig, obj, him, boy); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
 let last = 0, skip = 0
 function loop(now) {
   requestAnimationFrame(loop); if (window.HOLD) { last = now; return } let dt = (now - last) / 1000
@@ -44,5 +45,5 @@ async function boot() {
     frame(1 / 60); gl.render(scene, cam); progress(1); input(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload() }); $('#load').classList.add('gone'); requestAnimationFrame(t => { last = t; loop(t) }); loadHim()
   } catch (e) { console.error(e); cannotOpen('Bunk 44 could not finish loading. Check your signal, then tap to try again.') }
 }
-if (/[?&]test/.test(location.search)) window.B = { R, boy, poseBoy, armParts, H, E, fist, him, put, headAt, seen, loadHim, finish, P, headOf, jump, go, turnTo,  match: { lay, slide, carry }, hut: { show, pose, chest, evening, recruit }, glare, reach, drop, G, W: world.W, U, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
+if (/[?&]test/.test(location.search)) window.B = { folk, loadFolk, standing, sitting, cast, GAIN, drawRaw: () => gl.render(scene, cam), R, boy, poseBoy, armParts, H, E, fist, him, put, headAt, seen, loadHim, finish, P, headOf, jump, go, turnTo,  match: { lay, slide, carry }, hut: { show, pose, chest, evening, recruit }, glare, reach, drop, G, W: world.W, U, rig, reset, ST, world, obj, hand, cam, perf, clock, touch, saved, save, play, A, fig: world.fig, lightning, frame, title, gl, scene, async run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) { frame(dt); await 0; await 0; await 0; await 0 } }, draw: () => gl.render(scene, cam) }
 boot()

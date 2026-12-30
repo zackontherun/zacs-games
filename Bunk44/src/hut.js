@@ -6,7 +6,8 @@ import { W, fig } from './world'
 import * as paper from './paper'
 import { hand } from './hand'
 import { rig, smooth, clamp } from './rig'
-import { stick, forHut, tube } from './match'
+import { stick, forHut, tube, fist } from './match'
+import { folk, cast, loadFolk, leftHand } from './folk'
 const { sin, cos, exp, random, max, min, PI, abs } = Math
 const V3 = (x, y, z) => new Vector3(x, y, z), POSES = ['lean', 'sit', 'fallen', 'slump']
 /** What is true in there: which of his four poses is showing, how strong each light is, and where the fire is. */
@@ -25,7 +26,7 @@ export async function recruit(pose, changes={}) {
   const texture=changes.texture ? await image(changes.texture,()=>{}) : undefined
   return makeRecruit(source,changes,texture)
 }
-export const loadHutNow = () => H.ready ||= Promise.all([loadHut(), image(ravi.texture, () => {}).catch(() => null)]).then(([n, skin]) => { names = n; build(skin); H.ok = true; return true }).catch(e => { console.warn('hut', e); H.ready = null; return false })
+export const loadHutNow = () => H.ready ||= Promise.all([loadHut(), image(ravi.texture, () => {}).catch(() => null), loadFolk()]).then(([n, skin]) => { names = n; build(skin); H.ok = true; return true }).catch(e => { console.warn('hut', e); H.ready = null; return false })
 function add(m, name) { m.layers.set(1); m.frustumCulled = false; scene.add(m); F[name] = m; return m }
 const glow = (body, extra) => flatMat(body, extra, { transparent: true, depthWrite: false, blending: AdditiveBlending })
 function build(skin) {
@@ -61,7 +62,7 @@ function build(skin) {
   }
   if (Object.values(obj).filter(o => o.material === obj.ravi_slump.material).length > 1) obj.ravi_slump.material = obj.ravi_slump.material.clone(); obj.ravi_slump.material.defines.SOAKED = 1; obj.ravi_slump.material.needsUpdate = true
   sleeve(obj.ravi_sit.geometry, sever(obj.ravi_sit.geometry, [.432, .150, .44])); sever(obj.ravi_slump.geometry, [-.346, -.048, -.21])
-  EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit)
+  EMBER.lean.set(...M.lean); EMBER.sit.set(...M.sit); H.follow = () => { F.ember.position.copy(H.tip); F.ember.visible = H.ember > .02 }
 }
 // ---- the planks over the drain ---------------------------------------------
 /** Both boards as they were laid (hut.py): centre, half length, half width, turn. Their top is at TOP. */
@@ -122,8 +123,11 @@ function sleeve(g, { p, n, id, par, rest }) {
 const ELBOW = V3(.35, .32, .07), REST = V3(.314, -.275, .909), OUT = V3(.32, .585, .74).normalize(), AXIS = REST.clone().cross(OUT).normalize(), SWING = Math.acos(REST.clone().normalize().dot(OUT))
 /** Leaves his own left hand out of the picture while the fist stands in for it. */
 export const bareWrist = (k, on) => { const g = obj['ravi_' + k].geometry; g.setDrawRange(0, g.parts[on ? 1 : 0]) }
+/** The hand he doesn't give you, on the floor beside him: his wrist, and the way his forearm runs back. Nothing for the old figure. */
+export const otherHand = shut => { fist.whole = shut && cast.on && folk.ok; return cast.on && folk.ok ? leftHand(0, shut) : null }
 /** k: 0 at rest, 1 held out. Returns where the wrist is and which way the forearm runs back. */
 export function offer(k, closed) {
+  if (cast.on && folk.ok) { fist.whole = true; const w = leftHand(k, closed); return { at: w.at.clone(), arm: w.arm.clone() } } fist.whole = false
   const o = obj.ravi_sit, u = o.material.uniforms.offer.value; u[0] = AXIS.x; u[1] = AXIS.y; u[2] = AXIS.z; u[3] = SWING * k; bareWrist('sit', closed)
   const d = REST.clone().normalize().applyAxisAngle(AXIS, SWING * k); o.updateMatrixWorld(); return { at: ELBOW.clone().addScaledVector(d, .262).applyMatrix4(o.matrixWorld), arm: d.negate().transformDirection(o.matrixWorld) }
 }
@@ -137,7 +141,7 @@ export function pose(k) {
   H.pose = k
   H.voice = null
   H.glance = H.nod = H.tilt = H.brow = H.smile = H.clasp = 0
-  H.arm = -.12
+  H.arm = -.12; H.rub = 0
   H.blinkAt = time + 1.35
   H.shiftAt = time + .6
   H.eyeX = H.eyeY = 0
@@ -203,7 +207,7 @@ export function stepHut(dt) {
   F.stick.visible = H.stick > 0; if (F.stick.visible) { F.stick.position.copy(H.base ||= V3(1, 1, .5)); F.stick.quaternion.setFromUnitVectors(up, t1.copy(H.at).sub(H.base).normalize()) }
   F.flame.visible = H.flame > .02; F.flame.position.copy(H.at).y += .021; F.flame.quaternion.copy(cam.quaternion)
   F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
-  let e = EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
+  let e = cast.on && folk.ok ? H.tip : EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
   H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = (H.pose === 'fallen' ? .52 : 1) * H.beam * (.94 + .06 * sin(time * 27)); U.own.value = H.own ? 1 : 0; if (!H.own) { U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize() }
   H.medic += (H.medicOn - H.medic) * (1 - exp(-dt * 4)); U.medic.value = H.medic * (.96 + .04 * sin(time * 21)); U.medicAt.value.copy(H.medicAt); U.medicTo.value.copy(H.medicAim).sub(H.medicAt).normalize()
   stepBeads(dt)
