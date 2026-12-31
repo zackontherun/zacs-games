@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **17** (public now) | 31 Dec 2026 | Three Ravi takes, Sunday dinner, new lighting, Rover replay and five illustrated endings | `c51b1cb` |
+| **18** (public now) | 31 Dec 2026 | 172 replacement dialogue lines across the cast | `e51e2c8` |
+| 17 | 31 Dec 2026 | Three Ravi takes, Sunday dinner, new lighting, Rover replay and five illustrated endings | `c51b1cb` |
 | 16 | 31 Dec 2026, 3:04pm | Gaze tracking, seated hands, wet uniform and passing lights | `4e58bcf` |
 | 15 | 31 Dec 2026, 2:11pm | Rebuilt Land Rover cabin, seated Rahim, updated bunk and wet track | `14760a3` |
 | 14 | 31 Dec 2026, 12:54pm | Sergeant in person, a realistic range hut, the player is Tan | `8794efd` |
@@ -19,6 +20,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 18
+
+169 more recorded lines join the three from Release 17. The game loads a single dialogue bank. The earlier Ravi and Kumar takes remain for 19 lines where the replacements had speech or recording problems. The exact IDs are in PROGRESS.md.
+
+Checked clip boundaries, decoded all 191 cues in Chromium, and tested the opening and five ending sequences with accelerated scene starts. Physical iPhone testing is still outstanding.
 
 ## Release 17
 

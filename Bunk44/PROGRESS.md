@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 17, 31 Dec 2026)
+## Where things stand (Release 18, 31 Dec 2026)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -11,12 +11,12 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Touch, hints, gentle mode, saves | Done |
 | Range hut, Ravi, Rahim, Sergeant, the recruits at the track | New realistic look |
 | Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | Cabin, gaze and hand revisions live. Physical phone check outstanding. |
-| Voices | Three replacement lines for Ravi and his double. Other lines retain the original voices |
+| Voices | 172 replacements across the cast. 19 lines still use earlier recordings. |
 | Sound effects | Done. Nobody has judged the mix by ear on a phone |
 | Endings on screen | All five work. Sunday dinner and five illustrated end cards are live |
 | Real iPhone | **Never tested** |
 
-## What to do next (Release 17, in the owner's order)
+## What to do next (Release 18, in the owner's order)
 The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. Release 15 covers the original list below. Compare on a real phone before another pass. Check eye contact and the transition from the hut to the ride.
 
 1. **The same look everywhere.** Original brief for comparison, now awaiting phone feedback. Compare each scene with the hut before you call it done.
@@ -24,7 +24,7 @@ The owner finds the story "pretty decent" now and wants the graphics **highly re
    - The Land Rover (`buildCar()` in `rescue.js`): flat green blocks and very stripy rain.
    - The track and the tree line: a flat dark ground and a flat silhouette. The people there are already new (`crowd()` in `range.js`).
    - The six sleeping recruits (covered by the bunk meshes), and the player's own hand (`hand.bin.gz`), which is smooth and plain.
-2. **Voices.** The owner makes new ones with Open AI. Match each recording to its name in `src/lines.js`, rebuild `assets/voice.mp3`, and update the times in `src/clips.js`.
+2. **Voices.** Keep the matching ID and caption in `src/lines.js`. Rebuild `assets/voice.mp3` and `src/clips.js` together. The engine sound is also in that recording.
 3. **A scene of its own for each ending,** Sunday dinner is live. Use `?sunday` to replay without overwriting a checkpoint. Check the plate, chair reveal and five drips on a phone.
 4. **Questions that can change the ending.** Today they only tell you who is who.
 5. **A harder choice about calling Sergeant.** It is always the best answer.
@@ -114,3 +114,7 @@ Both are one body with 37 bones, and Sergeant is the same body with a third head
 - The hut and Rover use new character lighting. The bunk has light through the louvres. Each ending has its own illustration after the existing scene.
 - The zinc roof now moves to the cabin for the ride. The prior panner stayed about 60 world units away. Three takes in `assets/ravi.mp3` replace h_stupid, i_keep and p_lee. The original pack remains the fallback. The replacement timings live in `src/audio.js`.
 - Chromium checked the ride, the empty seat, the saved checkpoint and all five end cards at 390×844, 844×390 and 320×568. A separate Web Audio check decoded all ten files and verified the roof position on entry and exit. Listen on a physical phone before judging levels.
+
+## Release 18 audio
+
+The three earlier takes now sit inside the full dialogue bank. Keep ravi.mp3 for links from Release 17. Remaining original IDs for recording and review are h_lee2, r_kumar, p_plank, p_sho, p_tart, p_long, p_both, p_nomore, p_listen, p_down, p_still, p_weak, p_weak2, p_let1, p_let2, p_tell, p_lee3, p_story, p_rahim.
