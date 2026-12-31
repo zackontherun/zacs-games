@@ -6,7 +6,7 @@ import { first } from './log'
 import { Vector3 } from 'three'
 let ctx, master, dry, bed, bedOut, room, out, outF, outG, phoneIn, phoneG, buf = {}, loops = {}, live = new Set()
 export const A = { ready: false, vol: 1, muffle: 0, inside: 0 }
-const raw = {}, SPRITES = ['voice', 'fx', 'lift'], FILES = ['voice', 'fx', 'lift', 'rain', 'air', 'night', 'fan', 'dread', 'zinc', 'rooms']
+const raw = {}, SPRITES = ['voice', 'fx', 'lift'], FILES = ['voice', 'ravi', 'fx', 'lift', 'rain', 'air', 'night', 'fan', 'dread', 'zinc', 'rooms']
 /** What each long recording does as soon as it can be heard. */
 const AMBIENT = {
   rain() { loop('rain', .19, { at: [0, 2, 9] }); loop('rain', .11, { via: out, at: [0, 1.5, -2.4], rate: .93 }) }, night() { loop('night', .10, { at: [0, 1.5, 10] }) },
@@ -21,9 +21,9 @@ export function inRoom(k, now) {
   for (let c = 0; c < 2; c++) w.copyToChannel(b.getChannelData(min(c, b.numberOfChannels - 1)).subarray(a * r | 0, (a * r | 0) + n), c); room.buffer = w; wetOf.gain.value = k === 'hut' ? .5 : .55
 }
 const { min } = Math
-export const fetchAudio = tick => Promise.all(FILES.map(k => get(`assets/${k}.mp3`).then(b => b.arrayBuffer()).then(b => { raw[k] = b; tick?.(); decode(k) }).catch(() => { if (k !== 'rooms') A.missing = true })))
+export const fetchAudio = tick => Promise.all(FILES.map(k => get(`assets/${k}.mp3`).then(b => b.arrayBuffer()).then(b => { raw[k] = b; tick?.(); decode(k) }).catch(() => { if (k !== 'rooms' && k !== 'ravi') A.missing = true })))
 /** Needs both the file and a player who has touched the screen, in either order. */
-async function decode(k) { let b = raw[k]; if (!ctx || !b) return; raw[k] = null; await new Promise(ok => { let d = ctx.decodeAudioData(b, x => { buf[k] = x; ok() }, ok); d?.catch?.(ok) }); if (buf[k]) AMBIENT[k]?.(); else if (k !== 'rooms') A.missing = true }
+async function decode(k) { let b = raw[k]; if (!ctx || !b) return; raw[k] = null; await new Promise(ok => { let d = ctx.decodeAudioData(b, x => { buf[k] = x; ok() }, ok); d?.catch?.(ok) }); if (buf[k]) AMBIENT[k]?.(); else if (k !== 'rooms' && k !== 'ravi') A.missing = true }
 /** Can the player hear anything at all right now? */
 export const audible = () => !!(ctx && buf.voice && buf.fx && (ctx.state === 'running' || ctx.asked))
 /** Nothing more to wait for: the voices are ready, or there won't be any. */
@@ -51,11 +51,20 @@ function duck(wait, len) { const t = ctx.currentTime + wait; for (const g of [be
 /** Reshaped from Hold the Lift: [clips to go round, loudness beside the old one, the old one]. The old wet steps were too low for a phone to play. */
 const AGAIN = { step: [['wet0', 'wet1', 'wet2', 'wet3'], .6, 'step0'], drip: [['drip0', 'drip1', 'drip2', 'drip3'], .8, 'drip'], mine: [['my0', 'my1', 'my2', 'my3'], .5, 'sandal', .3], inhale: [['inhale'], .8, 'gasp'], lid_off: [['lid_off'], .6, 'tap'], lid_on: [['lid_on'], .6, 'tap'], handle: [['handle'], .9, 'rattle'], third: [['third'], 1, 'doorold'], sag: [['sag'], 1.2, 'bed2'] }
 let turn = 0
+// Optional replacement dialogue uses the voice bus, including phone EQ,
+// ducking and facial animation. Keep the original timings on a failed load.
+const takes = new Map([
+  ['h_stupid', [0, .150, 2.533]],
+  ['i_keep', [0, 3.183, 1.622]],
+  ['p_lee', [0, 5.304, 4.455]]
+])
 export function play(name, o = {}) {
   const again = AGAIN[name === 'step0' || name === 'step1' ? 'step' : name]
   if (again) { if (buf.lift) { name = again[0][turn++ % again[0].length]; o = { ...o, g: (o.g ?? 1) * again[1] } } else { name = again[2]; o = { ...o, g: (o.g ?? 1) * (again[3] || 1) } } }
-  let c = CLIPS[name], len = c ? c[2] / (o.rate || 1) : 0, off = { len, stop() {}, move() {}, gain() {} }; if (!ctx || !c || !buf[SPRITES[c[0]]]) return off
-  const talk = !c[0] && name !== 'jeep'; let s = ctx.createBufferSource(), g = ctx.createGain(), n = g, p, t = ctx.currentTime + (o.delay || 0) + .003; s.buffer = buf[SPRITES[c[0]]]; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g)
+  const take = buf.ravi && takes.get(name)
+  const c = take || CLIPS[name], source = take ? buf.ravi : c && buf[SPRITES[c[0]]]
+  const len = c ? c[2] / (o.rate || 1) : 0, off = { len, stop() {}, move() {}, gain() {} }; if (!ctx || !source) return off
+  const talk = !c[0] && name !== 'jeep'; let s = ctx.createBufferSource(), g = ctx.createGain(), n = g, p, t = ctx.currentTime + (o.delay || 0) + .003; s.buffer = source; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g)
   if (o.lp) { let f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; g.connect(f); n = f }
   else if (talk && o.via !== 'phone') { let f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2400; f.Q.value = .7; f.gain.value = 5; g.connect(f); n = f }   // the part of a voice that a phone's own speaker carries
   if (o.at) { p = spot(o.at, o.ref, o.roll); n.connect(p); n = p }
