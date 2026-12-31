@@ -23,9 +23,30 @@ function wonder(how) {
     [!had('present'), 'He offered to answer the phone for me. I wonder what he would have said.', 'retry'], [!had('wrong') && !had('nobody'), 'I keep thinking about it. What if I’d believed the one next to me?', 'retry'], [!had('both'), 'If he had to call me twice, would we still have made it?', 'retry']
   ].filter(x => x[0]).map(x => x.slice(1))[0] || ['', 'retry']
 }
+// Fetch only on reaching an ending. The text and actions work offline
+// even if the optional illustration fails to decode.
+const frames = { seven:'0% 0%', both:'100% 0%', present:'0% 100%', nobody:'100% 100%', wrong:'50% 100%' }
+const pictures = new Map()
+function illustrate(s, how) {
+  const prev = s.querySelector('.still')
+  prev?.remove()
+  if (!frames[how]) return
+  const still = document.createElement('div')
+  still.className = 'still'
+  still.setAttribute('aria-hidden','true')
+  still.style.backgroundPosition = frames[how]
+  const name = how === 'wrong' ? 'sunday' : 'epilogues'
+  if (name === 'sunday') still.style.backgroundSize = '100% auto'
+  s.querySelector('article').prepend(still)
+  if (!pictures.has(name)) pictures.set(name, fetch('assets/' + name + '.webp?v=' + RELEASE)
+    .then(r => { if (!r.ok) throw Error(name); return r.blob() })
+    .then(blob => URL.createObjectURL(blob)))
+  pictures.get(name).then(url => { still.style.backgroundImage = 'url(' + url + ')' })
+    .catch(() => { pictures.delete(name); still.remove() })
+}
 export function finish(how) {
   if (G.ended) return; G.ended = true; const [h, p, why] = PAGE[how]; saved.nights++; if (ENDINGS.includes(how) && !saved.found.includes(how)) saved.found.push(how); saved.resume = { at: 'phone', tin: !!G.tin }; save(); showMark(false)
-  const s = $('#outcome'); s.querySelector('h1').textContent = h; s.querySelector('p').textContent = p; s.querySelector('aside').textContent = (how === 'nobody' && G.first === 'let' ? 'You let him answer the first time, and put the phone down the second.' : why) + (how === 'seven' && ROUTE[G.how] || ''); const saw = Object.keys(CLUES).filter(k => G.noticed?.has(k)), [say, to] = wonder(how); $('#clues').hidden = !saw.length; $('#clues ul').innerHTML = saw.map(k => `<li>${CLUES[k]}</li>`).join(''); $('#wonder').textContent = say; for (const b of s.querySelectorAll('button')) b.classList.toggle('next', b.id === to); note('end', { how, route: G.how, late: !!G.late, saw, ways: [...saved.ways] }); $('#archive').textContent = ENDINGS.includes(how) ? 'ENDING ' + saved.found.length + ' OF ' + ENDINGS.length + ' FOUND' : 'BUNK 44'; s.hidden = false; s.scrollTop = 0; s.querySelector('#' + to).focus({ preventScroll: true })
+  const s = $('#outcome'); illustrate(s,how); s.querySelector('h1').textContent = h; s.querySelector('p').textContent = p; s.querySelector('aside').textContent = (how === 'nobody' && G.first === 'let' ? 'You let him answer the first time, and put the phone down the second.' : why) + (how === 'seven' && ROUTE[G.how] || ''); const saw = Object.keys(CLUES).filter(k => G.noticed?.has(k)), [say, to] = wonder(how); $('#clues').hidden = !saw.length; $('#clues ul').innerHTML = saw.map(k => `<li>${CLUES[k]}</li>`).join(''); $('#wonder').textContent = say; for (const b of s.querySelectorAll('button')) b.classList.toggle('next', b.id === to); note('end', { how, route: G.how, late: !!G.late, saw, ways: [...saved.ways] }); $('#archive').textContent = ENDINGS.includes(how) ? 'ENDING ' + saved.found.length + ' OF ' + ENDINGS.length + ' FOUND' : 'BUNK 44'; s.hidden = false; s.scrollTop = 0; s.querySelector('#' + to).focus({ preventScroll: true })
 }
 const leave = f => () => { $('#outcome').hidden = true; f() }
 $('#retry').onclick = leave(() => { saved.resume = { at: 'phone', tin: true }; save(); title(); go() })

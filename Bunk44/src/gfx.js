@@ -21,10 +21,10 @@ uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,g
 `
 const POST = `
 vec3 grade(vec3 c){
-  c*=expo;vec2 q=gl_FragCoord.xy/res.xy-.5;c*=1.-.62*smoothstep(.22,.86,length(q*vec2(.92,1.)));
+  c*=expo;vec2 q=gl_FragCoord.xy/res.xy-.5;c*=1.-.62*smoothstep(.27,.93,length(q*vec2(.92,1.)));
   c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));
   float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);
-  c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.052-.03*l);
+  c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.016-.009*l);
   float lid=smoothstep(shut*.56-.02,shut*.56+.10,.5-abs(q.y+.03*sin(q.x*3.1)));return c*mix(1.,lid,step(.001,shut));}
 `
 const VERT = `precision highp float;in vec3 position,normal;in vec2 uv;in vec4 prop;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;
@@ -420,6 +420,19 @@ float skin=0.,ball=0.,spark=0.;
 #endif
 #endif
   vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);
+#if !defined(HUT) && !defined(OUT)
+  // Project the rear louvres onto the room in world space. Use the baked
+  // window exposure to keep the light out of closed cupboards.
+  float depthToPane=max(0.,7.4-P.z);
+  float paneX=abs(P.x+.29*depthToPane);
+  float paneY=P.y+.23*depthToPane;
+  float glassMask=(1.-smoothstep(.74,1.04,abs(paneX-1.3)))*(1.-smoothstep(.49,.85,abs(paneY-1.65)));
+  float blades=smoothstep(.01,.82,sin(34.*paneY))*(1.-smoothstep(.05,.42,fwidth(paneY)*5.4));
+  float facing=max(0.,dot(bn,normalize(vec3(.29,.23,1.))));
+  float shafts=glassMask*(.16+.84*blades)*(.15+.85*facing)*clamp(l1.b*5.+ao*.28,0.,1.);
+  irr+=mix(vec3(.046,.095,.154),vec3(.87,.58,.28),dawn)*shafts;
+  irr+=vec3(.006,.010,.014)*ao*(1.-dawn);
+#endif
 #ifdef FLOOR
   // light under the door, cut by whoever is standing there
   if(gap>0.&&P.y<.02&&P.z>-.05&&P.z<2.2){
@@ -516,6 +529,22 @@ float skin=0.,ball=0.,spark=0.;
   }
 #endif
 #ifdef FOLK
+  // Soft key, cool wet edge and reflected light on the eyes. Keep the
+  // face anchored to the real animated normals during speech and turns.
+  vec3 rimDir=normalize(vec3(-.76,.42,-.52));
+  float contour=pow(1.-clamp(dot(bn,V),0.,1.),2.);
+  float wetEdge=max(0.,dot(bn,rimDir))*contour*sky;
+  float daylight=clamp(dot(irr,vec3(.75,1.4,.85)),0.,1.);
+  col+=vec3(.048,.087,.14)*wetEdge*(.17+.83*daylight);
+#ifdef HEAD_
+  vec3 keyDir=normalize(vec3(.75,.58,.34));
+  float shape=dot(bn,keyDir);
+  float gleam=pow(max(0.,dot(bn,normalize(keyDir+V))),24.);
+  float faceMask=skin*(1.-smoothstep(-.003,.012,scalp(R)));
+  col*=1.+faceMask*.34*shape;
+  col+=faceMask*daylight*front*(vec3(.049,.033,.021)*gleam+vec3(.003,.005,.009)*max(0.,-shape));
+  col+=vec3(.14,.18,.21)*ball*spark*daylight*lidded;
+#endif
   col+=spark*ball*vec3(.80,.92,.88)*(.004+.45*(1.-exp(-dot(irr,vec3(.333))*2.2)))*lidded;
 #endif
 #ifdef RANGE_VISITOR

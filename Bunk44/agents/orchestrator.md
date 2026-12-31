@@ -53,3 +53,5 @@ You direct the game and you build it. You're the only one who changes files, so 
 - **2026-12-31:** Gaze changed the eye shading while the pupils stayed fixed. Compare two targets without moving the camera or face.
 
 - **2026-12-31:** Check ending scenes with captions on in both orientations. Place the puddle above the captions and time the ripples from the same story clock as the sound.
+
+- **2026-12-31:** Moving a scene across the map can leave ambience behind. Check panner positions against the listener on arrival and after replay.

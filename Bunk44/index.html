@@ -10,7 +10,7 @@
 <meta name="description" content="Pulau Tekong, 1996. Lights out. The duty phone rings.">
 <title>Bunk 44</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="assets/bunk.bin.gz?v=2b50327ff6" as="fetch" crossorigin>
+<link rel="preload" href="assets/bunk.bin.gz?v=14201d3a24" as="fetch" crossorigin>
 <style>
 @font-face{font-family:Form;src:url(assets/fonts/form.woff2);font-display:block}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -43,6 +43,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 #mark.rest{opacity:.36}
 #form #task{margin:0 0 12px;color:#1d3454;font-size:15px;line-height:1.45}
 #outcome{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#1b201e,#050706 85%);color:#e3dbc5;font:16px/1.55 Form,monospace;overflow:auto;overscroll-behavior:contain;display:flex;padding:calc(24px + env(safe-area-inset-top)) 7vw calc(24px + env(safe-area-inset-bottom))}
+#outcome .still{width:100%;aspect-ratio:1.5;background-size:200% 200%;background-repeat:no-repeat;mask-image:linear-gradient(#000 70%,transparent);-webkit-mask-image:linear-gradient(#000 70%,transparent);margin-bottom:-.3em}
+@media(orientation:landscape) and (min-width:650px){#outcome article:has(.still){width:min(100%,62rem);padding-left:43%;position:relative}#outcome .still{position:absolute;top:0;left:0;width:39%}}
 #outcome[hidden]{display:none}
 #outcome article{margin:auto;width:min(100%,32rem);animation:ink 1.1s ease-out}
 #outcome small{color:#b2b099;font-size:12px;letter-spacing:.13em}
@@ -125,6 +127,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 </article></section>
 <div id="load"><p>Headphones on.<br>Lights off.</p><span><i></i></span></div>
 <div id="fps" hidden></div>
-<script src="night.js?v=1a4fac725f"></script>
+<script src="night.js?v=56c4b2722c"></script>
 </body>
 </html>

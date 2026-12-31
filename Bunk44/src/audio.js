@@ -78,7 +78,7 @@ export function play(name, o = {}) {
   }
   live.add(h); s.onended = () => { live.delete(h); s.disconnect(); g.disconnect(); p?.disconnect() }; return h
 }
-function loop(k, g, o, name) { if (!buf[k]) return; let s = ctx.createBufferSource(), v = ctx.createGain(), n = v; s.buffer = buf[k]; s.loop = true; s.playbackRate.value = o.rate || 1; v.gain.value = g; s.connect(v); if (o.at) { let p = spot(o.at, 3, .8); v.connect(p); n = p } n.connect(o.via === out ? bedOut : bed); s.start(0, Math.random() * buf[k].duration); let id = name || k + (o.via ? 'Out' : ''); if (want[id] != null) v.gain.value = g * want[id]; loops[id] = { v, g, s } }
+function loop(k, g, o, name) { if (!buf[k]) return; let s = ctx.createBufferSource(), v = ctx.createGain(), n = v; s.buffer = buf[k]; s.loop = true; s.playbackRate.value = o.rate || 1; v.gain.value = g; s.connect(v); if (o.at) { let p = spot(o.at, 3, .8); v.connect(p); n = p } n.connect(o.via === out ? bedOut : bed); s.start(0, Math.random() * buf[k].duration); let id = name || k + (o.via ? 'Out' : ''); if (want[id] != null) v.gain.value = g * want[id]; loops[id] = { v, g, s, panner: o.at ? n : null } }
 const want = { zinc: 0, water: 0 }   // what was asked for before the recording had arrived
 export const level = (k, g, t = .8) => { want[k] = g; let l = loops[k]; if (l) l.v.gain.setTargetAtTime(g * l.g, ctx.currentTime, t) }
 export const dread = (g, t = 1.6) => { let l = loops.dread; if (l) l.v.gain.setTargetAtTime(g, ctx.currentTime, t) }
@@ -95,6 +95,13 @@ const f = new Vector3(), u = new Vector3()
 export function listen(dt) {
   if (!ctx) return; let l = ctx.listener, p = cam.position; f.set(0, 0, -1).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion)
   if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z) }
+  // The hut and the vehicle occupy separate spaces. Re-anchor the roof
+  // on entry, on exit and when the loop decodes after the ride has begun.
+  const roof = loops.zinc, riding = p.x > 55
+  if (roof?.panner && roof.riding !== riding) {
+    set(roof.panner, riding ? [60, 2.1, -.4] : [0, 2.6, -.3])
+    roof.riding = riding
+  }
   // ear to the wood: closer, clearer. door open: nothing in the way
   let cut = 850 + 1700 * A.muffle + 9000 * A.inside, k = 1 - Math.exp(-dt * 8); outF.frequency.value += (cut - outF.frequency.value) * k; outG.gain.value += (.8 + .55 * A.muffle + .3 * A.inside - outG.gain.value) * k
 }

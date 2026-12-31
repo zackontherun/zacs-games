@@ -108,3 +108,9 @@ Both are one body with 37 bones, and Sergeant is the same body with a third head
 - **Close up, his left hand is another model.** `offer()` and `otherHand()` in `hut.js` swap it for the scanned fist in `match.js`, because that one can hold two matches.
 - **If the files don't load,** `folk.ok` stays false and the older still figures in `src/recruit.js` stand in. `B.cast.on = false` in a test shows them.
 
+
+## Review build after Release 16
+
+- The hut and Rover use new character lighting. The bunk has light through the louvres. Each ending has its own illustration after the existing scene.
+- The zinc roof now moves to the cabin for the ride. The prior panner stayed about 60 world units away. The current dialogue pack is unchanged. Voice auditions remain separate.
+- Chromium checked the ride, the empty seat, the saved checkpoint and all five end cards at 390×844, 844×390 and 320×568. A separate Web Audio check decoded all ten files and verified the roof position on entry and exit. Listen on a physical phone before judging levels.

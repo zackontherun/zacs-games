@@ -359,6 +359,12 @@ function buildCar() {
         float spec=pow(max(0.,dot(n,normalize(v+key))),32.);
         vec3 c=base*light*(.51+.59*wear+.4*grain.g);
         c+=gloss*(vec3(.012,.022,.037)*edge+vec3(.14,.091,.042)*pass*spec);
+        // Long soft reflections of the side windows across curved metal.
+        vec3 rv=reflect(-v,n);
+        float strip=1.-smoothstep(.07,.23,abs(rv.y-.16+.06*O.y));
+        float bevel=smoothstep(.42,.98,abs(rv.x));
+        c+=gloss*bevel*strip*vec3(.034,.062,.102)*(.6+.7*wear);
+        c+=base*vec3(.13,.072,.037)*pass*sweep*(.3+.7*edge);
         #ifdef SEAT
           // Water pools only on the horizontal cushion. The upright vinyl
           // stays dark, with narrow runs leading down to the crease.
