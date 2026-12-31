@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 15, 31 Dec 2026)
+## Where things stand (Release 16, 31 Dec 2026)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -10,14 +10,14 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Story, choices and five endings | Done. Three small questions are open (number 7 below) |
 | Touch, hints, gentle mode, saves | Done |
 | Range hut, Ravi, Rahim, Sergeant, the recruits at the track | New realistic look |
-| Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | First visual pass live. Check the cabin and hand poses on a phone. |
+| Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | Cabin, gaze and hand revisions live. Physical phone check outstanding. |
 | Voices | Computer voices for now. The owner is making new ones |
 | Sound effects | Done. Nobody has judged the mix by ear on a phone |
 | Endings on screen | All five work, but share one page of text |
 | Real iPhone | **Never tested** |
 
-## What to do next (Release 15, in the owner's order)
-The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. Release 15 covers the original list below. Compare on a real phone before another pass. Check the fingers and facial movement first.
+## What to do next (Release 16, in the owner's order)
+The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. Release 15 covers the original list below. Compare on a real phone before another pass. Check eye contact and the transition from the hut to the ride.
 
 1. **The same look everywhere.** Original brief for comparison, now awaiting phone feedback. Compare each scene with the hut before you call it done.
    - The bunk (atlases `A`, `B`, `C`): blankets are solid slabs, walls have blotchy noise, the desk phone has polygon edges. `tools/blender/` made the old room. `tools/real/` has the new materials and the baking.

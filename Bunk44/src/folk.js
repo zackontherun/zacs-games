@@ -203,7 +203,13 @@ function hutRavi(dt, obj) {
   const floor = !!o.userData.turn
   if (k === 'slump') { p.root.position.set(.42, 0, 1.25); p.root.rotation.set(0, PI - .10, 0) } else { p.root.position.set(o.position.x, floor ? 0 : o.position.y, o.position.z); p.root.rotation.set(0, .814 + (o.userData.turn || 0), 0) }
   arrange(p); const dark = k === 'slump'
-  p.look.set(dark ? 1 : max(k === 'lean' ? .48 : .22 + .12 * clamp(s.smile, 0, 1) + .55 * s.look * max(0, s.ey), s.blink), s.open * .9, s.brow * .7); p.aim.set(s.ex, -s.ey)
+  // Let the lids follow a downward glance without hiding the iris.
+  // The full blink and the closed eyes under the phone take precedence.
+  const down = clamp(s.ey, 0, .42)
+  const resting = k === 'lean' ? .21 : .045 + .075 * clamp(s.smile, 0, 1)
+  const lids = resting + .28 * down
+  p.look.set(dark ? 1 : lids + (1 - lids) * s.blink, s.open * .9, s.brow * .7)
+  p.aim.set(s.ex, -s.ey)
   p.each(u => { u.grin.value = dark ? 0 : clamp(s.smile, 0, 1) * .75; u.gain.value = 1.25; u.soaked.value = dark || floor ? 1 : .35; u.probe.value.set(.5, .3, .3) })
 }
 /** How far his eyes have to go to look at a place, his head staying where it is. */

@@ -52,7 +52,7 @@ const ticked = () => newRoll([1, 1, 1, 1, 1, 1, 1, 1])
 export function title() {
   stage(); newNight(); G.breaths = []; G.phase = 'title'; showMark(false); document.querySelector('#chapters').hidden = false; document.querySelector('#outcome').hidden = true
   pages([ticked(), paper.blank()[0]]); resetRig('cover')
-  tip(saved.atRoll ? 'Tap to begin · Bunk 44, 2230' : saved.resume?.at === 'phone' ? `Tap to resume · ${saved.resume.late ? '0020' : '2350'}` : saved.resume?.at === 'range' ? 'Tap to resume · The range road' : saved.resume ? 'Tap to resume · Bunk 44, 2230' : 'Tap the book to begin · Pulau Tekong, 1996', 9999); loadHim()
+  tip(saved.atRoll ? 'Tap to begin · Bunk 44, 2230' : saved.resume?.at === 'phone' ? `Tap to resume · ${saved.resume.late ? '0020' : '2350'}` : saved.resume?.at === 'ride' ? 'Tap to replay · The Land Rover' : saved.resume?.at === 'range' ? 'Tap to resume · The range road' : saved.resume ? 'Tap to resume · Bunk 44, 2230' : 'Tap the book to begin · Pulau Tekong, 1996', 9999); loadHim()
 }
 setNight(title)
 const openTo = () => { let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1 }
@@ -63,6 +63,7 @@ on.title = async () => {
   let ready = false; loadHim().then(() => { ready = true }); const r = saved.resume; await wait(1); await eyes(1, .8)
   if (!await until(() => ready && settled(), 2)) { tip('One moment. The voices are still loading.', 20); await until(() => ready && settled(), 13); untip() }   // a first line nobody hears is a bad start
   if (r?.at === 'phone') { G.tin = !!r.tin; return r.late ? secondCall(r.late, true) : beforePhone(true) }
+  if (r?.at === 'ride') return goBack('jeep')
   if (r?.at === 'range') { Object.assign(G, { late: !!r.late, first: r.first, knows: !!r.knows, tin: !!r.tin, how: r.how }); return goBack() }
   if (r || saved.atRoll) { delete saved.atRoll; await recap() } else { await evening(); saved.resume = { at: 'bunk' }; save() }
   rollCall()

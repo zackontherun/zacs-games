@@ -86,14 +86,24 @@ export async function rescue(from = 0) {
   for (const k in R) delete R[k]; Object.assign(R, { step: 0, on: true }); G.phase = 'rescue'; G.busy = true
   if (U.shut.value < .9) await eyes(1, .6)
   hush(.35, .4); level('fan', 0, .2); let ok = null; loadHutNow().then(v => { ok = v ? 'yes' : 'no' })
-  drive(2); await titleCard(G.late ? '0035' : '0005', G.late ? 'The range road. Nobody was answering the phone.' : 'The range road. Hafiz was still on the phone with Ravi.', 4); await until(() => ok, 14); if (ok !== 'yes') { await memory('Sergeant found Ravi under the telephone.', 3); return }
+  if (from === 'jeep') await titleCard('', 'The Land Rover', 1.2)
+  else { drive(2); await titleCard(G.late ? '0035' : '0005', G.late ? 'The range road. Nobody was answering the phone.' : 'The range road. Hafiz was still on the phone with Ravi.', 4) }
+  await until(() => ok, 14); if (ok !== 'yes') { await memory('Sergeant found Ravi under the telephone.', 3); return }
   warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: false, torch: false, morning: false, stick: 0, expo: 2.7, medicOn: 0 }); pose('slump'); night(); plank(true); resetBoy(); W.stay = true
+  // A replay starts inside the vehicle, with no carry-over from the search.
+  if (from === 'jeep') {
+    R.step = from
+    level('rain', 1.7, .8); level('night', .7, 1)
+    await jeep()
+    if (R.on) { R.on = false; finishUp() }
+    return
+  }
   resetRig(PATH[from] || PATH[0]); R.step = from; stand(...BOY, .25); boy.bow = boy.bowTo = 1; lamp(true); rig.onStep = mud
   level('zinc', .12, .6); level('water', 1.2, .8); level('rain', 1.7, .8); level('rainOut', 1.2, .8); level('night', .7, 1)
   Object.assign(glare, { on: true, x: rig.p.x - 3, y: 1.45, z: rig.p.z - .6 }); play('clack', { at: [-11.5, .8, -5.6], g: .9, rate: .7 }); await eyes(0, 1.4)
   if (from === 0 || !from) bring(glare.x, glare.z, { aim: V3(rig.p.x + 2, .9, rig.p.z), wet: true, chase: true, pace: 2.2, lit: 1.15, onStep: (x, z) => play('mud' + (R.foot2 = ((R.foot2 || 0) + 1) % 3), { at: [x, .05, z], g: .7 }) })
   if (!from) { await sergeant('s_go', [glare.x, 1.55, glare.z], .2, { g: 2.4, ref: 2.4 }) } hafiz(); follow()
-  if (from === 'under') { resetRig('road5'); R.beside = true; await under() } else if (from === 'match') { W.point = V3(.43, .50, 1.05); resetRig('face'); lift(true); pose('sit'); H.brow = -.4; H.tilt = -.10; H.arm = -.5; R.beside = R.found = true; glare.on = false; H.medicOn = .32; H.beamTo = .55; await matches(); await stretcher() } else if (from === 'face') { W.point = V3(.43, .50, 1.05); resetRig('kneel'); R.beside = R.found = true; glare.on = false; H.beamTo = .6 } else if (from === 'outside' || from === 'jeep') { R.beside = R.found = true; pose('') } else { await approach(); await point(); await under() }
+  if (from === 'under') { resetRig('road5'); R.beside = true; await under() } else if (from === 'match') { W.point = V3(.43, .50, 1.05); resetRig('face'); lift(true); pose('sit'); H.brow = -.4; H.tilt = -.10; H.arm = -.5; R.beside = R.found = true; glare.on = false; H.medicOn = .32; H.beamTo = .55; await matches(); await stretcher() } else if (from === 'face') { W.point = V3(.43, .50, 1.05); resetRig('kneel'); R.beside = R.found = true; glare.on = false; H.beamTo = .6 } else if (from === 'outside') { R.beside = R.found = true; pose('') } else { await approach(); await point(); await under() }
   if (from === 'outside') await together(); if (from === 'match') ; else if (from === 'outside' || from === 'jeep') await jeep(); else if (G.late) await tooLate(); else await alive()
   if (R.on) { R.on = false; finishUp() }
 }

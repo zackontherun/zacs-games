@@ -27,7 +27,7 @@ export const storable = () => { try { localStorage.setItem(KEY + '-try', '1'); l
 const FRESH = () => ({ nights: 0, found: [], resume: null, met: false, clues: [], ways: [], seen: {} })
 // A link for replaying the full opening without changing a player's checkpoint.
 const options = new URLSearchParams(location.search)
-const fromLink = options.has('range') || options.has('bunk') || options.has('roll') || options.has('road')
+const fromLink = options.has('range') || options.has('bunk') || options.has('roll') || options.has('road') || options.has('ride')
 export let replay = fromLink
 const old = read()
 if (replay) Object.assign(old, FRESH(), { rhythm: null })
@@ -37,6 +37,7 @@ export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: sti
 // Optional chapter starts never write to the regular save or carry into a full replay.
 if (options.has('bunk')) saved.resume = {at: 'phone', tin: true}
 else if (options.has('road')) saved.resume = {at: 'range', tin: true}
+else if (options.has('ride')) saved.resume = {at: 'ride'}
 else if (options.has('roll')) saved.atRoll = true
 // A chapter is a private practice run. No navigation and no storage access
 // required, so the downloaded copy can jump straight to the night as well.
@@ -45,7 +46,7 @@ export function selectChapter(chapter) {
   if (chapter) {
     replay = true
     Object.assign(saved, FRESH(), {atRoll:chapter === 'roll', rhythm:null,
-      resume:chapter === 'bunk' ? {at:'phone', tin:true} : chapter === 'road' ? {at:'range', tin:true} : null})
+      resume:chapter === 'bunk' ? {at:'phone', tin:true} : chapter === 'road' ? {at:'range', tin:true} : chapter === 'ride' ? {at:'ride'} : null})
   } else {
     replay = fromLink
     const original = fromLink ? JSON.parse(initialSave) : read()

@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **15** (public now) | 31 Dec 2026, 2:11pm | Rebuilt Land Rover cabin, seated Rahim, updated bunk and wet track | `14760a3` |
+| **16** (public now) | 31 Dec 2026, 3:04pm | Gaze tracking, seated hands, wet uniform and passing lights | `4e58bcf` |
+| 15 | 31 Dec 2026, 2:11pm | Rebuilt Land Rover cabin, seated Rahim, updated bunk and wet track | `14760a3` |
 | 14 | 31 Dec 2026, 12:54pm | Sergeant in person, a realistic range hut, the player is Tan | `8794efd` |
 | 13 | 31 Dec, 11:26am | Look back at the drain, clearer voices, plot holes closed | `b193a30` |
 | 12 | 31 Dec, 10:53am | He can hear you, ten wrong voice lines corrected | `6192c7e` |
@@ -17,6 +18,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 16
+
+Pupils now move with the gaze target. Rahim rests his hands on his knees and looks up towards the window. The ride has moving foliage, water on the vinyl and passing light on his face and uniform.
+
+Checked pupil motion with a fixed camera, the ride in portrait and landscape, and five ending scenes at four simulated phone sizes. Verified the published bundle against the reviewed build. No full playthrough or physical phone test. Ravi's upper lids still hide much of his eyes in some close-ups.
 
 ## Release 15
 
