@@ -200,22 +200,42 @@ const N = 'float h(float p){return fract(sin(p*127.1)*43758.5);}float n(float x)
 function buildCar() {
   car = new Group(); const add = (m, x, y, z, ry = 0, rx = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.layers.set(1); m.frustumCulled = false; car.add(m); return m }
   // the trees going by, a lamp now and then, and rain on the plastic
-  add(new Mesh(quad(7, 2.2), flatMat(N + `uniform float pass,lx;void main(){float x=T.x*7.+time*5.5,y=T.y*2.2;float t=.75+.55*n(x*.9)+.25*n(x*2.7)+.10*n(x*7.);vec3 c=mix(vec3(.0016,.0026,.0030),vec3(.0058,.0085,.0125),smoothstep(t,t+.10,y));
-    // Distant haze behind two speeds of roadside foliage.
-    float farX=T.x*24.+time*2.7;
-    float glow=exp(-abs(y-1.04)*3.);
-    float gaps=smoothstep(.27,.74,n(farX)+.22*n(farX*4.+y*3.));
-    float trunks=smoothstep(.28,.41,abs(fract(x*1.7+.04*y)-.5));
-    c+=vec3(.009,.020,.037)*(.26+glow)*gaps;
-    // Broken canopy and nearby trunks cross the rear windows at different speeds.
-    float branch=farX*1.8+.38*sin(6.*y+floor(farX));
-    float leaves=n(branch+.8*sin(11.*y))*.54+n(branch*4.+y*17.)*.29+n(branch*11.-y*33.)*.17;
-    float silhouette=smoothstep(.43,.68,leaves+.28*(y-1.12));
-    float nearX=x*.73+.055*y;
-    float bark=1.-smoothstep(.032,.066,abs(fract(nearX)-.5));
-    c*=1.-.39*trunks;
-    c*=(1.-.33*silhouette)*(1.-.77*bark);
-    c+=vec3(1.,.48,.18)*pass*exp(-length(vec2((T.x-lx)*38.,(y-1.12)*12.)))*.9;
+  add(new Mesh(quad(7, 2.2), flatMat(N + `
+    uniform float pass,lx;
+    uniform sampler2D tDet;
+    void main(){
+      vec2 pane=T*vec2(7.,2.2);
+      float y=pane.y;
+      // Soft, distant gaps in the forest. Near trunks move faster than
+      // the far canopy, while the condensation stays on the vinyl.
+      vec2 farUV=vec2(pane.x*.88+time*.42,y*.81);
+      float leaf=texture(tDet,farUV).r*.45+.28;
+      float crown=n(farUV.x*2.)*.55+n(farUV.x*6.+y)*.20+leaf*.25;
+      float haze=smoothstep(.41,1.41,y+.48-crown);
+      vec3 c=mix(vec3(.002,.003,.004),vec3(.013,.024,.040),haze);
+      float track=pane.x+time*4.5;
+      for(int i=0;i<2;i++){
+        float u=track*(.44+.25*float(i))+y*.07-time*.78;
+        float id=floor(u);
+        float centre=.25+.5*h(id+7.);
+        float line=abs(fract(u)-centre-.078*y*(h(id)-.5));
+        float trunk=1.-smoothstep(.018,.064+.085*h(id+3.),line);
+        c*=1.-trunk*(.32+.34*float(i));
+      }
+      vec2 lampPos=vec2((T.x-lx)*7.,y-1.12);
+      float radius=length(lampPos);
+      float halo=exp(-radius*4.7);
+      c+=vec3(1.,.54,.25)*pass*(.65*exp(-radius*21.)+.081*halo);
+      float mist=texture(tDet,pane*vec2(.92,.47)).r;
+      c*=.95+.10*mist;
+      // A few joined trails bend sideways as they run down the window.
+      float stream=pane.x*8.+.105*sin(14.*y+pane.x*6.)+.047*sin(38.*y);
+      float seed=h(floor(stream));
+      float trail=1.-smoothstep(.004,.029,abs(fract(stream)-.5));
+      float tip=fract(seed*17.-time*(.09+.19*seed))*1.7+.2;
+      float run=trail*step(.63,seed)*smoothstep(tip-.02,tip+.01,y)*exp(-7.*abs(y-tip));
+      run*=smoothstep(.3,.65,mist);
+      c+=vec3(.024,.039,.057)*run*(.58+halo*pass);
     // Each bead has its own starting height, speed and short, fading tail.
     for(int i=0;i<2;i++){
       vec2 uv=T*vec2(153.,18.)*(1.+.62*float(i));
@@ -230,7 +250,9 @@ function buildCar() {
       float rim=smoothstep(.38,.85,bead)*(1.-smoothstep(.85,1.22,bead));
       c+=vec3(.014,.020,.027)*(.65+2.4*pass)*(.26*tail+rim*(.23+.7*step(d.y,0.)))*step(.51,h(id+5.));
     }
-    c+=vec3(1.,.72,.40)*pass*exp(-pow((T.x-lx)*3.2,2.)*3.)*(.006+.06*exp(-pow((T.y-.80)*4.,2.)));c+=vec3(.10,.14,.22)*flash;o=vec4(grade(c),1.);}`, { pass: { value: 0 }, lx: { value: .5 } })), 0, 1.55, -2.1)
+      c+=vec3(.10,.14,.22)*flash;
+      o=vec4(grade(c),1.);
+    }`, { pass: { value: 0 }, lx: { value: .5 } })), 0, 1.55, -2.1)
   // The rear tub. Batch the fixed fittings by finish so the bolts, webbing
   // and roof bows don't each cost a draw call on a phone.
   const pass = { value: 0 }, lx = { value: .5 }, wetk = { value: 0 }

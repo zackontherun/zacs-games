@@ -464,15 +464,48 @@ float skin=0.,ball=0.,spark=0.;
 #endif
 #if defined(FOLK) && defined(HUT)
   if(eye.x>55.){
-    // Cold window rim and warm bounce from the moving lamp.
-    float rim=pow(1.-max(0.,dot(bn,V)),2.);
-    float key=max(0.,dot(bn,normalize(vec3(.86,.32,.28))));
-    irr+=vec3(.083,.13,.195)*(.14+.86*key)*front;
-    irr+=vec3(.084,.136,.215)*rim*sky;
-    irr+=vec3(.24,.128,.065)*torch*key*front;
+    // The vinyl window behind the bench is a broad source. A second,
+    // smaller pool of light slides across him with each passing lamp.
+    vec3 windowDir=normalize(vec3(.76,.46,-.58));
+    float edge=pow(1.-clamp(dot(bn,V),0.,1.),2.);
+    float wrap=clamp((dot(bn,windowDir)+.35)/1.35,0.,1.);
+    float top=smoothstep(.59,1.4,P.y);
+    float key=clamp(.32+.68*dot(bn,L),0.,1.);
+    irr*=mix(.59,.84,top);
+    irr+=vec3(.085,.17,.26)*wrap*(.28+.72*sky)*(.48+.52*top);
+    irr+=vec3(.036,.051,.073)*(.23+edge)*front;
+    float spillAmount=(.44+.56*top)*torch*key*front;
+    irr+=vec3(.196,.136,.093)*spillAmount;
+#ifdef HEAD_
+    // Warm transmission at the ears and a little bounce below the cheek.
+    float ears=smoothstep(.065,.079,abs(R.x))*skin;
+    irr+=vec3(.088,.032,.019)*wrap*ears;
+    irr+=vec3(.022,.029,.043)*skin*front;
+    // Short damp hair absorbs the warm lamp, including the outer shells.
+    float hairline=smoothstep(-.006,.009,scalp(R))*step(1.55,R.y);
+    irr*=mix(vec3(1.),vec3(.40,.56,.78),hairline);
+    alb=mix(alb,alb*vec3(.96,.99,1.02),skin);
+#else
+    // Folds follow the rest pose, so the cloth stays put through a turn.
+    float fabric=(1.-skin)*smoothstep(.68,.93,R.y);
+    float crease=sin(83.*R.y+7.*sin(9.*R.x+R.y*6.)+R.z*21.);
+    float binding=1.-smoothstep(.002,.005,abs(abs(R.x)-.014));
+    float placket=binding*smoothstep(.08,.13,R.z)*smoothstep(1.,1.15,R.y);
+    alb*=1.+fabric*(.09*crease+.045*sin(167.*R.y+crease)-.29*placket);
+    irr*=mix(.78,1.,smoothstep(.74,1.1,P.y));
+#endif
   }
 #endif
   vec3 col=alb*irr;
+#if defined(FOLK) && defined(HUT)
+  if(eye.x>55.){
+    vec3 reflected=reflect(-V,bn);
+    float pane=smoothstep(.64,.98,dot(reflected,normalize(vec3(.6,.32,-.74))));
+    float sheen=pow(max(0.,dot(bn,normalize(L+V))),32.);
+    float surface=mix(.10,.57,skin)+ball;
+    col+=surface*(vec3(.018,.036,.061)*pane*sky+vec3(.078,.057,.039)*torch*sheen*front);
+  }
+#endif
 #ifdef FOLK
   col+=spark*ball*vec3(.80,.92,.88)*(.004+.45*(1.-exp(-dot(irr,vec3(.333))*2.2)))*lidded;
 #endif
