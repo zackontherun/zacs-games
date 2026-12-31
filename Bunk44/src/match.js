@@ -4,8 +4,8 @@ import { scene, geometry, mat, U } from './gfx'
 import { hand } from './hand'
 const { PI, cos, sin, exp } = Math
 const V3 = (x, y, z) => new Vector3(x, y, z)
-export function tube([a, b], r, col) {
-  let p = [], n = [], c = [], I = [], k = 6
+export function tube([a, b], r, col, k = 6) {
+  let p = [], n = [], c = [], I = []
   for (let [y, i0] of [[a[1], 0], [b[1], k]]) for (let i = 0; i < k; i++) { let t = i / k * 2 * PI; p.push(cos(t) * r, y, sin(t) * r); n.push(cos(t), 0, sin(t)); c.push(...col.map(v => (v / 255) ** 2 * 255), 255); if (!i0) { let j = (i + 1) % k; I.push(i, i + k, j, j, i + k, j + k) } }
   return new Mesh(geometry(new Float32Array(p), new Float32Array(n), new Float32Array(p.length / 3 * 2), new Uint8Array(c), new Uint16Array(I)), mat({ vcol: true, live: 1 }))
 }
@@ -17,8 +17,8 @@ const both = m => { m.layers.enable(1); m.frustumCulled = false; return m }
 
 // ---- his hand ---------------------------------------------------------------
 /** A fist, offered. open: 0 to 1. pull: how far each match is out. bare: the whole forearm, for when no sleeve is there to hide the wrist. */
-export const fist = { on: false, at: V3(0, 0, 0), arm: V3(0, 0, -1), up: V3(0, 1, 0), k: 0, open: 0, pull: [0, 0], show: [true, true], bare: false }
-let F, cuff, A, B, inHut, inBunk, two = [], loose = []
+export const fist = { on: false, at: V3(0, 0, 0), arm: V3(0, 0, -1), up: V3(0, 1, 0), k: 0, open: 0, pull: [0, 0], show: [true, true], bare: false, along: null, pinch: false, head: V3(0, 0, 0) }
+let F, cuff, A, B, D, TIP, inHut, inBunk, two = [], loose = []
 // Rolled cotton sleeve, centred on the mirrored forearm scan. The far end
 // follows the arm under the blanket rather than ending at the scan boundary.
 function sleeve() {
@@ -50,7 +50,7 @@ export function buildMatches() {
     for (let i = 0; i < a.length; i += 3) { a[i] = -a[i]; if (cut && a[i + 2] > CUFF) { const dx = a[i] - x / n, dy = a[i + 1] - y / n, r = Math.min(1, .02 / Math.hypot(dx, dy)); a[i + 2] = CUFF; a[i] = x / n + dx * r; a[i + 1] = y / n + dy * r } } return a
   }
   const short = a => { a = flip(a); const m = hand.ring * 3; a.copyWithin(a.length - m, a.length - 2 * m, a.length - m); return a }   // to just below the elbow
-  A = [flip(P.fist, true), flip(N.fist), short(P.fist)]; B = [flip(P.relax, true), flip(N.relax), short(P.relax)]; g.attributes.position.array.set(A[0]); g.attributes.normal.array.set(A[1])
+  A = [flip(P.fist, true), flip(N.fist), short(P.fist)]; B = [flip(P.relax, true), flip(N.relax), short(P.relax)]; D = [flip(P.pinch, true), flip(N.pinch), short(P.pinch)]; TIP = hand.tips.pinch.i.slice(); TIP[0] *= -1; g.attributes.position.array.set(A[0]); g.attributes.normal.array.set(A[1])
   inBunk = mat({ vcol: true, live: 1, gain: .62, probe: [.40, .55, .60] }); inHut = mat({ vcol: true, live: 1 }); forHut(inHut)
   F = both(new Mesh(g, inHut)); F.visible = false; scene.add(F); cuff=sleeve(); F.add(cuff)
   for (let i = 0; i < 2; i++) { let s = both(stick()); both(s.head); s.visible = false; scene.add(s); two.push(s) }
@@ -62,12 +62,13 @@ const X = V3(), Y = V3(), Z = V3(), M = new Matrix4(), T = V3(), UP = V3(0, 1, 0
 export const HOLE = [[.040, -.026, -.047], [.040, -.012, -.050]], PALM = [.018, -.033, -.062]
 export function stepFist(dt) {
   const bare = fist.bare || fist.whole; cuff.visible=!!fist.bare
-  F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
-  if (fist.open + (bare ? 2 : 0) !== was) { was = fist.open + (bare ? 2 : 0); let from = bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (B[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (B[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
+  F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; inHut.uniforms.gain.value = fist.pinch ? .82 : 1; for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
+  const C = fist.pinch ? D : B, now = fist.open + (bare ? 2 : 0) + (fist.pinch ? 4 : 0); if (now !== was) { was = now; let from = bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (C[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (C[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
   Z.copy(fist.arm).normalize(); Y.copy(fist.up).addScaledVector(Z, -fist.up.dot(Z)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); F.quaternion.setFromRotationMatrix(M); F.position.copy(fist.at).addScaledVector(Z, fist.hold ? 0 : (1 - fist.k) * .30); F.updateMatrixWorld()
   two.forEach((s, i) => {
     if (!fist.show[i]) return; s.visible = true
-    if (fist.open > .5) { s.position.copy(T.set(...PALM)).applyMatrix4(F.matrixWorld); s.quaternion.setFromUnitVectors(UP, T.set(-.9, 0, -.42).normalize().transformDirection(F.matrixWorld)); return }
+    if (fist.open > .5) { s.position.copy(T.set(...PALM)).applyMatrix4(F.matrixWorld); if (fist.pinch) { s.position.copy(T.set(...TIP)).applyMatrix4(F.matrixWorld); s.quaternion.setFromUnitVectors(UP, fist.along); s.position.addScaledVector(fist.along, -.004); fist.head.copy(s.position).addScaledVector(fist.along, .0455); return }
+      s.quaternion.setFromUnitVectors(UP, T.set(-.9, 0, -.42).normalize().transformDirection(F.matrixWorld)); return }
     let d = T.set(1, (fist.hold ? .48 : .10) * (i ? 1 : -1), -.12).normalize().transformDirection(F.matrixWorld).clone(); s.quaternion.setFromUnitVectors(UP, d); s.position.copy(T.set(...HOLE[i])).applyMatrix4(F.matrixWorld).addScaledVector(d, -.030 + .016 + (fist.hold && !i ? .009 : 0) + .034 * fist.pull[i])
   })
 }

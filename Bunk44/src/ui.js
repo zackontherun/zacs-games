@@ -1,23 +1,31 @@
 // The little that is not in the room: captions, the title card, eyelids, and one paper form for settings.
 import { U, perf, cam } from './gfx'
-import { saved, save, ENDINGS, replay } from './state'
-import { volume, pauseAudio } from './audio'
+import { saved, save, ENDINGS, CLUES, replay, known } from './state'
+import { volume, pauseAudio, audible } from './audio'
 import { rig } from './rig'
 import { clock, wait, until } from './clock'
+import { note } from './log'
 const $ = q => document.querySelector(q)
 const cap = $('#cap'), hint = $('#hint'), card = $('#card'), mark = $('#mark'), form = $('#form')
 let capEnd = 0, hintEnd = 0
+/** What the player asked for, or everything for as long as there is nothing to hear: muted, still loading, or a phone that will not play it. The setting itself is left alone. */
+const shown = () => audible() && saved.sound ? saved.captions : 2
+/** 'Ravi, below you' is a name and a place. While there are two of them, there is only the place: the words never say which one is real. */
+const named = from => { const i = from.indexOf(', '); return i > 0 ? [from.slice(0, i), from.slice(i + 2)] : /^(On|In|Next|Behind|Below) /.test(from) ? ['', from] : [from, ''] }
 /** kind 1 is speech, kind 2 is a sound worth knowing about. */
 export function caption(text, from = '', secs = 2.6, kind = 1) {
-  if (saved.captions < kind) return
-  cap.innerHTML = ''; if (from) { let b = document.createElement('b'); b.textContent = from; cap.append(b) }
+  if (shown() < kind) return
+  cap.innerHTML = ''; if (from) { const [who, where] = named(from), b = document.createElement('b'); for (const [t, c] of [[who, 'who'], [where, 'where']]) if (t) { const e = document.createElement('i'); e.className = c; e.textContent = t; b.append(e) } cap.append(b) }
   let s = document.createElement('span'); s.textContent = text; s.className = kind === 2 ? 'snd' : from ? '' : 'vo'; cap.append(s); cap.className = 'on'; capEnd = clock.now + secs
 }
 // Unspoken parts of Lee’s account are story text, even with audio captions off.
-export async function memory(text, seconds = 4) {
+export async function memory(text, seconds = 4, may = false) {
   caption(text, '', seconds - .25, 0)
-  await wait(seconds)
+  may ? await passing(seconds) : await wait(seconds)
 }
+/** Waits, or moves on at a tap. Only for whoever has read it before. */
+let tapped = -9; addEventListener('pointerup', () => { tapped = clock.now }, true)
+export const passing = s => { const t = clock.now; return known() ? until(() => tapped > t + .35, s) : wait(s) }
 /** A voice that is cut off takes its words with it. */
 export const uncaption = () => { capEnd = 0; cap.className = '' }
 export function tip(text, secs = 6) { lead = null; glint.hidden = true; hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
@@ -25,19 +33,21 @@ const glint = $('#glint'); let lead = null
 /** Something to do. First a glint on the thing itself, then, if nobody has found it, a few words. Whoever tried and missed gets the words at once.
  *  at: a place in the room, or a function that knows it. */
 export function guideTo(text, at, { first = .5, words = 2.4, secs = Infinity } = {}) { untip(); lead = { text, at, glintAt: clock.now + first, wordsAt: clock.now + words, end: clock.now + secs } }
+/** What he is being asked to do right now, for the test log. */
+export const meant = () => lead?.text || hint.className && hint.textContent || null
 /** He touched something else. Say it now, and point again. */
 export function missed() { if (lead) { lead.glintAt = lead.wordsAt = clock.now } }
 export const untip = () => { hintEnd = 0; hint.className = ''; lead = null; glint.hidden = true }
 function guide() {
   if (!lead) return
   if (clock.now > lead.end) { untip(); return }
-  if (clock.now >= lead.wordsAt && !hint.className) { hint.textContent = lead.text; hint.className = 'on'; hintEnd = Infinity }
+  if (clock.now >= lead.wordsAt && !hint.className) { hint.textContent = lead.text; hint.className = 'on'; hintEnd = Infinity; note('hint', { text: lead.text }) }
   if (clock.now < lead.glintAt) return
   const p = typeof lead.at === 'function' ? lead.at() : lead.at; if (!p) { glint.hidden = true; return }
   const q = p.clone().project(cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, seen = q.z < 1 && x > 14 && x < innerWidth - 14 && y > 14 && y < innerHeight - 14   // never an arrow to something out of sight
   glint.hidden = !seen; if (seen) { glint.style.left = x + 'px'; glint.style.top = y + 'px' }
 }
-export async function titleCard(a, b, secs = 4.2) { card.innerHTML = ''; for (let [t, c] of [[a, 'h'], [b, 's']]) { let d = document.createElement('div'); d.className = c; d.textContent = t; card.append(d) } card.className = 'on'; await wait(secs); card.className = ''; await wait(1.1) }
+export async function titleCard(a, b, secs = 4.2) { card.innerHTML = ''; for (let [t, c] of [[a, 'h'], [b, 's']]) { let d = document.createElement('div'); d.className = c; d.textContent = t; card.append(d) } card.className = 'on'; await passing(secs); card.className = ''; await wait(1.1) }
 let lid = null
 /** Eyelids: 0 open, 1 shut. */
 export function eyes(to, secs = 1.2) { lid = { a: U.shut.value, b: to, t: 0, d: secs }; return wait(secs) }
@@ -78,7 +88,7 @@ export function choose(list) {
   return new Promise(ok => { waiting = ok })
 }
 /** Settles the open question from somewhere else: something he picked up, or time running out. */
-export function answer(id) { const w = waiting; waiting = null; say.hidden = true; place(); w?.(id) }
+export function answer(id) { const w = waiting; waiting = null; if (w) note('choice', { id, of: [...say.children].map(b => b.dataset.id) }); say.hidden = true; place(); w?.(id) }
 /** Upright, the words sit above the answers. On its side, they sit next to them. */
 const place = () => { const wide = innerWidth > innerHeight && innerHeight <= 500, root = document.documentElement; root.classList.toggle('sayBeside', !say.hidden && wide); root.style.setProperty('--say', say.hidden || wide ? '0px' : say.offsetHeight + 'px') }
 addEventListener('resize', () => place())
@@ -91,7 +101,7 @@ addEventListener('pointerdown', e => { if (!mark.hidden && e.clientY < innerHeig
 export const paused = { on: false }
 export const hooks = { again() {}, release() {}, face() {} }
 const ROWS = [
-  ['Captions', () => ['off', 'voices', 'voices and sounds'][saved.captions], () => { saved.captions = (saved.captions + 1) % 3 }],
+  ['Captions', () => shown() > saved.captions ? 'on while there’s no sound' : ['off', 'voices', 'voices and sounds'][saved.captions], () => { saved.captions = (saved.captions + 1) % 3 }],
   ['Brightness', () => ['low', 'normal', 'high', 'highest'][Math.round((saved.bright - .75) / .25)] || 'normal', () => { saved.bright = saved.bright >= 1.5 ? .75 : saved.bright + .25 }],
   ['Sound', () => ['off', 'half', 'full'][Math.round(saved.sound * 2)], () => { saved.sound = saved.sound >= 1 ? 0 : saved.sound + .5; volume(saved.sound) }],
   ['Movement and flashes', () => saved.sway ? 'full' : 'gentle', () => { saved.sway = saved.sway ? 0 : 1 }],
@@ -113,6 +123,7 @@ const contents = $('#contents'), chapters = $('#chapters')
 function showContents(show) {
   contents.hidden = !show
   chapters.hidden = show
+  const l = $('#noticed'); l.hidden = !saved.clues.length; l.querySelector('ul').innerHTML = saved.clues.map(k => `<li>${CLUES[k]}</li>`).join('')
   if (show) contents.querySelector('button').focus()
   else chapters.focus()
 }

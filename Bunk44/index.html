@@ -10,7 +10,7 @@
 <meta name="description" content="Pulau Tekong, 1996. Lights out. The duty phone rings.">
 <title>Bunk 44</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="assets/bunk.bin.gz" as="fetch" crossorigin>
+<link rel="preload" href="assets/bunk.bin.gz?v=54f8442670" as="fetch" crossorigin>
 <style>
 @font-face{font-family:Form;src:url(assets/fonts/form.woff2);font-display:block}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -18,10 +18,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavi
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
 #cap,#hint,#card,#load{position:fixed;pointer-events:none;font-family:Form,"Courier New",monospace;color:#ded6c0;text-align:center}
 #cap,#hint{left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));margin:auto;max-width:30em;opacity:0;transition:opacity .28s;font-size:clamp(15px,4.3vw,19px);line-height:1.42;text-shadow:0 0 3px #000,0 1px 7px #000,0 0 16px #000;text-wrap:balance}
-#cap{bottom:calc(14px + var(--say,0px) + env(safe-area-inset-bottom));transition:opacity .28s,bottom .2s}#cap,#hint{padding:12px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.34) 62%,rgba(0,0,0,0))}#hint{bottom:calc(max(100px, var(--cap,0px) + 22px) + var(--say,0px) + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
-#cap.on,#hint.on{opacity:1}#cap b{display:block;font-weight:400;font-size:.74em;letter-spacing:.06em;color:#a89f86}#cap .snd{color:#a9a48f}#cap .vo{color:#ece5d2}
+#cap{bottom:calc(14px + var(--say,0px) + env(safe-area-inset-bottom));transition:opacity .28s,bottom .2s}#cap,#hint{padding:12px 26px;background:radial-gradient(closest-side,rgba(0,0,0,.70),rgba(0,0,0,.44) 66%,rgba(0,0,0,0))}#hint{bottom:calc(max(100px, var(--cap,0px) + 22px) + var(--say,0px) + env(safe-area-inset-bottom));color:#b9b098;font-size:clamp(14px,3.9vw,17px)}
+#cap.on,#hint.on{opacity:1}#cap b{display:block;font-weight:400;font-size:.76em;letter-spacing:.06em;margin-bottom:.15em}#cap b i{font-style:normal}#cap .who{color:#e2b96e}#cap .where{color:#b3ab95}#cap .who+.where:before{content:"· ";color:#8f8872}#cap .snd{color:#a9a48f}#cap .vo{color:#ece5d2}
 @media(min-height:741px){#hint{bottom:calc(max(118px, var(--cap,0px) + 22px) + var(--say,0px) + env(safe-area-inset-bottom))}}
-@media(max-height:500px){#cap{bottom:calc(4px + env(safe-area-inset-bottom))}#cap.beside{right:auto;margin:0;width:50%}#hint{bottom:calc(max(58px, var(--cap,0px) + 6px) + env(safe-area-inset-bottom))}}
+@media(max-height:500px){#cap{max-width:44em;bottom:calc(4px + env(safe-area-inset-bottom))}#cap.beside{right:auto;margin:0;width:50%}#hint{bottom:calc(max(58px, var(--cap,0px) + 6px) + env(safe-area-inset-bottom))}}
 @media(max-height:740px){#hint[data-phone]{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:max(42px,env(safe-area-inset-left));right:max(42px,env(safe-area-inset-right));padding:7px 8px;background:radial-gradient(ellipse at center,rgba(0,0,0,.84),rgba(0,0,0,.5) 62%,transparent)}}
 @media(max-height:500px){#hint[data-phone]{top:env(safe-area-inset-top);font-size:15px;line-height:1.28}}
 #hint[data-place=page]{top:calc(6px + env(safe-area-inset-top));bottom:auto;left:max(54px,env(safe-area-inset-left));right:max(54px,env(safe-area-inset-right));padding:7px 6px;font-size:clamp(14px,3.9vw,17px)}
@@ -49,8 +49,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 #outcome h1{font:normal clamp(29px,7vw,42px)/1.13 Georgia,serif;margin:.42em 0 .7em}
 #outcome p{margin:1em 0;text-wrap:pretty}
 #outcome aside{border-top:1px solid #666653;color:#c7bda4;padding:1em 0;margin:1em 0}
+#outcome ul,#noticed ul{list-style:none;margin:.3em 0 0;padding:0}
+#outcome li,#noticed li{padding:.2em 0 .2em 1.1em;text-indent:-1.1em}
+#outcome li::before,#noticed li::before{content:'✓ ';color:#8f8b72}
+#clues{font-size:14px;color:#b9b49c;margin:0 0 1.2em}
+#clues b{font-weight:400;color:#8f8b72;letter-spacing:.04em}
+#outcome #wonder{font:italic 18px/1.45 Georgia,serif;color:#efe6cb;margin:.6em 0 1em}
+#outcome #wonder:empty{display:none}
+#noticed{font-size:14px;color:#3d3a2c;margin:12px 0 2px}
+#noticed summary{cursor:pointer;min-height:44px;line-height:44px;color:#344774}
 #outcome button{border:none;background:none;color:#dfd6bb;text-align:left;font:inherit;min-height:46px;padding:8px 0;width:100%;border-top:1px solid #4f5046;cursor:pointer}
-#outcome button:first-of-type{color:#ffefbd}
+#outcome button.next{color:#ffefbd}
 @keyframes ink{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #glint{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;pointer-events:none;border:1px solid #f4deb2;box-shadow:0 0 8px #100f08,inset 0 0 4px #141205;animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:.33;transform:scale(.65)}50%{opacity:.9;transform:scale(1.15)}}
@@ -99,18 +108,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0
 <button type="button" data-start="bunk"><time>23:50</time>The phone rings</button>
 <button type="button" data-start="road"><time>00:05</time>Going back</button>
 <p>Chapters don’t change your saved night or your endings.</p>
+<details id="noticed" hidden><summary>Things I noticed</summary><ul></ul></details>
 <button type="button" id="closeContents">‹ Back to cover</button>
 </section></div>
 <button id="mark" type="button" aria-label="Pause and settings" hidden></button>
 <div id="form" hidden><section role="dialog" aria-label="Paused"><h2>At ease, recruit</h2><p id="task"></p><button id="where" type="button" hidden><i>Turn me towards it</i></button><ul></ul><button id="back" type="button"><i>Resume</i></button><button id="again" type="button"><i>Restart this playthrough</i></button><button type="button" hidden id="leaveChapter"><i>Leave replay</i><em>Cover</em></button><p id="found"></p><p>Voices are AI-generated. The people, the bunk and the night are fiction.</p></section></div>
 <section id="outcome" hidden aria-label="Epilogue"><article>
 <small id="archive"></small><h1></h1><p></p><aside></aside>
-<button type="button" id="retry">Go back to 23:50 · The phone rings</button>
+<div id="clues" hidden><b>What I noticed that night</b><ul></ul></div>
+<p id="wonder"></p>
+<button type="button" id="retry" class="next">Go back to 23:50 · The phone rings</button>
 <button type="button" id="bunkAgain">Go back to 22:30 · Bunk 44</button>
 <button type="button" id="full">Start over · The range hut</button>
 </article></section>
 <div id="load"><p>Headphones on.<br>Lights off.</p><span><i></i></span></div>
 <div id="fps" hidden></div>
-<script src="night.js"></script>
+<script src="night.js?v=185826f624"></script>
 </body>
 </html>

@@ -38,4 +38,5 @@ No critical bug, no place where the player is stuck, and the story told back cor
 ## Lessons
 
 - **2026-12-30:** The owner's phone found a bug every test had missed: a second quick tap hung up the call that had just been answered. Fast double taps are now in the brief.
+- **2026-12-31:** Ten recorded lines still said words from an older script, for three releases. The captions were right, so nobody who read along noticed. Listen to every line against its caption, or have a speech-to-text tool do it.
 - **2026-12-30:** A simulated phone can't judge a whisper or a buzz. Say so each time.

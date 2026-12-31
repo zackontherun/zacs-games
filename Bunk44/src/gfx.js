@@ -300,7 +300,7 @@ float skin=0.,ball=0.,spark=0.;
   vec3 L=torchAt-P;float d2=dot(L,L);L*=inversesqrt(d2);float c=dot(-L,torchTo);
   float spot=(smoothstep(.885,.985,c)*(.93+.07*cos((1.-c)*230.))+.10*smoothstep(.6,.95,c))*torch;
 #ifdef VCOL
-  spot*=.30;irr*=.72;
+  spot*=own>.5?.55:.30;irr*=.72;
 #endif
 #ifdef HUT
   // your own torch falls off slower, or the rain would eat it before the hut

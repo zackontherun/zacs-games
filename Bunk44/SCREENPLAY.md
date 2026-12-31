@@ -49,7 +49,7 @@ YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
 **Ravi:** You go first.
 **Lee:** You.
 **Ravi:** Aiyah, draw lah. I break one match. Long one goes first.
-[He turns his back to you, and to the dark, and bends over the box. Then he holds out his fist. Two match heads.]
+[He turns his back to you, and to the dark, and bends over the box. Then he holds out his fist. Two match heads. He looks at his hand, then at you, then at the track, then back.]
 YOU: pick the left one or the right one. It's long.
 **Ravi:** Wah, lucky.
 [He puts the other one in his pocket, quickly. He doesn't show it.]
@@ -75,7 +75,7 @@ YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches pa
 ## 2. 2230, Bunk 44
 
 [Lights out. Sergeant goes from bed to bed with a torch and the roll call book. His name tag says OSMAN.]
-*He always checked every face himself.*
+*He always checked every face himself.* (If you've been through this roll call before, he starts at Hafiz's bed and you miss the first four names.)
 **Sergeant:** Tan.
 **Tan:** Here, Sergeant.
 (Lim, Wee, Hafiz, Kumar and Goh each answer the same way.)
@@ -225,7 +225,7 @@ YOU: answer him.
 
 *His other hand was shut.*
 YOU: open his hand. [It's his match. You hold yours next to it. They're the same length.]
-(If you never asked about it on the phone: *His match. The short one. It was as long as mine.* **Lee:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
+(If you never asked about it on the phone: *His match. The short one.* [You hold yours next to it. They're the same.] (Only if you looked away: *It was as long as mine.*) **Lee:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
 [The medic and Sergeant slide the stretcher under him.]
 YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him awake!)
 **Lee:** What are we doing on Sunday?
@@ -293,7 +293,7 @@ End card: *On Monday they opened the range and found Ravi. His mum said cannot b
 YOU: say it.
 **Lee:** ...Sorry, bro.
 **Ravi:** Stupid.
-*The rain stopped. When I looked again, there was nobody there.*
+*The rain stopped.* (If you were looking away: *When I looked again, there was nobody there.*)
 End card: *He went back for his buddy after nine years. I went back for mine after nearly three hours. Both of us were late.*
 
 **D. Nobody went looking** (you put the phone down both times)
@@ -315,3 +315,15 @@ End card: *He shouted for me two times at the drain. He called me two times on t
 **Ravi:** Here, Sergeant.
 **Sergeant:** Eight. Correct.
 End card: *On Monday they opened the range and found him. That phone has only one wire. It can't get a wrong number.*
+
+## The last page
+
+Under each ending: which choice did it, what you noticed that night, and one thing Lee still wonders about. It points at something you haven't tried, and never says which choice was right.
+
+- **What I noticed:** Ravi's slip to go home. He hid his shoulder for it. / Somebody scratched a name on the third door. / An hour later, his face was still wet. / It was the right shoulder. He rubbed the left. / He let me have the last tart. / Both matches were long.
+- **What he wonders:** I never asked either of them anything. / I was awake both times. I could have climbed down. / I only believed him the second time he called. / I still had my match. I never thought to ask about his. / I never looked inside Ravi's locker. / There was one door I never tried. / He offered to answer the phone for me. I wonder what he would have said. / I keep thinking about it. What if I'd believed the one next to me? / If he had to call me twice, would we still have made it?
+- **Seven at roll call** also says how you got there: because of the match, without being sure, or without asking anything.
+
+## In Ravi's locker
+
+His slip to go home, next to the tin: *Book-out. Out Saturday, back Sunday. Fit? Yes. Not fit, no book-out.* **Lee thinks:** *His slip to go home for the weekend. If the medic saw that shoulder, he couldn't go.*

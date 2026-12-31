@@ -8,6 +8,7 @@
 | Ravi and Rahim: bodies, faces, skin | the owner’s own game Hold the Lift, reshaped and put in uniform. Their base is MakeHuman (CC0) | from the owner’s own game |
 | All voices | Kokoro 82M through sherpa-onnx, run offline. One voice for each person | Apache-2.0 |
 | Original voices and rain, air, breath, door, sandal sounds | the first Bunk 44 | from the existing game |
+| Wet boots, slippers, the breath behind you, the tin lid, drips, the third door and its handle, Ravi’s bed, water in the drain, the echo of the bunk and the hut | Hold the Lift, reshaped by `tools/audio/from_lift.py` | made by script for that game, no recordings, ours |
 | Special Elite, Homemade Apple | Google Fonts | Apache-2.0 |
 | Nothing You Could Do, Covered By Your Grace, Reenie Beanie, Stardos Stencil | Google Fonts | SIL OFL 1.1 |
 

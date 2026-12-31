@@ -24,6 +24,28 @@
 - **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test` and use `window.B`. `await B.jump('look')` goes straight to a scene: `look`, `phone`, `call`, `ask`, `truth`, `hut`, `rescue`, `seven`, `both`, `wrong`, `nobody` or `present`. `B.jump('rescue', { late: true })` is the sad version. `await B.run(5, .1)` steps five seconds.
 - **Check on a phone:** how loud the whisper is, whether the match on the desk gets noticed, whether calling Sergeant feels like the obvious answer, and whether it's clear that you tap ahead to walk to the hut.
 
+## He can hear you
+- **What he hears:** a locker, the tin lid and a door handle. Each one calls `noise()` in `story.js`: he stops breathing, opens his eyes and turns his face to the room. Close by, you see him shut his eyes. Sitting up, he looks at the noise first and then slowly at you. Footsteps only matter near his bed. Looking around and standing still are never heard.
+- **The third door:** his shadow falls next to you (`P.shade`), he breathes once and speaks. Turn around and he is there. Keep still and `goesBack()` walks him to bed. Both are fine, and nobody is ever caught.
+- **Later that night:** `inTheDark()` plays once, before the phone rings. He puts back whatever you left open. After a night with no noise at all, there is one wet step next to your bunk.
+- **Timing:** `chance(name, list)` in `state.js` picks from a few fixed pauses. `?seed=12` in the address gives the same night every time.
+- **Silence:** `room()` turns down thunder and the sleepers when he speaks or is about to. `idle()` keeps lightning away from busy moments, and `rings()` waits for whoever is talking.
+- **Sounds from Hold the Lift:** `tools/audio/from_lift.py` reshapes them into `assets/lift.mp3`. The old wet steps were too low for a phone speaker. `AGAIN` in `audio.js` swaps them in, and falls back to the old ones.
+
+## Sound
+- **Where things sound from.** `inRoom('bunk' | 'hut')` changes the echo, both cut from Hold the Lift (`assets/rooms.mp3`). `water` is the drain, `third` and `handle` the old door, `sag` his bed.
+- **Voices come first.** `duck()` turns rain, fan and night down to less than half while anybody speaks.
+- **After any change to a line,** record it again, and have a speech-to-text tool read every take back against `src/lines.js`. A take is only good for the words it was made from.
+- **No sound at all?** `audible()` in `audio.js` and `shown()` in `ui.js` show every caption while the game is muted, still loading or can't play, and leave the setting alone. During the call a caption gives only the place ("Next to you", "On the phone"), never a name.
+
+## Coming back
+- **What is saved** (`state.js`): where to start again, also between the two calls (`resume.late` is `down` or `let`), the endings, what he noticed (`clues`), what was tried (`ways`), and which scenes he knows (`seen`). `clean()` believes only what this game could have written. Chapter replays save nothing.
+- **The second time** the roll call is shorter, the call starts sooner, and a tap moves on from a title card.
+- **The picture stops** (`webglcontextlost`): everything pauses, the page says where he'll be, and only a tap reloads. If the browser keeps nothing, he starts that chapter again.
+- **Slow phones:** the loop in `main.js` takes small steps for all the time that passed, up to 0.4 seconds a frame, so the story keeps up with its sound.
+- **Files and versions:** `npm run build` stamps `index.html` and every download with the contents of the files, so a new release never mixes with an old copy.
+- **A test log:** with `?test`, `B.LOG` lists taps, hints, choices and the ending. It never leaves the tab.
+
 ## Touch, hints and comfort
 - **A touch means what it started on.** `rig.trip` counts every cut and every walk. A finger that was down before one does nothing after it, and a held hand is let go.
 - **His hand needs a touch near it.** `onHand()` in `rescue.js` gives it at least 80 pixels. Anywhere else calls `missed()`, which shows the words at once. "Touch: easier" lets a tap anywhere count.

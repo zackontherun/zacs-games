@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2021,safari15 --outfile=night.js",
+    "build": "node tools/build.mjs",
     "dev": "esbuild src/main.js --bundle --sourcemap=inline --format=iife --outfile=night.js --watch"
   },
   "dependencies": {

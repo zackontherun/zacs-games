@@ -72,7 +72,7 @@ export function build() {
   tracks = new Mesh(quad(.01, .01), new MeshBasicMaterial({ map: new CanvasTexture(prints()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); tracks.frustumCulled = false; tracks.visible = false; scene.add(tracks); obj.strayboot.visible = false
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }
   for (let k of ['ravishape', 'ravioff', 'fig_it', 'fig_ravi']) obj[k].visible = false
-  pic.p_note.visible = pic.p_birthday.visible = false
+  pic.p_birthday.visible = false
   shade = shadow()
 }
 export function pages(list) { for (let s of book.sheets) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.tex.dispose() } book.top = 0; book.sheets = [new Sheet(paper.cover(), 0, true), ...list.map((c, i) => new Sheet(c, i + 1))]; book.top = 0 }
@@ -131,11 +131,13 @@ export function update(dt, t) {
   for (let s of book.sheets) s.step(dt)
   clockM.rotation.z = -W.minutes / 60 * 2 * PI; clockH.rotation.z = -W.minutes / 720 * 2 * PI
   // torch in the left hand
-  let o = obj.torch, th = W.home.torch; W.torchK = (W.torchK || 0) + ((W.torch ? 1 : 0) - (W.torchK || 0)) * (1 - exp(-dt * 6)); let tk = smooth(W.torchK); W.low = (W.low || 0) + ((['desk', 'book', 'dial', 'gap'].includes(rig.at) || W.stow ? 1 : 0) - (W.low || 0)) * (1 - exp(-dt * 5)); tp.set((wide ? -.21 : -.098) - .06 * W.low, -.158 - .17 * W.low + .01 * sin(time * 1.4), -.335).applyMatrix4(cam.matrixWorld); let to = by.set(.02, .10, -1).transformDirection(cam.matrixWorld).clone(); W.aim ||= to.clone(); W.aim.lerp(to, 1 - exp(-dt * 9)).normalize()
+  let o = obj.torch, th = W.home.torch; W.torchK = (W.torchK || 0) + ((W.torch ? 1 : 0) - (W.torchK || 0)) * (1 - exp(-dt * 6)); let tk = smooth(W.torchK); W.low = (W.low || 0) + ((['desk', 'book', 'dial', 'gap'].includes(rig.at) || W.stow ? 1 : 0) - (W.low || 0)) * (1 - exp(-dt * 5)); tp.set((wide ? -.21 : -.098) - .06 * W.low, -.158 - .17 * W.low + .01 * sin(time * 1.4), -.335).applyMatrix4(cam.matrixWorld); let to = by.set(.02, .10, -1).transformDirection(cam.matrixWorld).clone(); W.pointK = (W.pointK || 0) + ((W.point ? 1 : 0) - (W.pointK || 0)) * (1 - exp(-dt * 3))
+  if (W.point) (W.pointAt ||= W.point.clone()).lerp(W.point, 1 - exp(-dt * 5)); if (W.pointK > .002 && W.pointAt) { const q = W.pointAt.clone().sub(tp).normalize(); to.lerp(q, W.pointK * smooth((to.dot(q) - .55) / .3)).normalize() }   // he holds it on Ravi, until he looks away
+  W.aim ||= to.clone(); W.aim.lerp(to, 1 - exp(-dt * 9)).normalize()
   bz.copy(W.aim); bx.set(0, 1, 0).cross(bz).normalize(); by.crossVectors(bz, bx); tq.setFromRotationMatrix(m4.makeBasis(bx, by, bz)); if (tk > .001) { let q0 = W.torchFix ||= torchFix(); tq.multiply(q0); o.position.lerpVectors(th.p, tp, tk); o.quaternion.slerpQuaternions(th.q, tq, tk) } o.material.uniforms.live.value = tk; o.material.uniforms.probe.value.set(.04, .03, .12)
   U.torch.value += ((W.torch && W.torchOn ? 1.25 * (1 - .75 * W.low) : 0) * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 22)); if (W.torchSelf && !W.torch) { U.torch.value += (.9 * (W.torchF ?? 1) - U.torch.value) * (1 - exp(-dt * 30)); U.torchAt.value.set(1.93, .83, .60); U.torchTo.value.set(-.02, -.015, 1).normalize() }
   else if (W.beam) { const b = W.beam; b.now = (b.now || 0) + (b.k - (b.now || 0)) * (1 - exp(-dt * 16)); U.torch.value = b.now * (.95 + .05 * sin(time * 23)); (b.cur ||= b.to.clone()).lerp(b.to, 1 - exp(-dt * (b.speed || 5))); U.torchAt.value.copy(b.at); U.torchTo.value.copy(b.cur).sub(b.at).normalize() }
-  else { U.torchTo.value.copy(W.aim); U.torchAt.value.copy(tp.set(-.10, -.09, -.34).applyMatrix4(cam.matrixWorld)) }
+  else { U.torchTo.value.copy(W.aim); const by_ = W.pointK > .002 ? W.pointK * Math.max(W.near || 0, smooth((.62 - W.pointAt.distanceTo(cam.position)) / .16)) : 0; U.torchAt.value.copy(tp.set(-.10 - .05 * by_, -.09 + .16 * by_, -.34 + .36 * by_).applyMatrix4(cam.matrixWorld)); if (by_ > .01) U.torch.value *= 1 - .5 * by_, U.torchTo.value.copy(W.pointAt).sub(U.torchAt.value).normalize() /* held back, to light something close */ }
   left.visible = tk > .5; if (left.visible) { left.position.set((wide ? -.245 : -.128) - .06 * W.low, -.222 - .17 * W.low + .01 * sin(time * 1.4), -.215).applyMatrix4(cam.matrixWorld); left.quaternion.copy(cam.quaternion).multiply(q1) }
   let who = fig.it.on ? fig.it : fig.ravi.on ? fig.ravi : null; shade.visible = !!who && who.z > -2; if (who) shade.position.set(who.x, .006, who.z + (W.foot ?? .27))
   for (let k in fig) { let f = fig[k], b = obj['fig_' + k]; b.visible = f.on; if (f.on) { b.position.set(f.x, f.y || 0, f.z); b.rotation.set(f.rx || 0, f.yaw, f.rz || 0); b.material.uniforms.probe.value.set(f.lit ?? 1.1, .06, f.warm || 0); b.material.uniforms.gain.value = f.gain ?? (k === 'it' ? .07 : .50) } }

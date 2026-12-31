@@ -1,4 +1,5 @@
 // The range hut: a second place, on its own layer. It stands where the bunk stands, so only one of them is ever drawn.
+import { inRoom, level } from './audio'
 import { Mesh, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
 import { ravi, frames, axesFor, fitRecruit, makeRecruit } from './recruit'
 import { image, gl, scene, cam, U, obj, loadHut, skyMat, flatMat, mat, quad, geometry } from './gfx'
@@ -136,10 +137,10 @@ const M = { lean: [.31, .895, .23], sit: [.30, .99, .31] }
 function label() { let c = document.createElement('canvas'); c.width = 212; c.height = 144; let g = c.getContext('2d'); g.fillStyle = '#b9261b'; g.fillRect(0, 0, 212, 144); g.fillStyle = '#e8c65a'; g.fillRect(10, 10, 192, 124); g.fillStyle = '#b9261b'; g.fillRect(16, 16, 180, 112); g.fillStyle = '#f0d98a'; g.beginPath(); g.arc(106, 66, 36, 0, 7); g.fill(); g.fillStyle = '#7c1710'; g.beginPath(); g.moveTo(106, 38); g.lineTo(134, 84); g.lineTo(78, 84); g.fill(); g.fillStyle = '#f0d98a'; g.font = '700 15px sans-serif'; g.textAlign = 'center'; g.fillText('SAFETY MATCHES', 106, 120); return c }
 function slab(w, h, d) { let q = [[0, 0, d / 2, w, 0, 0, 0, h, 0], [0, 0, -d / 2, -w, 0, 0, 0, h, 0], [0, h / 2, 0, w, 0, 0, 0, 0, -d], [0, -h / 2, 0, w, 0, 0, 0, 0, d], [w / 2, 0, 0, 0, 0, -d, 0, h, 0], [-w / 2, 0, 0, 0, 0, d, 0, h, 0]], p = [], n = [], u = [], I = []; q.forEach(([x, y, z, ax, ay, az, bx, by, bz], i) => { let N = V3(ax, ay, az).cross(V3(bx, by, bz)).normalize(), top = i === 2 || i === 3; for (let [s, t] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(x + ax * s + bx * t, y + ay * s + by * t, z + az * s + bz * t); n.push(N.x, N.y, N.z); u.push(top ? s + .5 : .5 + s * .02, top ? t + .5 : .06) } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3) }); return geometry(new Float32Array(p), new Float32Array(n), new Float32Array(u), new Uint8Array(p.length / 3 * 4).fill(255), new Uint16Array(I)) }
 /** Step from one place into the other. Only ever called behind closed eyes. */
-export function show(on) { H.on = on; W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
+export function show(on) { H.on = on; inRoom(on ? 'hut' : 'bunk'); if (!on) level('water', 0, .3); W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
 export function pose(k) {
   H.pose = k
-  H.voice = null
+  H.voice = H.gaze = null
   H.glance = H.nod = H.tilt = H.brow = H.smile = H.clasp = 0
   H.arm = -.12; H.rub = 0
   H.blinkAt = time + 1.35

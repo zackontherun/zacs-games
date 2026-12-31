@@ -45,11 +45,25 @@ function linen() {
   if (s === 'lie') { coverAt(o, .235); o.scale.y = .8; o.position.y = .51 }
 }
 export function put(state, o = {}) {
-  Object.assign(him, { state, boy: false, follow: true, eyes: 1, turned: 0, stare: 0, rub: 0, gain: .5, bright: 0 }, state === 'sit' ? { x: 1.55, z: 1.88 } : state === 'lie' ? { x: 2.6, z: 2.5 } : {}, o)
+  Object.assign(him, { state, mark: null, ease: 0, air: null, boy: false, follow: true, eyes: 1, turned: 0, stare: 0, rub: 0, gain: .5, bright: 0 }, state === 'sit' ? { x: 1.55, z: 1.88 } : state === 'lie' ? { x: 2.6, z: 2.5 } : {}, o)
   him.lids = 1 - him.eyes; him.turn = him.turned; if (him.ok) { linen(); if (state === 'sit') { sit.rotation.y = him.yaw = atan2(cam.position.x - him.x, cam.position.z - him.z) - FRONT; him.face = him.yaw + FRONT } if (state === 'stand' && o.yaw == null) him.yaw = toCam() } P.boots.visible = state === 'lie'
   him.unseen = 0; stepHim(0)
 }
+// ---- the blanket over his chest -----------------------------------------------
+const chestOf = V(0, 0, 0), CH = { k: 0, was: -1 }
+/** The cloth over his ribs rises with the breath you can hear, and lies still for as long as he is listening. him.air: when this breath began, or null. */
+function breathe(dt) {
+  const o = obj.ravishape, g = o.geometry, p = g.attributes.position; if (!CH.i) {
+    CH.i = []; o.updateMatrixWorld(); const v = V(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const a = (v.x - 2.18) / .26, b = (v.z - 2.52) / .24, w = exp(-(a * a + b * b)) * min(1, max(0, (v.y - .56) / .10)); if (w > .03) CH.i.push([i, p.getX(i), p.getY(i), p.getZ(i), w]) }
+  }
+  const t = him.air == null ? null : him.time - him.air, L = 5.3, u = t == null ? 0 : (t % L) / L, to = t == null ? CH.hold ?? .35 : u < .38 ? .5 - .5 * Math.cos(u / .38 * PI) : .5 + .5 * Math.cos((u - .38) / .62 * PI); CH.k += (to - CH.k) * (1 - exp(-dt * (t == null ? 7 : 9))); if (t != null) CH.hold = CH.k
+  if (abs(CH.k - CH.was) < .002) return; CH.was = CH.k; const n = g.attributes.normal, tuck = .034 * CH.k
+  for (const [i, x, y, z, w] of CH.i) p.setXYZ(i, x, y + tuck * w, z); p.needsUpdate = true
+  // the cot under him gives a little
+  o.rotation.z = .0016 * (CH.k - .5)
+}
 const toCam = () => atan2(cam.position.x - him.x, cam.position.z - him.z)
+him.breathK = () => CH.k
 export const headAt = () => him.state === 'stand' ? V(him.x + sin(him.yaw) * .10, him.boy ? 1.50 : newFolk() ? 1.56 : 1.45, him.z + Math.cos(him.yaw) * .10) : him.state === 'sit' && newFolk() ? V(him.x - .10, 1.235, him.z) : him.state === 'sit' ? (sit.updateMatrixWorld(), E0.clone().applyMatrix4(sit.matrixWorld)) : V(2.60, .82, 2.49)
 const f = new Vector3(), d = new Vector3()
 /** Is any of him on the screen? wide: also count somebody just past the edge. */
@@ -65,6 +79,7 @@ export function stepHim(dt) {
   // he blinks like anybody. When he is staring he does not
   if (!him.stare && him.eyes && him.time > (him.blinkAt || 0)) him.blinkAt = him.time + 2.4 + random() * 3.5
   const b = him.stare ? 9 : him.time - (him.blinkAt || 0) + .2, blink = b > 0 && b < .2 ? sin(b / .2 * PI) : 0
+  if (s === 'lie') breathe(dt)
   him.lids += (1 - him.eyes - him.lids) * (1 - exp(-dt * 9)); const e = him.voice?.energy?.() || 0; him.mouth += (e - him.mouth) * (1 - exp(-dt * (e > him.mouth ? 32 : 14)))
   if (s === 'sit' || s === 'lie') {
     const u = (s === 'sit' ? sit : lie).material.uniforms, x = u.expression.value; x[0] = him.lidsNow = max(him.lids, blink); x[1] = him.mouth; x[2] = .12 * him.mouth; x[3] = 0
@@ -80,6 +95,6 @@ export function stepHim(dt) {
     const g = him.boy ? fig.it : fig.ravi; Object.assign(g, { x: him.x, z: him.z, yaw: him.yaw, y: him.y || 0, lit: 1.0, warm: 0, rx: (him.stoop || 0) * Math.cos(him.yaw), rz: -(him.stoop || 0) * sin(him.yaw), gain: him.boy ? him.bright || .24 : him.gain || .50 })
   }
 }
-export function goneHim() { Object.assign(him, { state: 'gone', to: null, voice: null, stare: 0, rub: 0, boy: false, stoop: 0 }); if (him.ok) stepHim(0) }
+export function goneHim() { Object.assign(him, { state: 'gone', mark: null, ease: 0, to: null, voice: null, stare: 0, rub: 0, boy: false, stoop: 0 }); if (him.ok) stepHim(0) }
 /** Walks somewhere, in wet boots. */
 export const walkHim = (x, z, speed = .55) => new Promise(ok => { him.speed = speed; him.to = [x, z]; him.arrived = () => { him.arrived = null; ok() } })

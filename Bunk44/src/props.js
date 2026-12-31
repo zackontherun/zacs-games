@@ -4,6 +4,7 @@ import { scene, obj, quad, geometry, mat, flatMat, U } from './gfx'
 import { V } from './world'
 import * as paper from './paper'
 import { tube } from './match'
+import { saved } from './state'
 const { sin, cos, PI, exp, abs, min, max } = Math
 export const P = { third: null, thirdTo: 0, tin: null, lid: 0, lidTo: 0, boots: null, wire: null, cut: false }
 const board = (c, probe) => mat({ tex: paper.tex(c), pic: true, live: 1, probe })
@@ -53,14 +54,17 @@ void main(){vec2 q=(T-.5)*vec2(2.,2.);float d=length(q*vec2(.92,1.))+.38*(n(T*ve
   // one wire: down the back of the desk, along the skirting and out under the front door
   const pts = [[1.80, .775, .16], [1.86, .79, .03], [1.86, .05, .025], [1.10, .045, .022], [.52, .045, .022], [.46, .02, .03], [.40, .012, -.05]]; P.wire = new Group()
   for (let i = 1; i < pts.length; i++) { const a = V(...pts[i - 1]), b = V(...pts[i]), d = b.clone().sub(a), t = tube([[0, 0, 0], [0, d.length(), 0]], .0052, [70, 66, 60]); t.position.copy(a); t.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); P.wire.add(t) } scene.add(P.wire)
+  // somebody's shadow on the third door, for as long as the lightning lasts
+  P.shade = new Mesh(quad(1.7, 2.05), flatMat('uniform float k;float mn(float a,float b,float r){float h=clamp(.5+.5*(b-a)/r,0.,1.);return mix(b,a,h)-r*h*(1.-h);}void main(){vec2 q=vec2((T.x-.5)*1.7,T.y*2.05);float h=(length((q-vec2(.022,1.575))*vec2(1.22,.94))-.108);float n=max(abs(q.x-.008)-.058,abs(q.y-1.44)-.07);float w=mix(.190,.225,smoothstep(1.36,1.15,q.y))-.05*smoothstep(1.0,.75,q.y);vec2 t=abs(q-vec2(0.,.70))-vec2(w-.07,.66-.07);float b=length(max(t,0.))+min(max(t.x,t.y),0.)-.07;float d=mn(mn(h,n,.05),b,.07);float s=.040+.030*smoothstep(1.5,.2,q.y);o=vec4(vec3(.004,.006,.010),smoothstep(s,-s,d)*k*smoothstep(.0,.25,T.y));}', { k: { value: 0 } }, { transparent: true, depthWrite: false })); P.shade.position.set(-2.955, 1.03, 1.30); P.shade.rotation.y = PI / 2; P.shade.visible = false; scene.add(P.shade)
   P.drop = new Mesh(quad(.006, .020), flatMat('void main(){float d=length((T-.5)*vec2(2.,2.));o=vec4(vec3(.62,.66,.66)*smoothstep(1.,.3,d)*.8,1.);}', {}, { transparent: true, depthWrite: false, blending: AdditiveBlending })); P.drop.visible = false; scene.add(P.drop)
 }
-export function resetProps() { Object.assign(P, { thirdTo: 0, lidTo: 0, lid: 0, cut: false, falling: null }); P.third.rotation.y = P.third.base; P.third.k = 0; P.out.visible = false; P.wire.visible = true; P.drop.visible = false; P.boots.visible = false; P.tin.visible = true; P.stain.visible = false }
+export function resetProps() { Object.assign(P, { thirdTo: 0, lidTo: 0, lid: 0, cut: false, falling: null }); P.third.rotation.y = P.third.base; P.third.k = 0; P.out.visible = false; P.wire.visible = true; P.drop.visible = false; P.shade.on = false; P.boots.visible = false; P.tin.visible = true; P.stain.visible = false }
 /** One drop, from a point to a height. */
 export const drip = (from, y, done) => { P.falling = { at: from.clone(), v: 0, y, done } }
 export function stepProps(dt, cam) {
   if (!P.third) return
   const d = P.third; d.k = (d.k || 0) + (P.thirdTo - (d.k || 0)) * (1 - exp(-dt * 2.2)); d.rotation.y = d.base + d.k * 1.75; P.out.visible = d.k > .01; const sun = U.dawn.value > .95 ? d.k : 0; P.sun.visible = sun > .02; P.sun.material.uniforms.k.value = sun
   P.lid += (P.lidTo - P.lid) * (1 - exp(-dt * 7)); P.lidMesh.position.set(.10 * P.lid, .143 + .10 * P.lid, .10 * P.lid); P.lidMesh.rotation.z = -.9 * P.lid; P.lidMesh.visible = P.lid < .8
+  const l = min(1, U.flash.value * (saved.sway ? 2.2 : 3.6)); P.shade.visible = !!P.shade.on && l > .02; P.shade.material.uniforms.k.value = l * .76
   const f = P.falling; if (f) { f.v += 9.8 * dt; f.at.y -= f.v * dt; P.drop.visible = true; P.drop.position.copy(f.at); P.drop.quaternion.copy(cam.quaternion); if (f.at.y <= f.y) { P.falling = null; P.drop.visible = false; f.done?.() } }
 }

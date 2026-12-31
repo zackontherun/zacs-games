@@ -7,8 +7,9 @@ import { rig, go, look, ST, clamp, smooth, turnTo, lens } from './rig'
 import { hand, reach, drop } from './hand'
 import { play, line, A } from './audio'
 import { G, saved } from './state'
-import { caption, tip, untip } from './ui'
+import { caption, tip, untip, meant } from './ui'
 import { clock, wait } from './clock'
+import { note } from './log'
 import { lay, slide, carry, DESK, fist } from './match'
 const { abs, min, max, exp, hypot, PI, floor } = Math
 /** The story listens here. */
@@ -352,7 +353,7 @@ function blanketPull(p) {
 // ---- everything that can be touched --------------------------------------
 const box = (...b) => r => hitBox(r, b)
 const lq = new Quaternion(), lo = new Vector3(), ld = new Vector3()
-const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMatrix(true, false); m.getWorldQuaternion(lq).invert(); lo.copy(r.origin).sub(wp.setFromMatrixPosition(m.matrixWorld)).applyQuaternion(lq); ld.copy(r.direction).applyQuaternion(lq); let t = -lo.z / ld.z; if (!(t > 0)) return null; let x = lo.x + ld.x * t, y = lo.y + ld.y * t; if (abs(x) >= pics[name].w / 2 + pad || abs(y) >= pics[name].h / 2 + pad) return null
+export const quadHit = (name, pad = .012) => r => { let m = pic[name]; m.updateWorldMatrix(true, false); m.getWorldQuaternion(lq).invert(); lo.copy(r.origin).sub(wp.setFromMatrixPosition(m.matrixWorld)).applyQuaternion(lq); ld.copy(r.direction).applyQuaternion(lq); let t = -lo.z / ld.z; if (!(t > 0)) return null; let x = lo.x + ld.x * t, y = lo.y + ld.y * t; if (abs(x) >= pics[name].w / 2 + pad || abs(y) >= pics[name].h / 2 + pad) return null
   // The solid locker is a proxy box. Its front can hide the paper behind it.
   return name.startsWith('p_str') ? t - .05 : .01 + t * .001 }
 export const SLEEPERS = [['L', 2.55, 0, 'kumar'], ['L', 2.55, 1, 'goh'], ['L', 5.55, 0, 'hafiz'], ['L', 5.55, 1, 'lim'], ['R', 5.55, 0, 'tan'], ['R', 5.55, 1, 'wee']].map(([s, z, l, n], i) => ({ n, i, at: [(s === 'L' ? -1 : 1) * 2.35, l ? 1.62 : .75, z], box: [(s === 'L' ? -1 : 1) * 1.95, l ? 1.55 : .68, z, 1.9, .5, .9] }))
@@ -420,7 +421,7 @@ const knuckles = () => [.125, .055, -.05].map(k => fist.at.clone().addScaledVect
 const onFist = (x, y) => { const k = knuckles(); return nearest(x, y, k) < clamp(across(k[1], .062), 38, 88) }
 /** Lee's fingers go under Ravi's and ease them open. They never cover what is inside. */
 function prise() { handOff = Infinity; reach(() => ({ at: fist.at.clone().addScaledVector(fist.arm, -.10).addScaledVector(fist.up, .01), up: V(.6, .6, .6), sx: .12, sy: -.30, sz: .06 }), 'grip', 'i') }
-const TARGETS = [
+export const TARGETS = [
   { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },
   ...cupboards.map(([x,z],i)=>({id:'padlock'+i,when:free,hit:box(x,.97,z,i<4?.09:.56,1.8,i<4?.56:.09),tap:()=>testLock(i,x,z)})),
   { id: 'checkHand', exact: true, when: () => G.checkHand, hit: (r, x, y) => saved.assist || onFist(x, y) ? .001 : null,
@@ -480,7 +481,7 @@ const TARGETS = [
   { id: 'directory', when: () => free() && !W.held, at: ['desk', 'dial'], hit: quadHit('p_card', .012), tap: () => inspect('p_card') },
   { id: 'lever', when: free, at: ['desk', 'dial'], hit: box(1.575, 1.66, .02, .12, .26, .08), tap: () => { play('rattle', { at: [1.57, 1.66, 0], g: .3, rate: 1.4 }); buzz(8); on.lever() } },
   { id: 'orders', when: free, hit: box(.725, 1.53, .01, .27, .36, .05), go: 'orders' },
-  ...['p_note', 'p_photo'].map(n => ({ id: n, when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit(n, .026), tap: () => inspect(n) })),
+  ...['p_photo'].map(n => ({ id: n, when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit(n, .026), tap: () => inspect(n) })),
   { id: 'p_birthday', when: () => free() && abs(W.lockRavi) > 1, at: ['lockRavi'], hit: quadHit('p_birthday', .03), tap: () => inspect('p_birthday') },
   { id: 'p_cig', when: () => free() && abs(W.lockLee) > 1, at: ['lockLee'], hit: quadHit('p_cig', .03), tap: () => inspect('p_cig') },
   { id: 'boots', when: () => free() && abs(W.lockLee) > 1, at: ['lockLee', 'low'], hit: box(-1.6, .20, .30, .5, .30, .5), tap: async () => { if (rig.at !== 'low' && !await walk('low')) return; touch(V(-1.52, .20, .46), 'point', 'i', .9); play('drip', { at: [-1.5, .2, .4], g: .8 }); on.find('boots') } },
@@ -498,7 +499,7 @@ const TARGETS = [
 export const addTargets = list => TARGETS.unshift(...list)
 /** The story decides what matters in this room. Everything else is only furniture. */
 export const keepTargets = ids => { const keep = new Set(ids); for (let i = TARGETS.length; i--;) if (!keep.has(TARGETS[i].id)) TARGETS.splice(i, 1) }
-function swing(n, cx) { let open = abs(W[n + 'To']) < 1; W[n + 'To'] = open ? 2.6 * (W.lockSign || 1) : 0; touch(V(cx + .22, 1.15, .56), 'pinch', 'i', .5); play(open ? 'locker_open' : 'locker_shut', { at: [cx, 1.2, .5], g: .7 }); buzz(12); if (open) { on.find(n); if (n === 'lockRavi') turnTo(-.76, 1.27, .50, .9) } }
+function swing(n, cx) { let open = abs(W[n + 'To']) < 1; W[n + 'To'] = open ? 2.6 * (W.lockSign || 1) : 0; touch(V(cx + .22, 1.15, .56), 'pinch', 'i', .5); play(open ? 'locker_open' : 'locker_shut', { at: [cx, 1.2, .5], g: .7 }); on.noise?.([cx, 1.2, .5]); buzz(12); if (open) { on.find(n); if (n === 'lockRavi') turnTo(-.76, 1.27, .50, .9) } }
 const STAND = ['door', 'lockRavi', 'third', 'him', 'aisle', 'window', 'desk']
 function floorTap(x, y) { let p = onPlane(rayAt(x, y), 1, 0); if (p && ST[rig.at].out) {
     // A ray through a wall is not a path through Bunk 44's doorway.
@@ -520,7 +521,7 @@ export function down(id, x, y, primary) {
   on.any(); if (ptr) { if (!primary) return; cancel(ptr.id) }   // a new first finger means the old one was lost
   let p = { id, x, y, x0: x, y0: y, t0: clock.now, moved: false, h: null, target: null, trip: rig.trip }; ptr = p
   if (W.torch && x < innerWidth * .36 && y > innerHeight * .80 && !['gap', 'press', 'desk', 'book', 'dial'].includes(rig.at)) { p.target = { tap() { W.torchOn = !W.torchOn; play('torch', { g: .6, rate: W.torchOn ? 1 : .92 }); buzz(8) } }; return }
-  p.target = pick(x, y); if (p.target?.grab) { p.h = p.target.grab(p); p.h?.down?.(x, y) }
+  p.target = pick(x, y); note('tap', { scene: G.phase, at: [+(x / innerWidth).toFixed(2), +(y / innerHeight).toFixed(2)], hit: p.target?.id || null, meant: meant() }); if (p.target?.grab) { p.h = p.target.grab(p); p.h?.down?.(x, y) }
 }
 export function move(id, x, y) {
   let p = ptr; if (!p || p.id !== id) return; let dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; if (hypot(x - p.x0, y - p.y0) > 9) p.moved = true

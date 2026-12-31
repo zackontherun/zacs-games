@@ -82,7 +82,13 @@ export const art = {
   p_bag: () => card(380, 96, '#b7b19a', g => { g.font = '700 58px bstencil'; g.fillStyle = '#1c1e1a'; g.textAlign = 'center'; g.fillText('RAVI  4 PLT', 190, 68) }, .6),
   p_44: () => number(44), p_out42: () => number(42), p_out43: () => number(43), p_out44: () => number(44),
   p_str42: () => strength(42, '7', '1'), p_str43: () => strength(43, '8', '-'), p_str44: () => strength(44, '8', '-'),
-  p_note: () => card(512, 512, '#d9cf6f', (g, w) => { ['Lee', 'If I’m late on Sat,', 'pick up the cake.', 'Receipt in my wallet.', 'Don’t let Amma pay', 'you back!'].forEach((t, i) => write(g, t, 40, 78 + i * 74, i ? 53 : 62, 'ravi', '#1c2a5c')); write(g, 'Ravi', 350, 494, 46, 'ravi', '#1c2a5c') }, .5),
+  /** Why nobody was to know about his shoulder. */
+  p_note: () => card(512, 512, '#cfc7ac', (g, w) => {
+    write(g, 'BOOK-OUT', 40, 66, 46, 'form', '#22262c'); write(g, 'A COY  BUNK 44', 40, 104, 25, 'form', '#3b3f45'); rule(g, 30, 122, w - 30, 122, 4)
+    for (const [k, v, y] of [['REC', 'Ravi S/O C.', 176], ['OUT', 'Sat 31 Aug', 246], ['BACK', 'Sun 1 Sep', 316], ['FIT?', 'Yes', 386]]) { write(g, k, 40, y, 29, 'form', '#3b3f45'); write(g, v, 158, y, 44, 'ravi', '#1c2a5c'); rule(g, 150, y + 12, w - 40, y + 12, 1.5) }
+    write(g, 'NOT FIT = NO BOOK-OUT', 40, 456, 30, 'form', RED)
+    for (const [x0, y0, x1, y1] of [[0, 214, w, 208], [262, 0, 256, 512]]) { rule(g, x0, y0, x1, y1, 5, 'rgba(70,55,35,.30)'); rule(g, x0, y0 + 3, x1, y1 + 3, 2, 'rgba(255,250,230,.35)') }   // folded small, in a pocket, more than once
+  }, .8),
   p_birthday: other => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 440, 34, 'ravi', '#1c2a5c'); if (other) write(g, 'Lee', 236, 488, 46, 'lee', '#1b2450'); else write(g, 'Ravi', 226, 488, 44, 'ravi', '#1c2a5c') }, .5),
   p_cig: () => card(200, 326, '#d9d6cc', (g, w, h) => { g.fillStyle = '#9b1f1f'; g.fillRect(0, 0, w, 118); g.fillStyle = '#eee7d3'; g.font = '700 46px bstencil'; g.textAlign = 'center'; g.fillText('SINGA', w / 2, 76); g.fillStyle = '#22262c'; g.font = '26px bform'; g.fillText('20 filter', w / 2, 180); g.fillText('2 left', w / 2, 290) }, .5)
 }
