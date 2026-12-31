@@ -191,8 +191,17 @@ uniform float shell;
 #endif
 // an eye is drawn, not modelled: the ball turns, the lids and the light stay where they are
 vec3 eyeball(vec2 p,out float spark){
-  float r=length(p),px=max(fwidth(r),.004);vec2 q=p+aim;float a=atan(p.y,p.x);const float RI=.455,PU=.21;
-  float veins=smoothstep(.52,.78,nz(vec2(a*5.5,r*5.))*.6+nz(vec2(a*17.+3.2*r,r*11.))*.5)*smoothstep(.40,.95,r);
+  // The lids and corneal reflection stay fixed to the head. Move the
+  // iris and pupil together in the eye's own horizontal/vertical axes.
+  vec2 q=p;
+  vec2 offset=clamp(aim,vec2(-.42,-.26),vec2(.42,.26));
+  p-=offset;
+  p*=1.+.65*offset*offset;
+  float r=length(p),px=max(fwidth(r),.004);
+  float a=atan(p.y,p.x);
+  const float RI=.455,PU=.21;
+  float sclera=length(q),angle=atan(q.y,q.x);
+  float veins=smoothstep(.52,.78,nz(vec2(angle*5.5,sclera*5.))*.6+nz(vec2(angle*17.+3.2*sclera,sclera*11.))*.5)*smoothstep(.40,.95,sclera);
   vec3 white=mix(vec3(.25,.225,.195),vec3(.22,.105,.08),clamp(veins*.6+.35*smoothstep(.62,1.05,abs(q.x)),0.,1.));
   float fib=nz(vec2(a*14.,r*6.))*.6+nz(vec2(a*37.,r*9.))*.4;vec3 iris=vec3(.040,.019,.010)*(.42+1.05*fib)*mix(1.3,.4,smoothstep(RI*.55,RI,r));iris*=1.+.9*smoothstep(.15,-.35,p.y)*smoothstep(PU,PU+.1,r);
   iris=mix(iris,vec3(.003),1.-smoothstep(PU-px,PU+px+.015,r));vec3 c=mix(iris,white,smoothstep(RI-.028-px,RI+.022+px,r));

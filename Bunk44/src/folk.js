@@ -99,12 +99,31 @@ function restOnKnee(side, turn) {
     const left = side > 0
     target.at.add(V(.015 * side, left ? .065 : .098, left ? -.245 : -.255))
     target.pole = V(side * .43, -.56, -.85)
-    target.f = V(left ? -.28 : .49, -.07, 1)
+    target.f = V(left ? -.37 : .55, -.13, 1)
     target.n = V(-side * .27, -1, -.13)
-    target.curl = (left ? .48 : .60) + .07 * turn
-    target.idx = left ? .27 : .38
+    target.curl = (left ? .60 : .69) + .085 * turn
+    target.idx = left ? .49 : .54
     target.thumb = left ? .31 : .23
     return target
+  }
+}
+// In the seated close-up the shared rig stretches the fingertips past
+// the knees. Shorten the digits from the knuckles, keeping the palm full
+// width. Apply the same transform to both links so the joints stay joined.
+const fingerChains = [['idxa','idxb'],['fina','finb'],['thua','thub']]
+function relaxHands({ I, P, out }) {
+  for (const side of 'LR') {
+    for (const chain of fingerChains) {
+      const pivot = P[I[chain[0]+side]]
+      const scale = chain[0] === 'thua' ? .93 : .84
+      for (const bone of chain) {
+        const at = 16 * I[bone+side]
+        for (let k=0; k<15; k++) out[at+k] *= scale
+        out[at+12] += (1-scale)*pivot.x
+        out[at+13] += (1-scale)*pivot.y
+        out[at+14] += (1-scale)*pivot.z
+      }
+    }
   }
 }
 export const cast = { loom: .34, on: true, t: 0, ravi: {}, it: {}, blinkAt: 0 }
@@ -137,6 +156,7 @@ export function stepFolk(dt, fig, obj, him, boy) {
         nod: .046 - .122 * turn + .012 * br, slump: .30 + .022 * br + sway,
         armL: restOnKnee(1, turn), armR: restOnKnee(-1, turn)
       }))
+      relaxHands(p.b)
     } else p.pose(b => { standing({ bow, turn: w.turn, nod: w.nod + grim + .008 * br, lean: .010 * br, sway: .35 * sin(t * .53), go: c.go, phase: c.phase, droop: k === 'it' ? .1 : 0 })(b); if (k === 'it') reachOut(b, 'L', boy.aim, boy.arm); else rub(b, 'R', c.rub, t, V(-.06, -1, .1), V(.9, 0, -.25)) })
     if (t > cast.blinkAt + .18) cast.blinkAt = t + 2.2 + random() * 3.4; const bl = him.stare || k === 'it' ? 0 : t > cast.blinkAt && t < cast.blinkAt + .18 ? sin((t - cast.blinkAt) / .18 * PI) : 0
     const lids = riding ? .19 + .48 * w.ey + .025 * br : max(bl, k === 'it' ? bow * .55 : 0)
