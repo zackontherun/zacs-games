@@ -105,7 +105,14 @@ export function stepFolk(dt, fig, obj, him, boy) {
     const gone = dt ? hypot(f.x - (c.x ?? f.x), f.z - (c.z ?? f.z)) : 0, stride = gone < .25 && dt ? min(1, gone / dt / .45) : 0; c.x = f.x; c.z = f.z; c.go = (c.go || 0) + (stride - (c.go || 0)) * (1 - exp(-dt * 7)); c.phase = (c.phase || 0) + gone * 6.2;
     p.root.position.set(f.x, c.go > .1 ? 0 : f.y || 0, f.z); p.root.rotation.set(f.rx || 0, f.yaw, f.rz || 0); const mine = him.state === 'stand', stare = mine && him.follow, grim = mine && him.stare && k === 'ravi' ? .20 : 0, w = stare ? facing(p, cam.position, 1.60 * p.size, c, dt ? 1 - exp(-dt * (him.stare ? 6 : 2.4)) : 1) : Object.assign(c, { turn: 0, nod: 0, ex: 0, ey: 0 })
     c.loom = (c.loom || 0) + ((grim ? cast.loom : 0) - (c.loom || 0)) * (dt ? 1 - exp(-dt * 2.2) : 1); const bow = k === 'it' ? boy.bow : c.loom, br = sin(t * 1.5)
-    p.pose(b => { standing({ bow, turn: w.turn, nod: w.nod + grim + .008 * br, lean: .010 * br, sway: .35 * sin(t * .53), go: c.go, phase: c.phase, droop: k === 'it' ? .1 : 0 })(b); if (k === 'it') reachOut(b, 'L', boy.aim, boy.arm); else rub(b, 'R', c.rub, t, V(-.06, -1, .1), V(.9, 0, -.25)) })
+    // In the rear tub his hips stay on the bench as he turns to the window.
+    if(k==='it' && f.x>55){
+      p.root.position.y=.11
+      p.root.rotation.set(0,.29,0)
+      const arm=x=>({at:V(x*.145,.812,.30+.028*x),pole:V(x*.35,-.58,-.83),f:V(-x*.33,-.19,.96),n:V(0,-1,-.21),curl:.52})
+      p.pose(sitting({h:.696, floor:.14, foot:.39, turn:f.yaw-.29, nod:-.12+.009*br,
+        slump:.26+.016*br, spread:[.16,.18], armL:arm(1), armR:arm(-1)}))
+    }else p.pose(b => { standing({ bow, turn: w.turn, nod: w.nod + grim + .008 * br, lean: .010 * br, sway: .35 * sin(t * .53), go: c.go, phase: c.phase, droop: k === 'it' ? .1 : 0 })(b); if (k === 'it') reachOut(b, 'L', boy.aim, boy.arm); else rub(b, 'R', c.rub, t, V(-.06, -1, .1), V(.9, 0, -.25)) })
     if (t > cast.blinkAt + .18) cast.blinkAt = t + 2.2 + random() * 3.4; const bl = him.stare || k === 'it' ? 0 : t > cast.blinkAt && t < cast.blinkAt + .18 ? sin((t - cast.blinkAt) / .18 * PI) : 0
     p.look.set(max(bl, k === 'it' ? bow * .55 : 0), mine ? him.mouth * .9 : 0, 0); p.each(u => { u.grin.value = 0 }); p.aim.set(w.ex, -(w.ey - grim - (k === 'it' ? 0 : .8 * c.loom))); p.each(u => { u.gain.value = (f.gain ?? .5) * (hut ? GAIN.hut : GAIN.bunk)[k]; u.probe.value.set(f.lit ?? 1.1, .06, f.warm || .30); u.soaked.value = k === 'it' ? 1 : .8 })
   }

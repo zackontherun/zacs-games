@@ -1,5 +1,7 @@
 // Going back. The range road, the boy beside the hut, and Ravi under the telephone.
 import { Mesh, Group, CylinderGeometry } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { U, cam, obj, scene, quad, flatMat } from './gfx'
 import { H, show, pose, warm, loadHutNow, chest, offer, otherHand } from './hut'
 import { W, V as V3, hitBox, fig, nearest, across } from './world'
@@ -199,6 +201,14 @@ function buildCar() {
   car = new Group(); const add = (m, x, y, z, ry = 0, rx = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.layers.set(1); m.frustumCulled = false; car.add(m); return m }
   // the trees going by, a lamp now and then, and rain on the plastic
   add(new Mesh(quad(7, 2.2), flatMat(N + `uniform float pass,lx;void main(){float x=T.x*7.+time*5.5,y=T.y*2.2;float t=.75+.55*n(x*.9)+.25*n(x*2.7)+.10*n(x*7.);vec3 c=mix(vec3(.0016,.0026,.0030),vec3(.0058,.0085,.0125),smoothstep(t,t+.10,y));
+    // Distant haze behind two speeds of roadside foliage.
+    float farX=T.x*24.+time*2.7;
+    float glow=exp(-abs(y-1.04)*3.);
+    float gaps=smoothstep(.27,.74,n(farX)+.22*n(farX*4.+y*3.));
+    float trunks=smoothstep(.28,.41,abs(fract(x*1.7+.04*y)-.5));
+    c+=vec3(.009,.020,.037)*(.26+glow)*gaps;
+    c*=1.-.65*trunks;
+    c+=vec3(1.,.48,.18)*pass*exp(-length(vec2((T.x-lx)*38.,(y-1.12)*12.)))*.9;
     // Each bead has its own starting height, speed and short, fading tail.
     for(int i=0;i<2;i++){
       vec2 uv=T*vec2(153.,18.)*(1.+.62*float(i));
@@ -207,42 +217,142 @@ function buildCar() {
       uv.y+=h(col+9.)*13.+time*(.14+1.35*pow(h(col+2.),4.));
       float id=col+floor(uv.y)*173.;
       vec2 d=fract(uv)-vec2(.21+.58*h(id),.12+.55*h(id+18.));
-      float size=.045+.135*h(id+2.);
+      float size=.025+.112*h(id+2.);
       float bead=length(d*vec2(1.,2.5))/size;
       float tail=exp(-abs(d.x)*27.-abs(d.y)*6.)*step(0.,d.y);
       float rim=smoothstep(.38,.85,bead)*(1.-smoothstep(.85,1.22,bead));
-      c+=vec3(.014,.020,.027)*(.4+2.1*pass)*(.26*tail+rim*(.23+.7*step(d.y,0.)))*step(.51,h(id+5.));
+      c+=vec3(.014,.020,.027)*(.65+2.4*pass)*(.26*tail+rim*(.23+.7*step(d.y,0.)))*step(.51,h(id+5.));
     }
     c+=vec3(1.,.72,.40)*pass*exp(-pow((T.x-lx)*3.2,2.)*3.)*(.006+.06*exp(-pow((T.y-.80)*4.,2.)));c+=vec3(.10,.14,.22)*flash;o=vec4(grade(c),1.);}`, { pass: { value: 0 }, lx: { value: .5 } })), 0, 1.55, -2.1)
-  const cloth = flatMat(N + `uniform float pass;void main(){float f=.5+.5*n(P.x*9.+P.y*3.)+.2*n(P.y*21.);vec3 c=vec3(.020,.026,.016)*f*(.5+2.6*pass*max(0.,1.-abs(P.z+1.1)));o=vec4(grade(c*.42),1.);}`, { pass: { value: 0 } })
-  add(new Mesh(quad(7, .75), cloth), 0, .52, -1.98); add(new Mesh(quad(7, 1.2), cloth), 0, 2.62, -1.96); for (const x of [-1.18, 1.18]) add(new Mesh(quad(.09, 2.2), cloth), x, 1.5, -1.95)
-  // Curved roll bars, window binding and the stretcher rails catch passing light.
-  const trim = flatMat(N + `
+  // The rear tub. Batch the fixed fittings by finish so the bolts, webbing
+  // and roof bows don't each cost a draw call on a phone.
+  const pass = { value: 0 }, lx = { value: .5 }, wetk = { value: 0 }
+  car.view = car.children[0].material
+  car.view.uniforms.pass = pass
+  car.view.uniforms.lx = lx
+  const batches = new Map()
+  function part(g, finish, x,y,z, rx=0,ry=0,rz=0) {
+    if (g.index) g = g.toNonIndexed()
+    g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z)
+    if (!batches.has(finish)) batches.set(finish,[])
+    batches.get(finish).push(g)
+  }
+  const box = (finish,x,y,z,w,h,d,r=.005,rx=0,rz=0) =>
+    part(new RoundedBoxGeometry(w,h,d,2,r),finish,x,y,z,rx,0,rz)
+  const pipe = (x,y,z,r,length,tilt=0,roll=0) =>
+    part(new CylinderGeometry(r,r,length,12), 'steel',x,y,z,tilt,0,roll)
+  const half = Math.PI/2
+  // A sagging hood, and the folded canvas around three clear vinyl lights.
+  const hood = quad(3.8,2.4,40,16)
+  const hp = hood.attributes.position
+  for (let i=0;i<hp.count;i++) {
+    const x=hp.getX(i), y=hp.getY(i)
+    hp.setZ(i,.048*Math.cos((x+.06)*5.8)+.008*Math.sin(33*x+3*y)-.064*y*y)
+  }
+  hood.computeVertexNormals()
+  add(new Mesh(hood, flatMat(`
+    uniform sampler2D tDet;
     uniform float pass;
     void main(){
-      vec3 normal=normalize(N);
-      float rim=pow(1.-abs(dot(normal,normalize(eye-P))),3.);
-      float shine=pow(max(0.,dot(normal,normalize(vec3(-.3,.78,.5)))),14.);
-      float grain=.78+.22*n(dot(P,vec3(335.,244.,93.)));
-      vec3 c=vec3(.008,.011,.010)*grain+vec3(.030,.041,.055)*(.36*rim+shine);
-      o=vec4(grade(c*(.38+2.7*pass)),1.);
-    }`, { pass: cloth.uniforms.pass })
-  function rail(x,y,z,length,radius,horizontal=true){
-    const m=add(new Mesh(new CylinderGeometry(radius,radius,length,12),trim),x,y,z)
-    if(horizontal)m.rotation.z=Math.PI/2
+      float fold=texture(tDet,O.xy*vec2(1.7,.34)).r;
+      vec3 base=vec3(.013,.016,.011)*(.5+fold)*(.86+N.z*.4);
+      o=vec4(grade(base*(.27+.58*pass)),1.);
+    }`,{pass})),0,1.99,-.9,0,-half)
+  box('canvas',0,1.90,-1.84,3.8,.39,.075,.032)
+  box('canvas',0,.71,-1.84,3.8,.65,.072,.03)
+  for(const y of [1.025,1.717]){
+    box('binding',0,y,-1.792,3.8,.042,.024)
+    pipe(0,y+(y>1.5?.08:-.07),-1.74,.025,3.8,0,half)
   }
-  for (const x of [-1.18,1.18]) rail(x,1.50,-1.88,2.15,.041,false)
-  for (const y of [.90,2.02]) rail(0,y,-1.91,2.4,.024)
+  for(const x of [-1.55,-.48,.60,1.68]){
+    box('canvas',x,1.38,-1.84,.132,.84,.08,.028)
+    for(const side of [-1,1]) box('binding',x+side*.058,1.37,-1.79,.022,.68,.015)
+    pipe(x,1.28,-1.714,.026,1.06,-.09)
+    pipe(x,1.87,-1.57,.026,.34,1.01)
+    pipe(x,1.93,-.63,.026,1.65,half)
+    for(const y of [1.08,1.65]){
+      box('web',x,y,-1.70,.093,.058,.087,.013)
+      pipe(x,y,-1.65,.011,.012,half)
+    }
+    // Buckled tie-downs with a loose tail.
+    const sx=x+.158
+    box('web',sx,1.84,-1.68,.048,.26,.024,.006,.15)
+    box('steel',sx,1.737,-1.64,.065,.048,.016)
+    box('web',sx-.009,1.668,-1.62,.043,.153,.014,.004,.22,-.13)
+    pipe(sx-.014,1.62,-1.596,.006,.009,half)
+  }
+  // Pressed wheel box, individual vinyl pads and stitched piping.
+  box('paint',0,.40,-1.47,3.65,.40,.50,.036)
+  for(let i=-3;i<=3;i++){
+    const x=.05+i*.46
+    box('seat',x,.628,-1.46,.458,.127,.53,.047)
+    box('seat',x,.839,-1.625,.458,.308,.128,.048,-.14)
+    box('binding',x,.653,-1.201,.404,.009,.011)
+    for(const y of [.78,.88]) box('binding',x,y,-1.56-(y-.84)*.14,.366,.006,.009)
+    for(const side of [-1,1]) pipe(x+side*.16,.555,-1.218,.012,.02,half)
+  }
+  // Stretchers have a rolled hem wrapping the poles. Let the centre sag.
   for (const side of [-1,1]){
-    rail(.05,.66+side*.072,-1.38-side*.218,3.2,.014)
-    rail(0,.60+side*.14,-.86-side*.277,3.4,.023)
-    for(const x of [-.52,.52]) rail(x,.60+side*.14,-.86-side*.277,.075,.027)
+    pipe(0,.60+side*.14,-.50-side*.277,.018,3.4,0,half)
+    for(const x of [-.18,.18]) pipe(x,.60+side*.14,-.50-side*.277,.024,.055,0,half)
   }
-  car.cloth = cloth; car.view = car.children[0].material
-  // his seat, and the water he left on it
-  add(new Mesh(quad(3.2, .46), flatMat(N + 'uniform float pass,wetk;void main(){vec2 q=(T-vec2(.5,.45))*vec2(5.2,1.7);float d=length(q)+.25*n(T.x*30.)+.12*n(T.y*40.+T.x*9.);float w=smoothstep(.95,.7,d)*wetk;float seam=abs(fract(T.x*12.+.5)-.5);float pad=smoothstep(.01,.06,seam)*smoothstep(.0,.19,seam);vec3 c=vec3(.030,.034,.024)*(.47+.53*pad)*(.9+.13*n(T.x*289.+T.y*12.))*(.5+3.*pass);c=mix(c,vec3(.006),w*.8);float g=exp(-pow((T.x-.5)*7.,2.))*exp(-pow((T.y-.62)*4.5,2.))*(.45+.55*n(T.x*34.+3.*n(T.y*12.)));c+=w*g*mix(vec3(.10,.15,.22)*.30,vec3(1.,.80,.5)*.55,pass);o=vec4(grade(c*.42),1.);}', { pass: { value: 0 }, wetk: { value: 0 } })), .05, .66, -1.38, 0, -1.25); car.seat = car.children[car.children.length - 1].material
+  const finishColour = {
+    steel: [.039,.045,.042], paint:[.037,.044,.033], canvas:[.057,.061,.037],
+    binding:[.012,.014,.011], web:[.092,.084,.052], seat:[.028,.033,.025]
+  }
+  for(const [finish,parts] of batches){
+    const mat = flatMat(`
+      uniform sampler2D tDet;
+      uniform float pass,lx,wetk;
+      void main(){
+        vec3 n=normalize(N), v=normalize(eye-P);
+        vec2 uv=O.xy+vec2(.31,.79)*O.z;
+        vec4 grain=texture(tDet,uv*7.);
+        float wear=texture(tDet,uv*1.2).r;
+        vec3 base=vec3(${finishColour[finish].join(',')});
+        float gloss=${finish==='steel'?'1.0':finish==='seat'?'.46':'.11'};
+        float sweep=exp(-2.4*abs(O.x-(lx-.5)*4.));
+        vec3 key=normalize(vec3((lx-.5)*3.-O.x,1.56-O.y,-1.05-O.z));
+        vec3 fill=normalize(vec3(-.72,.56,.38));
+        vec3 light=vec3(.10,.15,.215)*(.31+.69*max(0.,dot(n,fill)));
+        light+=vec3(1.,.61,.28)*pass*(.08+.86*sweep)*(.24+.76*max(0.,dot(n,key)));
+        float edge=pow(1.-abs(dot(v,n)),3.);
+        float spec=pow(max(0.,dot(n,normalize(v+key))),32.);
+        vec3 c=base*light*(.51+.59*wear+.4*grain.g);
+        c+=gloss*(vec3(.012,.022,.037)*edge+vec3(.14,.091,.042)*pass*spec);
+        #ifdef SEAT
+          // Water pools only on the horizontal cushion. The upright vinyl
+          // stays dark, with narrow runs leading down to the crease.
+          vec2 q=O.xz-vec2(.05,-1.425);
+          float top=smoothstep(.46,.88,n.y)*smoothstep(.64,.68,O.y);
+          float bank=length(q*vec2(5.4,6.6))+.08*sin(q.x*65.+q.y*19.)+.12*(wear-.5);
+          float pool=top*(1.-smoothstep(.88,1.02,bank));
+          float damp=(1.-smoothstep(.38,.99,length(vec2(q.x*5.4,(O.y-.73)*5.1))));
+          float drip=texture(tDet,O.xy*vec2(3.4,.14)).r;
+          damp*=smoothstep(.41,.65,drip)*step(O.z,-1.5);
+          float shadow=(1.-wetk)*exp(-dot(q,q)*17.);
+          c*=.72+.28*smoothstep(.69,.98,O.y);
+          c*=1.-.76*shadow;
+          c*=1.-wetk*(.54*pool+.31*damp);
+          float glint=exp(-abs(q.x-(lx-.5)*.78+.025*(grain.b-.5))*31.);
+          float shine=.55+.45*sin(q.y*81.+5.*wear);
+          vec3 lightOnWater=vec3(.012,.024,.04)*(.36+.64*shine)
+            +vec3(.11,.085,.056)*glint*pass;
+          c+=wetk*(pool+.12*damp)*lightOnWater;
+        #endif
+        o=vec4(grade(c),1.);
+      }`,{pass,lx,wetk})
+    if(finish==='seat') mat.defines.SEAT=1
+    add(new Mesh(mergeGeometries(parts),mat),0,0,0)
+  }
   // the stretcher between you
-  add(new Mesh(quad(3.4, .62), flatMat(N + `
+  const sling=quad(3.4,.62,54,24)
+  const pos=sling.attributes.position
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i)
+    pos.setZ(i,(1-(y/.31)**2)*(-.036+.006*Math.sin(51*x+4*y)))
+  }
+  add(new Mesh(sling, flatMat(N + `
     uniform float pass;
     void main(){
       float edge=min(T.y,1.-T.y);
@@ -257,17 +367,18 @@ function buildCar() {
       vec3 webbing=vec3(.011,.014,.009)*(.75+.3*thread+.4*smoothstep(.006,.008,strap));
       canvas=mix(webbing,canvas,smoothstep(.008,.009,strap));
       o=vec4(grade(canvas*(.23+1.08*pass)),1.);
-    }`, { pass: { value: 0 } })), 0, .60, -.86, 0, -1.1); car.bed = car.children[car.children.length - 1].material
+    }`, { pass })), 0, .60, -.50, 0, -1.1)
+  car.wetk=wetk
   car.position.set(60, 0, 0); scene.add(car)
 }
 /** An engine is a low note and a rattle. */
 async function drive(n) { for (let i = 0; i < n; i++) { play('jeep', { via: 'head', g: .8 }); await wait(3.7) } }
 async function jeep() {
-  car || buildCar(); car.visible = true; hush(.5, .6); level('zinc', .4, .6); level('water', 0, .6); lamp(false); H.beam = 0; H.expo = 2.6; night({ moon: .2, spill: 0, amb: .7 }); glare.on = false; glare.k = 0; dismiss(); resetRig('jeep'); boy.bow = boy.bowTo = .15; stand(60.05, -1.42, .9, { y: -.40, gain: .4, lit: .5 }); let on = true, gone = false, pass = 0
+  car || buildCar(); car.visible = true; hush(.5, .6); level('zinc', .4, .6); level('water', 0, .6); lamp(false); H.beam = 0; H.expo = 2.6; night({ moon: .2, spill: 0, amb: .7 }); glare.on = false; glare.k = 0; dismiss(); resetRig('jeep'); boy.bow = boy.bowTo = .15; stand(60.05, -1.44, .9, { y: -.40, gain: .59, lit: .5 }); let on = true, gone = false, pass = 0
   ;(async () => { while (on) { play('jeep', { via: 'head', g: .85 }); await wait(3.6) } })(); (async () => { while (on) { rig.shake = max(rig.shake, .05 + random() * .07); await wait(.35 + random() * .5) } })()
-  const all = v => { for (const m of [car.view, car.cloth, car.seat, car.bed]) m.uniforms.pass.value = v }, sweep = async (k = 1) => { for (let t = 0; t <= 1; t += .022) { pass = k * sin(t * PI) ** 2; all(pass); car.view.uniforms.lx.value = -.1 + 1.2 * t; H.beamAt.set(58.7 + 2.7 * t, 1.75, -.55); H.beamAim.set(60.05, 1.12, -1.42); H.beam = H.beamTo = pass * .8; await wait(.03) } all(0); H.beam = H.beamTo = 0 }
-  car.seat.uniforms.wetk.value = 0; await eyes(0, 1.2); memory('On the way back, nobody said anything.', 3); await sweep(); await wait(1.2); turnHim(1.6, 3); await sweep(); await wait(.6)
-  await memory('The medical centre was past our bunk.', 2.8); fig.it.on = false; car.seat.uniforms.wetk.value = 1; play('drip', { at: [60, .6, -1.3], g: 1 }); await sweep(1.1); play('drip', { at: [60, .6, -1.3], g: 1 }); await memory('When I looked at him again, his seat was empty. And wet.', 3.6); await eyes(1, 1.4); on = false; car.visible = false; await wait(.4)
+  const all = v => { car.view.uniforms.pass.value = v }, sweep = async (k = 1) => { for (let t = 0; t <= 1; t += .022) { pass = k * sin(t * PI) ** 2; all(pass); car.view.uniforms.lx.value = -.1 + 1.2 * t; H.beamAt.set(58.7 + 2.7 * t, 1.75, -.55); H.beamAim.set(60.05, 1.12, -1.42); H.beam = H.beamTo = pass * .8; await wait(.03) } all(0); H.beam = H.beamTo = 0 }
+  car.wetk.value = 0; await eyes(0, 1.2); memory('On the way back, nobody said anything.', 3); await sweep(); await wait(1.2); turnHim(1.6, 3); await sweep(); await wait(.6)
+  await memory('The medical centre was past our bunk.', 2.8); fig.it.on = false; car.wetk.value = 1; play('drip', { at: [60, .6, -1.3], g: 1 }); await sweep(1.1); play('drip', { at: [60, .6, -1.3], g: 1 }); await memory('When I looked at him again, his seat was empty. And wet.', 3.6); await eyes(1, 1.4); on = false; car.visible = false; await wait(.4)
 }
 
 // ---- too late ------------------------------------------------------------------

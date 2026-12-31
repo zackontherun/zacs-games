@@ -450,6 +450,28 @@ float skin=0.,ball=0.,spark=0.;
   if(medic>.004){vec3 M=medicAt-P;float m2=dot(M,M);M*=inversesqrt(m2);float mc=dot(-M,medicTo);
     irr+=vec3(.74,.88,1.)*medic*(smoothstep(.955,.988,mc)+.07*smoothstep(.75,.96,mc))*lam(dot(bn,M),skin)/(m2*.30+.35);}
 #endif
+#ifdef ROOM
+  // Broken spill through the louvres catches the upper ridges of the covers.
+  if(P.z>1.65 && P.z<6.25 && abs(P.x)>1. && abs(P.x)<3.1 && P.y<2.){
+    float band=sin(29.*(P.y+.37*P.z+.09*P.x));
+    float slat=.23+.77*smoothstep(-.54,.57,band);
+    float grazing=max(0.,dot(bn,normalize(vec3(-sign(P.x)*.58,.63,.51))));
+    float spillMask=smoothstep(1.65,2.,P.z)*(1.-smoothstep(5.99,6.25,P.z));
+    spillMask*=smoothstep(1.,1.24,abs(P.x))*(1.-smoothstep(2.73,3.1,abs(P.x)));
+    spillMask*=1.-smoothstep(1.75,2.,P.y);
+    irr+=vec3(.068,.107,.165)*(.30+grazing*slat)*(.48+.52*ao)*spillMask;
+  }
+#endif
+#if defined(FOLK) && defined(HUT)
+  if(eye.x>55.){
+    // Cold window rim and warm bounce from the moving lamp.
+    float rim=pow(1.-max(0.,dot(bn,V)),2.);
+    float key=max(0.,dot(bn,normalize(vec3(.86,.32,.28))));
+    irr+=vec3(.083,.13,.195)*(.14+.86*key)*front;
+    irr+=vec3(.084,.136,.215)*rim*sky;
+    irr+=vec3(.24,.128,.065)*torch*key*front;
+  }
+#endif
   vec3 col=alb*irr;
 #ifdef FOLK
   col+=spark*ball*vec3(.80,.92,.88)*(.004+.45*(1.-exp(-dot(irr,vec3(.333))*2.2)))*lidded;
