@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **14** (public now) | 31 Dec 2026, 12:54pm | Sergeant in person, a realistic range hut, the player is Tan | `8794efd` |
+| **15** (public now) | 31 Dec 2026, 2:11pm | Rebuilt Land Rover cabin, seated Rahim, updated bunk and wet track | `14760a3` |
+| 14 | 31 Dec 2026, 12:54pm | Sergeant in person, a realistic range hut, the player is Tan | `8794efd` |
 | 13 | 31 Dec, 11:26am | Look back at the drain, clearer voices, plot holes closed | `b193a30` |
 | 12 | 31 Dec, 10:53am | He can hear you, ten wrong voice lines corrected | `6192c7e` |
 | 11 | 31 Dec, 9:29am | Fairer touch, clearer hints, a gentle mode | `2bfce1d` |
@@ -16,6 +17,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 15
+
+The Land Rover has a canvas hood, padded bench, straps, metal supports and passing light. Rahim sits and turns towards the window. The empty seat catches the light where he left water. The bunk has quieter wall textures, a rounded handset, folds and breathing under the covers. The track has wet ruts and layered trees. Tan's hands have more surface detail.
+
+Checked the cabin in portrait and landscape in simulated Chromium, including the moment the bench empties. Loaded all five ending scenes at four sizes. No complete playthrough or real iPhone performance check. The hands still look stiff. Use `?road` for the rescue. The direct ride button belongs to the offline review copy only.
 
 ## Release 14
 **Changed**

@@ -9,7 +9,7 @@ You direct the game and you build it. You're the only one who changes files, so 
 3. **Read it cold.** Run the [cold reader](cold-reader.md) and the [plot-hole hunter](plot-hole-hunter.md) on the new script, each in a fresh chat.
 4. **Judge.** Check every critical and high hole against the line the hunter quoted, or couldn't. Fix the cause, not the sentence. List what you leave open, and why.
 5. **Ask.** Show the owner the story in a few plain lines, with what's still open. Build only after they say yes.
-6. **Build one playable part.** Then play it yourself on every route, at four phone sizes, before anybody else sees it.
+6. **Build one playable part.** For seated characters, check the knees, hands and seat together in portrait and landscape before and after they move. Then play it yourself on every route, at four phone sizes, before anybody else sees it.
 7. **Playtest.** Run the [playtester](playtester.md) in a fresh chat. Fix the top three to five problems and every critical bug, then test those parts again.
 8. **Show the owner.** Give them a private build to play on their phone. Say what's new, how to get to it, and what you couldn't test.
 9. **Release only on the owner's yes.** Then add your lessons to these files.
@@ -47,3 +47,5 @@ You direct the game and you build it. You're the only one who changes files, so 
 - **2026-12-30:** The torch in the rescue looked right in the code but lit nothing inside the hut. Only the pictures showed it.
 - **2026-12-31:** The owner couldn't tell whether they were Tan or Sergeant, because Sergeant was only a voice and a torch. Now Sergeant is there in person, and the player is turned to whoever is talking to them. If somebody speaks to the player, show them.
 - **2026-12-31:** "You looked first, or you said first?" was meant to be clever and only sounded odd. It's now "you checked he was there or not?" Play on words loses to what a person would say.
+
+- **2026-12-31:** Lowering a standing recruit into the bench hid a posture problem. Check the seated pose against nearby objects in both orientations.

@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 14, 31 Dec 2026)
+## Where things stand (Release 15, 31 Dec 2026)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -10,20 +10,20 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Story, choices and five endings | Done. Three small questions are open (number 7 below) |
 | Touch, hints, gentle mode, saves | Done |
 | Range hut, Ravi, Rahim, Sergeant, the recruits at the track | New realistic look |
-| Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | **Still the old look** |
+| Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | First visual pass live. Check the cabin and hand poses on a phone. |
 | Voices | Computer voices for now. The owner is making new ones |
 | Sound effects | Done. Nobody has judged the mix by ear on a phone |
 | Endings on screen | All five work, but share one page of text |
 | Real iPhone | **Never tested** |
 
-## What to do next (Release 14, in the owner's order)
-The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. The range hut and the people have the new look. Everything else still has the old one.
+## What to do next (Release 15, in the owner's order)
+The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. Release 15 covers the original list below. Compare on a real phone before another pass. Check the fingers and facial movement first.
 
-1. **The same look everywhere.** Compare each scene with the hut before you call it done.
+1. **The same look everywhere.** Original brief for comparison, now awaiting phone feedback. Compare each scene with the hut before you call it done.
    - The bunk (atlases `A`, `B`, `C`): blankets are solid slabs, walls have blotchy noise, the desk phone has polygon edges. `tools/blender/` made the old room. `tools/real/` has the new materials and the baking.
    - The Land Rover (`buildCar()` in `rescue.js`): flat green blocks and very stripy rain.
    - The track and the tree line: a flat dark ground and a flat silhouette. The people there are already new (`crowd()` in `range.js`).
-   - The six sleeping recruits (`men.bin.gz`), and the player's own hand (`hand.bin.gz`), which is smooth and plain.
+   - The six sleeping recruits (covered by the bunk meshes), and the player's own hand (`hand.bin.gz`), which is smooth and plain.
 2. **Voices.** The owner makes new ones with Open AI. Match each recording to its name in `src/lines.js`, rebuild `assets/voice.mp3`, and update the times in `src/clips.js`.
 3. **A scene of its own for each ending,** starting with Sunday dinner at Ravi's house, which is only a black screen and voices.
 4. **Questions that can change the ending.** Today they only tell you who is who.
