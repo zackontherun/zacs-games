@@ -1,0 +1,106 @@
+# Bunk 44: change log
+
+Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRESS.md). Times are Singapore time.
+
+**Adding a release:** put it on top, with the date, the commit, what a player would notice, what you tested and what you didn't. Say so if something was dropped.
+
+| Release | When | In one line | Commit |
+|---|---|---|---|
+| **14** (public now) | 31 Dec 2026, 12:54pm | Sergeant in person, a realistic range hut, the player is Tan | `8794efd` |
+| 13 | 31 Dec, 11:26am | Look back at the drain, clearer voices, plot holes closed | `b193a30` |
+| 12 | 31 Dec, 10:53am | He can hear you, ten wrong voice lines corrected | `6192c7e` |
+| 11 | 31 Dec, 9:29am | Fairer touch, clearer hints, a gentle mode | `2bfce1d` |
+| 10 | 31 Dec, 7:00am | A new Ravi and Rahim who can move | `5ee49f3` |
+| 9 | 30 Dec, 10:54pm | The rewritten story, a rescue you play, shared agent files | `d367da7` |
+| 8 | 30 Dec, 5:53pm | Roll call and the drain accept only what you touch | `50ffeaa` |
+| 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
+
+To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 14
+**Changed**
+- **Sergeant is there in person** at the track, the bunk count, the desk, the hut and the dawn endings, with a face, a cap, stripes, a name tag, a roll book and a torch. Before, Sergeant was only a voice and a light, and it wasn't clear whose eyes the player had.
+- **The player is Tan,** no longer Lee, in the text, the voices and the papers. The recruit who used to be Tan is Ong.
+- **The range hut is modelled again:** worn boards, stained walls, rusty zinc, sandbags, real soil and grass, puddles, mist, floodwater and thin rain.
+- **Ravi and Rahim look more real:** rounder bodies, creased uniforms, a crew cut, skin with pores.
+- **The recruits at the track** have bodies, uniforms and rifles. They were black shapes.
+- **Rahim walks out through the third door** at the end. Before, the picture swallowed him.
+- **The talk by the desk** is reworded, because one line sounded unnatural: "Tan. At the track just now, you checked he was there or not?" and "No, Sergeant. I just said he's here."
+
+**Tested** in a desktop browser with simulated touch: all five endings at phone size, "Seven at roll call" sideways too. No errors.
+
+**Not tested:** a real iPhone. The new pictures use more memory than Release 13.
+
+## Release 13
+**Fixed**
+- When Ravi shouts at the drain, the view turns all the way round. It used to lock at about 30 degrees to each side.
+- Wherever the game asks the player to turn, turning is quicker.
+- **Plot holes.** Rahim says why he could come in: "You said he's here. So I came." The second call makes sense after he answered the first one. The player now hears why nobody asked how Ravi got across, where the false Ravi was from Saturday to Monday, and who watched the machine gun.
+- **Army details.** Land Rover, not jeep. The wrong unit name is off the roll call form.
+- **Voices.** Rain and fan drop to about a quarter while somebody speaks. Six unclear lines were recorded again, and three are new.
+
+**Tested:** all five endings on four screen sizes, saves between the two calls, broken saves, no sound, and no internet.
+
+## Release 12
+**Added**
+- **He can hear you.** A locker, the tin or a door handle makes whoever is in Ravi's bed stop breathing and look up. At the third door his shadow falls next to you.
+- When you go to sleep, he puts back what you left open.
+- At the rescue, you see both matches side by side at the same length, and the torch lights your own hand.
+- Ravi's blanket moves with his breath, and his book-out slip is on his locker.
+- The last page lists what you noticed. A second night is shorter.
+- Doors, steps, water and echo are edited from Hold the Lift, another game by the same owner.
+
+**Fixed**
+- **Ten lines were saying words from an older script** in Releases 9 to 11, while the captions were right. All ten were recorded again.
+- Closing the game between the two calls keeps your place.
+- On a slow phone the story keeps up with its sound.
+
+## Release 11
+**Changed**
+- Only a touch near Ravi's hand opens it or holds it. A finger left down does nothing in the next scene.
+- Hints show a ring on the thing first, then the words.
+- The camera waits while the player looks around.
+- **Pause menu:** "Turn me towards it", "Touch: easier" and "Movement and flashes: gentle".
+- A phone call that takes the sound pauses the game.
+
+## Release 10
+**Changed**
+- Ravi and Rahim are remade from the people in Hold the Lift, with joints, moving faces, uniforms and real hands.
+- **A clue you can see:** the real Ravi rubs his right shoulder. The other one rubs his left.
+- In "All present", the camera turns to Ravi as he answers.
+
+## Release 9
+**Changed**
+- **The whole story is new.** It follows the Tekong legend of the bunk with three doors, with one twist, and one rule carries it. It went through three rounds of the owner's review and a plot-hole check.
+- **Five endings:** Seven at roll call, The wrong Ravi, Both of us, Nobody went looking, All present.
+- **Two Ravis,** one next to you and one on the phone. You choose what to ask.
+- **The rescue is played:** walk back with the torch, find Ravi, see the matches, hold on until the stretcher lifts.
+- One voice for each person, all new.
+- A double tap no longer hangs up the phone.
+- `AGENTS.md` and `agents/` say how the work is done, for any coding tool.
+
+**Taken out because the owner found them confusing. Don't bring these back:**
+- the first, second and third door sequence
+- the secret knock
+- the second Lee on the phone
+- holding the door shut
+
+**Gone with the old story:** the corridor, the bolt, dialling numbers, erasing the pencil tick, and two hidden versions of the night with different answers.
+
+## Release 8
+**Fixed**
+- At roll call and at dawn, only Ravi's name or his box counts, and only when the finger lifts there.
+- At the drain, only the planks, Ravi's hand and his fist count.
+- The player finds Ravi with the torch. Letting go of his hand stops the stretcher.
+- The last voice shows the empty drain. It was a black screen.
+
+This release still had the old story. Release 9 replaced most of these scenes.
+
+## Before Release 8 (28 to 30 December)
+From the commit messages. Most of this was replaced later.
+- **28 Dec:** published on its own, then rebuilt in 3D with baked light, new voices, sounds and hands. The first full night had roll call, the phone, the door and eight endings.
+- **29 Dec:** a corridor, chalk boards and the evening at the range hut. A new script, "The Missing Man", with five endings and the two unbroken matches. Ravi got a sculpted face, and the player could report him missing.
+- **30 Dec, Release 7:** chapter replay, a search party and touch fixes.
+
+## The owner's original list
+The owner's brief had 58 items in six milestones, and all six have been worked through. Items about the corridor, the bolt, the dial and the tick went away with the old story, so nobody needs to build them. Two were only measured on a computer and still need a real phone: how clear the voices are on its speaker, and how long loading takes.

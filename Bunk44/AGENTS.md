@@ -15,7 +15,8 @@ This is the one entry point for any coding agent, whichever tool runs it. Open y
 
 | File | When |
 |---|---|
-| [PROGRESS.md](PROGRESS.md) | Always. What's built, where the code is, how to test one scene |
+| [PROGRESS.md](PROGRESS.md) | Always. What's done, what's next, where the code is, how to test one scene |
+| [CHANGELOG.md](CHANGELOG.md) | Before you change something that might have been tried already. Add an entry with every release |
 | [SCREENPLAY.md](SCREENPLAY.md) | Always. Every line, choice and ending |
 | [agents/orchestrator.md](agents/orchestrator.md) | You're running the work |
 | [agents/story-rules.md](agents/story-rules.md) | Before you change anything the ghost does |

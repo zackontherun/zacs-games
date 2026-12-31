@@ -2,6 +2,20 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
+## Where things stand (Release 14, 31 Dec 2026)
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+
+| Part | State |
+|---|---|
+| Story, choices and five endings | Done. Three small questions are open (number 7 below) |
+| Touch, hints, gentle mode, saves | Done |
+| Range hut, Ravi, Rahim, Sergeant, the recruits at the track | New realistic look |
+| Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | **Still the old look** |
+| Voices | Computer voices for now. The owner is making new ones |
+| Sound effects | Done. Nobody has judged the mix by ear on a phone |
+| Endings on screen | All five work, but share one page of text |
+| Real iPhone | **Never tested** |
+
 ## What to do next (Release 14, in the owner's order)
 The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. The range hut and the people have the new look. Everything else still has the old one.
 

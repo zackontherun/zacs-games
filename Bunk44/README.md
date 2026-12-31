@@ -9,6 +9,7 @@ The game is plain static files (`index.html`, `night.js`, `assets/`) and runs on
 - Build: `npm i && npm run build`
 - Frame counter: add `?fps` to the address
 - The story, all of it: [SCREENPLAY.md](SCREENPLAY.md)
-- How it is put together: [PROGRESS.md](PROGRESS.md)
+- What changed in each release: [CHANGELOG.md](CHANGELOG.md)
+- What's done, what's next and how it is put together: [PROGRESS.md](PROGRESS.md)
 - How the agents that build it work: [AGENTS.md](AGENTS.md)
 - Where everything came from: [CREDITS.md](CREDITS.md)
