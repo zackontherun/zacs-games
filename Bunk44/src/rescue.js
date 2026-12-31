@@ -1,5 +1,5 @@
 // Going back. The range road, the boy beside the hut, and Ravi under the telephone.
-import { Mesh, Group } from 'three'
+import { Mesh, Group, CylinderGeometry } from 'three'
 import { U, cam, obj, scene, quad, flatMat } from './gfx'
 import { H, show, pose, warm, loadHutNow, chest, offer, otherHand } from './hut'
 import { W, V as V3, hitBox, fig, nearest, across } from './world'
@@ -198,14 +198,66 @@ const N = 'float h(float p){return fract(sin(p*127.1)*43758.5);}float n(float x)
 function buildCar() {
   car = new Group(); const add = (m, x, y, z, ry = 0, rx = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.layers.set(1); m.frustumCulled = false; car.add(m); return m }
   // the trees going by, a lamp now and then, and rain on the plastic
-  add(new Mesh(quad(7, 2.2), flatMat(N + 'uniform float pass,lx;void main(){float x=T.x*7.+time*5.5,y=T.y*2.2;float t=.75+.55*n(x*.9)+.25*n(x*2.7)+.10*n(x*7.);vec3 c=mix(vec3(.0016,.0026,.0030),vec3(.0058,.0085,.0125),smoothstep(t,t+.10,y));float r=T.x*430.+T.y*16.,k=floor(r);c+=vec3(.010,.013,.017)*(1.+7.*pass)*step(.80,h(k))*smoothstep(.5,.1,abs(fract(r)-.5))*(.3+.7*fract(T.y*1.3+time*(2.+h(k+3.))+h(k)));c+=vec3(1.,.72,.40)*pass*exp(-pow((T.x-lx)*3.2,2.)*3.)*(.006+.06*exp(-pow((T.y-.80)*4.,2.)));c+=vec3(.10,.14,.22)*flash;o=vec4(grade(c),1.);}', { pass: { value: 0 }, lx: { value: .5 } })), 0, 1.55, -2.1)
-  const cloth = flatMat(N + 'uniform float pass;void main(){float f=.5+.5*n(P.x*9.+P.y*3.)+.2*n(P.y*21.);vec3 c=vec3(.020,.026,.016)*f*(.5+2.6*pass*max(0.,1.-abs(P.z+1.1)));o=vec4(grade(c*.42),1.);}', { pass: { value: 0 } })
+  add(new Mesh(quad(7, 2.2), flatMat(N + `uniform float pass,lx;void main(){float x=T.x*7.+time*5.5,y=T.y*2.2;float t=.75+.55*n(x*.9)+.25*n(x*2.7)+.10*n(x*7.);vec3 c=mix(vec3(.0016,.0026,.0030),vec3(.0058,.0085,.0125),smoothstep(t,t+.10,y));
+    // Each bead has its own starting height, speed and short, fading tail.
+    for(int i=0;i<2;i++){
+      vec2 uv=T*vec2(153.,18.)*(1.+.62*float(i));
+      uv.x+=.14*sin(uv.y*1.2)+uv.y*.18;
+      float col=floor(uv.x);
+      uv.y+=h(col+9.)*13.+time*(.14+1.35*pow(h(col+2.),4.));
+      float id=col+floor(uv.y)*173.;
+      vec2 d=fract(uv)-vec2(.21+.58*h(id),.12+.55*h(id+18.));
+      float size=.045+.135*h(id+2.);
+      float bead=length(d*vec2(1.,2.5))/size;
+      float tail=exp(-abs(d.x)*27.-abs(d.y)*6.)*step(0.,d.y);
+      float rim=smoothstep(.38,.85,bead)*(1.-smoothstep(.85,1.22,bead));
+      c+=vec3(.014,.020,.027)*(.4+2.1*pass)*(.26*tail+rim*(.23+.7*step(d.y,0.)))*step(.51,h(id+5.));
+    }
+    c+=vec3(1.,.72,.40)*pass*exp(-pow((T.x-lx)*3.2,2.)*3.)*(.006+.06*exp(-pow((T.y-.80)*4.,2.)));c+=vec3(.10,.14,.22)*flash;o=vec4(grade(c),1.);}`, { pass: { value: 0 }, lx: { value: .5 } })), 0, 1.55, -2.1)
+  const cloth = flatMat(N + `uniform float pass;void main(){float f=.5+.5*n(P.x*9.+P.y*3.)+.2*n(P.y*21.);vec3 c=vec3(.020,.026,.016)*f*(.5+2.6*pass*max(0.,1.-abs(P.z+1.1)));o=vec4(grade(c*.42),1.);}`, { pass: { value: 0 } })
   add(new Mesh(quad(7, .75), cloth), 0, .52, -1.98); add(new Mesh(quad(7, 1.2), cloth), 0, 2.62, -1.96); for (const x of [-1.18, 1.18]) add(new Mesh(quad(.09, 2.2), cloth), x, 1.5, -1.95)
+  // Curved roll bars, window binding and the stretcher rails catch passing light.
+  const trim = flatMat(N + `
+    uniform float pass;
+    void main(){
+      vec3 normal=normalize(N);
+      float rim=pow(1.-abs(dot(normal,normalize(eye-P))),3.);
+      float shine=pow(max(0.,dot(normal,normalize(vec3(-.3,.78,.5)))),14.);
+      float grain=.78+.22*n(dot(P,vec3(335.,244.,93.)));
+      vec3 c=vec3(.008,.011,.010)*grain+vec3(.030,.041,.055)*(.36*rim+shine);
+      o=vec4(grade(c*(.38+2.7*pass)),1.);
+    }`, { pass: cloth.uniforms.pass })
+  function rail(x,y,z,length,radius,horizontal=true){
+    const m=add(new Mesh(new CylinderGeometry(radius,radius,length,12),trim),x,y,z)
+    if(horizontal)m.rotation.z=Math.PI/2
+  }
+  for (const x of [-1.18,1.18]) rail(x,1.50,-1.88,2.15,.041,false)
+  for (const y of [.90,2.02]) rail(0,y,-1.91,2.4,.024)
+  for (const side of [-1,1]){
+    rail(.05,.66+side*.072,-1.38-side*.218,3.2,.014)
+    rail(0,.60+side*.14,-.86-side*.277,3.4,.023)
+    for(const x of [-.52,.52]) rail(x,.60+side*.14,-.86-side*.277,.075,.027)
+  }
   car.cloth = cloth; car.view = car.children[0].material
   // his seat, and the water he left on it
-  add(new Mesh(quad(3.2, .46), flatMat(N + 'uniform float pass,wetk;void main(){vec2 q=(T-vec2(.5,.45))*vec2(5.2,1.7);float d=length(q)+.25*n(T.x*30.)+.12*n(T.y*40.+T.x*9.);float w=smoothstep(.95,.7,d)*wetk;vec3 c=vec3(.030,.034,.024)*(.6+.5*n(T.x*40.))*(.5+3.*pass);c=mix(c,vec3(.006),w*.8);float g=exp(-pow((T.x-.5)*7.,2.))*exp(-pow((T.y-.62)*4.5,2.))*(.45+.55*n(T.x*34.+3.*n(T.y*12.)));c+=w*g*mix(vec3(.10,.15,.22)*.30,vec3(1.,.80,.5)*.55,pass);o=vec4(grade(c*.42),1.);}', { pass: { value: 0 }, wetk: { value: 0 } })), .05, .66, -1.38, 0, -1.25); car.seat = car.children[car.children.length - 1].material
+  add(new Mesh(quad(3.2, .46), flatMat(N + 'uniform float pass,wetk;void main(){vec2 q=(T-vec2(.5,.45))*vec2(5.2,1.7);float d=length(q)+.25*n(T.x*30.)+.12*n(T.y*40.+T.x*9.);float w=smoothstep(.95,.7,d)*wetk;float seam=abs(fract(T.x*12.+.5)-.5);float pad=smoothstep(.01,.06,seam)*smoothstep(.0,.19,seam);vec3 c=vec3(.030,.034,.024)*(.47+.53*pad)*(.9+.13*n(T.x*289.+T.y*12.))*(.5+3.*pass);c=mix(c,vec3(.006),w*.8);float g=exp(-pow((T.x-.5)*7.,2.))*exp(-pow((T.y-.62)*4.5,2.))*(.45+.55*n(T.x*34.+3.*n(T.y*12.)));c+=w*g*mix(vec3(.10,.15,.22)*.30,vec3(1.,.80,.5)*.55,pass);o=vec4(grade(c*.42),1.);}', { pass: { value: 0 }, wetk: { value: 0 } })), .05, .66, -1.38, 0, -1.25); car.seat = car.children[car.children.length - 1].material
   // the stretcher between you
-  add(new Mesh(quad(3.4, .62), flatMat(N + 'uniform float pass;void main(){float b=smoothstep(.0,.35,T.y)*smoothstep(1.,.7,T.y);vec3 c=vec3(.034,.040,.026)*(.4+.6*b)*(.7+.3*n(T.x*23.+n(T.y*9.)*2.))*(.5+2.6*pass);o=vec4(grade(c*.42),1.);}', { pass: { value: 0 } })), 0, .60, -.86, 0, -1.1); car.bed = car.children[car.children.length - 1].material
+  add(new Mesh(quad(3.4, .62), flatMat(N + `
+    uniform float pass;
+    void main(){
+      float edge=min(T.y,1.-T.y);
+      float seam=1.-smoothstep(.002,.005,abs(edge-.062));
+      float thread=step(.37,fract(T.x*285.));
+      float fold=n(48.*T.x+2.*sin(6.*T.y)+n(15.*T.y));
+      float weave=.84+.16*h(floor(T.x*1100.)+153.*floor(T.y*240.));
+      float sag=smoothstep(0.,.30,edge);
+      float strap=abs(abs(T.x-.5)-.048);
+      vec3 canvas=vec3(.034,.04,.026)*(.42+.58*sag)*(.5+.55*fold)*weave;
+      canvas*=1.+seam*(thread-.44);
+      vec3 webbing=vec3(.011,.014,.009)*(.75+.3*thread+.4*smoothstep(.006,.008,strap));
+      canvas=mix(webbing,canvas,smoothstep(.008,.009,strap));
+      o=vec4(grade(canvas*(.23+1.08*pass)),1.);
+    }`, { pass: { value: 0 } })), 0, .60, -.86, 0, -1.1); car.bed = car.children[car.children.length - 1].material
   car.position.set(60, 0, 0); scene.add(car)
 }
 /** An engine is a low note and a rattle. */

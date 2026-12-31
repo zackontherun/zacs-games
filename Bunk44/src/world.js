@@ -67,7 +67,7 @@ export function build() {
   pencil = new Group(); let pm = new Mesh(pencilGeo(), mat({ vcol: true, live: 1 })); pencil.add(pm); pencil.visible = false; scene.add(pencil)
   let g = hand.mesh.geometry.clone(), src = hand.gripPose(), p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { p[i] = -src.p[i]; p[i + 1] = src.p[i + 1]; p[i + 2] = src.p[i + 2]; n[i] = -src.n[i]; n[i + 1] = src.n[i + 1]; n[i + 2] = src.n[i + 2] }
   let ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { let a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a }   // a mirrored hand must have its triangles turned round too
-  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.frustumCulled = false; left.visible = false; scene.add(left); W.leftHand = left
+  left = new Mesh(g, mat({ vcol: true, live: 1, probe: [.11, .07, .24] })); left.material.defines.HAND = 1; left.frustumCulled = false; left.visible = false; scene.add(left); W.leftHand = left
     for (let n of [42, 43, 44]) for (let k of ['p_out', 'p_str']) { let m = picture(k + n, paper.art[k + n](), n === 44 ? [.30, .01, 0] : n === 43 ? [.01, .34, .01] : [0, .01, .34], 1, true); if (k + n === 'p_out44') obj.door.attach(m) }
   tracks = new Mesh(quad(.01, .01), new MeshBasicMaterial({ map: new CanvasTexture(prints()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); tracks.frustumCulled = false; tracks.visible = false; scene.add(tracks); obj.strayboot.visible = false
   W.home = { recv: { p: obj.receiver.position.clone(), q: obj.receiver.quaternion.clone() }, torch: { p: obj.torch.position.clone(), q: obj.torch.quaternion.clone() } }

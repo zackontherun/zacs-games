@@ -16,7 +16,7 @@ export async function loadHand() {
   })
   let col = new Uint8Array(buf, o + Math.ceil(head.poses.length * n * 6 / 4) * 4, n * 4); [col, tri] = forearm(col, tri)
   n = col.length / 4; let g = geometry(P.relax.slice(), N.relax.slice(), new Float32Array(n * 2), col, tri)
-  hand.mesh = new Mesh(g, mat({ vcol: true, live: 1, probe: [.12, .08, .3] })); hand.mesh.frustumCulled = false; hand.mesh.visible = false; hand.tips = head.tips; scene.add(hand.mesh)
+  hand.mesh = new Mesh(g, mat({ vcol: true, live: 1, probe: [.12, .08, .3] })); hand.mesh.material.defines.HAND = 1; hand.mesh.frustumCulled = false; hand.mesh.visible = false; hand.tips = head.tips; scene.add(hand.mesh)
 }
 /** The scan stops above the wrist. Carry the open edge back towards the elbow so the arm always leaves the picture. */
 function forearm(col, tri) {

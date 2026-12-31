@@ -43,7 +43,7 @@ in vec4 anatomy;
 out vec4 anatomical;
 #endif
 out vec3 P,N,O;out vec2 T;out vec4 S;
-#ifdef BLADE
+#if defined(BLADE) || defined(ROOM)
 uniform float time;
 #endif
 void main(){vec3 p=position,n=normal;
@@ -111,6 +111,17 @@ float roll=gesture.z*weight;
 mat2 tilt=mat2(cos(roll),sin(roll),-sin(roll),cos(roll));
 p-=neck;p.xy=tilt*p.xy;p.yz=nod*p.yz;p.xz=turn*p.xz;p+=neck;
 n.xy=tilt*n.xy;n.yz=nod*n.yz;n.xz=turn*n.xz;
+#endif
+#ifdef ROOM
+// The six occupied bunks have their own sleeping poses under the covers.
+// Exclude the two front right beds and all the loose props.
+if(prop.x>.99 && prop.y>.99 && abs(prop.z-.333)<.01 && (p.x<0. || p.z>4.)){
+  float back=step(4.,p.z), upper=step(1.,p.y);
+  float id=4.*step(0.,p.x)+2.*back+upper;
+  vec2 chest=vec2(abs(p.x)-2.31,p.z-2.55-3.*back)*vec2(3.3,5.);
+  float breath=.5+.5*sin(time*(1.29+.074*id)+id*2.39);
+  p.y+=.013*breath*exp(-dot(chest,chest))*smoothstep(.49,.68,p.y-.93*upper);
+}
 #endif
 vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;O=p;N=mat3(modelMatrix)*n;T=uv;S=prop;gl_Position=projectionMatrix*viewMatrix*w;}`
 const BODY = `precision highp float;in vec3 position,normal;in vec2 uv,ao;in vec4 skinIndex,skinWeight,eyes;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform mat4 bones[37];uniform vec3 look;
@@ -234,6 +245,37 @@ float skin=0.,ball=0.,spark=0.;
 #ifdef REAL
   if(kind>2.5&&kind<3.5)h=mix(h,texture(tGrain,uvd*1.1).r,.55);else if(kind>3.5)h=kind<4.5?texture(tGrain,O.xz*.95).g:texture(tGrain,O.xz*1.35).b;
 #endif
+#ifdef ROOM
+  if(kind<.5 && abs(rough-.8)<.01 && det>.85){
+    // Dado paint and limewash. Keep the baked stains but soften their contrast.
+    float edge=P.y+.003*(dt.r-.5);
+    vec3 paint=mix(vec3(.069,.108,.087),vec3(.45,.435,.35),step(1.18,edge));
+    paint*=.48+.52*smoothstep(.008,.013,abs(edge-1.176));
+    float drip=texture(tDet,uvd*vec2(.88,.068)).r;
+    alb=mix(paint,alb,.27)*(.72+.28*smoothstep(.0,.54,P.y+.26*(drip-.5)));
+    alb*=1.-.27*smoothstep(.54,.75,drip)*smoothstep(1.2,2.9,P.y);
+    det=.13;
+  }else if(kind<.5 && rough<.36)det*=.32;
+  if(kind>1.5 && kind<2.5 && abs(rough-.2)<.005 && det<.13){
+    rough=.34+.09*dt.b;det=.04; // polished Bakelite
+  }
+  if(abs(kind-1.)<.01 && rough>.99 && det>.99 && P.z>1.7 && abs(P.x)>1.){
+    // A coarse wool weave over long creases, running down the hanging sides.
+    float u=abs(P.x)+.28*P.y, v=P.z+.6*P.y;
+    float fold=sin(29.*u+3.*sin(6.*v+u)+1.6*sin(13.*v+u*6.));
+    float ridge=pow(.5+.5*fold,4.);
+    alb*=.93+.075*fold+.10*ridge+.04*sin(78.*u+3.*fold);
+    h=.65*h+.35*ridge;
+  }
+#endif
+#ifdef HAND
+  // Use local coordinates to keep skin detail attached as the arm moves.
+  vec2 grain=O.xy+O.z*vec2(.63,-.77);
+  vec4 pores=texture(tDet,grain*6.);
+  float tint=texture(tDet,grain*1.6).r-.5;
+  alb*=vec3(1.05,1.,.95)+vec3(.24,.39,.43)*tint+.18*(pores.r-.5);
+  rough=.59+.18*pores.b;det=.065;h=pores.r;
+#endif
   float near=smoothstep(7.,1.,dist)*smoothstep(.07,.36,dist);
   if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near)*smoothstep(.02,.30,dist);
 #ifdef RECRUIT
@@ -286,7 +328,15 @@ float skin=0.,ball=0.,spark=0.;
 #ifdef REAL
   if(kind>3.5&&kind<4.5)alb*=vec3(.66,.63,.66);
   // rain stands in the low places of the mud, and on the cement where the roof ends
-  float pud=0.;if(N0.y>.8&&kind<4.5&&(kind>3.5||kind<.5)&&P.z<-1.05&&P.y>-.4){float lo=vn(P.xz*vec2(.8,1.15)+2.7)*.62+vn(P.zx*2.6+9.)*.28+vn(P.xz*7.)*.10;pud=smoothstep(.60,.68,lo+.06*(h-.5))*smoothstep(-1.05,-1.55,P.z+.5*(lo-.5))*smoothstep(24.,9.,dist);
+  float pud=0.;if(N0.y>.8&&(kind<4.5||P.x>6.)&&(kind>3.5||kind<.5)&&P.z<-1.05&&P.y>-.4){float lo=vn(P.xz*vec2(.8,1.15)+2.7)*.62+vn(P.zx*2.6+9.)*.28+vn(P.xz*7.)*.10;pud=smoothstep(.60,.68,lo+.06*(h-.5))*smoothstep(-1.05,-1.55,P.z+.5*(lo-.5))*smoothstep(24.,9.,dist);
+    // Twin wheel ruts follow the direction of the section at the track.
+    if(P.x>6. && kind>3.5){
+      float lateral=abs(P.z+7.5+.205*(P.x-8.6)+.055*(lo-.5));
+      float rut=(1.-smoothstep(.11,.25,abs(lateral-.77)+.08*(h-.5)))*smoothstep(6.,8.,P.x);
+      float gravel=texture(tGrain,P.xz*3.7).g;
+      alb*=mix(.65,1.42,gravel)*(1.-.32*rut);
+      pud=max(pud,rut*smoothstep(.36,.55,lo+.11*(gravel-.5)));
+    }
     vec2 rp=ripple(P.xz,7.)+ripple(P.xz+4.3,11.)*.7;alb*=mix(1.,.30,pud)*mix(1.,.62,smoothstep(.42,.62,lo)*step(3.5,kind));rough=mix(rough,.10,pud);bn=normalize(mix(bn,normalize(vec3(rp.x*.16,1.,rp.y*.16)),pud));}
 #endif
 #ifdef REAL
@@ -505,6 +555,34 @@ void main(){
     vec2 wq=vec2(q.x-.10,q.y-.02);float win=smoothstep(.215,.195,abs(wq.x))*smoothstep(.155,.135,abs(wq.y));win*=1.-.85*smoothstep(.016,.008,min(abs(wq.x),abs(wq.y)));float man=max(smoothstep(.066,.056,length((wq-vec2(.07*hutman,-.02))*vec2(1.,.92))),smoothstep(.115,.10,abs(wq.x-.07*hutman))*step(wq.y,-.075))*step(.01,abs(hutman));
     c+=vec3(1.,.60,.22)*hut*(win*.85*(1.-.94*man)+.040*exp(-dot(q-vec2(.1,0.),q-vec2(.1,0.))*3.4)+.05*step(q.y,-.34)*exp(-abs(q.x-.1)*3.)*exp((q.y+.34)*3.));
     c=mix(c,vec3(.0022,.0034,.0045)*(moon.b*.4+.05)+vec3(.012,.014,.02)*flash+vec3(.010,.013,.010)*dawn,smoothstep(t2+.03,t2-.03,el));}
+  else if(side < -1.5){
+    // Distant canopy, then broken crowns with gaps below the branches.
+    float angle=atan(d.x,d.z);
+    vec2 q=vec2(angle*9.,el);
+    float leaf=ns(q*15.)*.32+ns(q*38.)*.15;
+    float farEdge=.62+.85*n1(q.x*1.3)+leaf;
+    vec3 fog=vec3(.006,.010,.016)+flash*vec3(.14,.17,.22);
+    c=mix(c*.63,fog,1.-smoothstep(farEdge-.06,farEdge+.06,el));
+    float tree=q.x*.81+.14*sin(q.x*1.71);
+    float cell=floor(tree),seed=h(cell);
+    float trunk=abs(fract(tree)-.28-.44*seed-.047*el*sin(cell));
+    float height=.58+seed*1.48;
+    float crown=length(vec2(trunk,(el-height)*.71))-.16-.19*h(cell+14.)-leaf;
+    float mask=max(1.-smoothstep(-.02,.02,crown),(1.-smoothstep(.023,.045,trunk))*step(el,height));
+    c=mix(c,fog*(.21+.28*leaf),max(mask,1.-smoothstep(.0,.38,el-leaf)));
+    // Past the end of the baked ground, continue the road to the mist.
+    if(eye.x>6. && d.y<-.015 && d.x>0.){
+      float range=eye.y/(-d.y);
+      vec2 road=eye.xz+range*d.xz;
+      float soil=ns(road*2.6)*.64+ns(road*13.)*.36;
+      float lateral=abs(road.y+7.5+.205*(road.x-8.6)+.08*(soil-.5));
+      float rut=1.-smoothstep(.09,.26,abs(lateral-.77));
+      float wet=rut*smoothstep(.34,.67,soil);
+      vec3 ground=vec3(.0038,.0034,.0027)*(.52+soil)+vec3(.011,.016,.022)*wet;
+      ground+=vec3(.072,.085,.11)*flash*(soil+wet);
+      c=mix(c,ground,1.-smoothstep(5.,22.,range));
+    }
+  }
   else c=mix(c*.5,vec3(.006,.009,.010),smoothstep(t1+.5,t1+.3,el))+corr*.004;
   float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.7;vec2 r=vec2(az*k*7.+el*.35*k,el*.9*k+time*(9.+3.*float(i)));vec2 id=floor(vec2(r.x*2.4,r.y*.55+h(floor(r.x*2.4))*9.));float x=abs(fract(r.x*2.4)-.5);a+=step(.86,h(id.x*3.+id.y*17.+float(i)))*smoothstep(.10,.0,x)*(.5+.5*fract(r.y*.55));}
   a*=step(-1.5,side);   // out at the hut the rain is hung nearer than the sky
@@ -512,7 +590,7 @@ void main(){
   o=vec4(grade(c),1.);}`
 const uni = extra => { let u = {}; for (let k in U) u[k] = U[k]; return Object.assign(u, extra) }
 export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, out = atlas === 'C', hut = 'DEGQ'.includes(atlas || '-'), gain = 1, probe = [.1, .1, .3] }) {
-  let defines = {}; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1; if (out) defines.OUT = 1; if (hut) defines.HUT = 1; if (atlas === 'Q') defines.HFIG = 1; if (atlas === 'D' || atlas === 'E') defines.REAL = 1; if (atlas === 'G') defines.BLADE = 1
+  let defines = {}; if (['A','B','C'].includes(atlas)) defines.ROOM = 1; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1; if (out) defines.OUT = 1; if (hut) defines.HUT = 1; if (atlas === 'Q') defines.HFIG = 1; if (atlas === 'D' || atlas === 'E') defines.REAL = 1; if (atlas === 'G') defines.BLADE = 1
   let a = tex_[atlas] || {}
   return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tNor: { value: a.nor || null }, tGrain: { value: a.grain || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
 }
@@ -550,6 +628,36 @@ export function geometry(pos, nor, uv, prop, idx) {
   let g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', nor instanceof Int8Array ? new BufferAttribute(nor, 4, true) : new BufferAttribute(nor, 3)); g.setAttribute('uv', uv instanceof Uint16Array ? new BufferAttribute(uv, 2, true) : new BufferAttribute(uv, 2)); if (prop) g.setAttribute('prop', new BufferAttribute(prop, 4, true)); g.setIndex(new BufferAttribute(idx, 1)); return g
 }
 const plain = u => u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u
+// One subdivision of the handset. Project the middle of each short edge
+// toward its tangent planes, keeping the original atlas islands separate.
+function roundReceiver(g) {
+  const { position, normal, uv, prop } = g.attributes
+  const points = [], normals = [], coords = [], paint = [], indices = [], edges = new Map()
+  const vertex = (a, b) => {
+    const key = Math.min(a,b)*position.count + Math.max(a,b)
+    if (edges.has(key)) return edges.get(key)
+    const p = v3().fromBufferAttribute(position,a), q = v3().fromBufferAttribute(position,b)
+    const n = v3().fromBufferAttribute(normal,a), m = v3().fromBufferAttribute(normal,b)
+    const mid = p.clone().lerp(q,.5)
+    if (p.distanceTo(q)<.055 && n.dot(m)>.35) {
+      const edge = p.sub(q)
+      mid.addScaledVector(n,.25*n.dot(edge)).addScaledVector(m,-.25*m.dot(edge))
+    }
+    const i = points.length/3
+    points.push(...mid.toArray()); normals.push(...n.add(m).normalize().toArray())
+    for (let k=0;k<2;k++) coords.push((uv.array[2*a+k]+uv.array[2*b+k])*.5)
+    paint.push(...prop.array.subarray(a*4,a*4+4)); edges.set(key,i)
+    return i
+  }
+  for(let i=0;i<g.index.count;i+=3){
+    const [a,b,c]=g.index.array.subarray(i,i+3)
+    const x=vertex(a,a), y=vertex(b,b), z=vertex(c,c)
+    const u=vertex(a,b), v=vertex(b,c), w=vertex(c,a)
+    indices.push(x,u,w, u,y,v, v,z,w, u,v,w)
+  }
+  return geometry(new Float32Array(points),new Float32Array(normals),new Uint16Array(coords),new Uint8Array(paint),new Uint16Array(indices))
+}
+
 /** One packed model file: every mesh in it goes into the scene and into obj. */
 function unpack(u8, material) {
   let buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o0 = 4 + hl
@@ -557,6 +665,17 @@ function unpack(u8, material) {
     let q = new Uint16Array(buf, o0 + m.pos, m.nv * 4), pos = new Float32Array(m.nv * 3)
     for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.min[k] + q[i * 4 + k] / 65535 * m.ext[k]
     let g = geometry(pos, new Int8Array(buf, o0 + m.nor, m.nv * 4), new Uint16Array(buf, o0 + m.uv, m.nv * 2), new Uint8Array(buf, o0 + m.prop, m.nv * 4), m.big ? new Uint32Array(buf, o0 + m.idx, m.ni) : new Uint16Array(buf, o0 + m.idx, m.ni))
+    if (m.name === 'receiver') g = roundReceiver(g)
+    if (['staticA','staticB','ravicover','ravishape','ravioff'].includes(m.name)) {
+      const prop = g.attributes.prop
+      for (let i = 0; i < m.nv; i++) {
+        if (prop.getX(i) !== 1 || prop.getY(i) !== 1 || Math.abs(prop.getZ(i) - 1/3) > .01) continue
+        const x = pos[i*3], z = pos[i*3+2]
+        if (m.name.startsWith('static') && (Math.abs(x)<1 || z<1.7)) continue
+        const fold = Math.sin(14*x + 1.6*Math.sin(z*7)) + .48*Math.sin(22*z + 3*x)
+        pos[i*3+1] += .014*fold
+      }
+    }
     let o = new Mesh(g, material(m)); o.name = m.name; o.position.set(...m.pivot); o.matrixAutoUpdate = true; scene.add(o); obj[m.name] = o
   } return head
 }
