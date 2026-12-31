@@ -4,7 +4,7 @@ export const ENDINGS = ['present', 'wrong', 'nobody', 'both', 'seven']
 const KEY = new URLSearchParams(location.search).has('story') ? 'bunk44-story-1' : 'bunk44'
 /** The story was rewritten. Whoever finished the old one starts this one from the range, with their settings kept. */
 const EDITION = 3
-/** Small things Lee can notice, in his own words. They stay, whatever the night comes to. */
+/** Small things Tan can notice, in his own words. They stay, whatever the night comes to. */
 export const CLUES = {
   slip: 'Ravi’s slip to go home. He hid his shoulder for it.', name: 'Somebody scratched a name on the third door.', face: 'An hour later, his face was still wet.',
   shoulder: 'It was the right shoulder. He rubbed the left.', tart: 'He let me have the last tart.', match: 'Both matches were long.'

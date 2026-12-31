@@ -45,3 +45,5 @@ You direct the game and you build it. You're the only one who changes files, so 
 - **2026-12-30:** Patching lines for five drafts didn't help, because the ghost wanted two different things. Rewriting the rule closed most of the holes at once. When the same kind of hole keeps coming back, look one level up.
 - **2026-12-30:** The owner found "first door, second door, third door" and a secret knock too hard to follow. Both were cut. If the owner says "huh?", cut it before you explain it.
 - **2026-12-30:** The torch in the rescue looked right in the code but lit nothing inside the hut. Only the pictures showed it.
+- **2026-12-31:** The owner couldn't tell whether they were Tan or Sergeant, because Sergeant was only a voice and a torch. Now Sergeant is there in person, and the player is turned to whoever is talking to them. If somebody speaks to the player, show them.
+- **2026-12-31:** "You looked first, or you said first?" was meant to be clever and only sounded odd. It's now "you checked he was there or not?" Play on words loses to what a person would say.

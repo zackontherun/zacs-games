@@ -13,6 +13,7 @@ import { fist } from './match'
 import { addTargets, buzz } from './touch'
 import { speak, sergeant } from './speech'
 import { glare } from './glare'
+import { sgt, bring, dismiss, walkTo } from './sarge'
 import { boy, resetBoy } from './boy'
 import { leave as leaveHut } from './range'
 const { random, hypot, atan2, sin, cos, max, min, abs, PI } = Math
@@ -26,6 +27,7 @@ Object.assign(ST, {
   within: { p: [.55, 1.42, -2.05], at: [.42, .62, 1.0], look: [.9, .6, .6], hut: 1 },
   kneel: { p: [.66, .80, .10], at: [.42, .40, .98], look: [.7, .6, .6], hut: 1, mid: [.95, 1.2, -.9] },
   face: { p: [.52, .80, .27], at: [.43, .54, 1.0], look: [.5, .4, .4], hut: 1 },
+  asks: { p: [.56, .92, .30], at: [.74, 1.34, -1.7], look: [.6, .4, .4], hut: 1 },   // over his shoulder, at whoever is asking
   palm: { p: [.55, .80, .40], at: [.548, .572, .64], look: [.3, .3, .3], hut: 1, fov: 44 },
   other: { p: [-.36, .64, .98], at: [.05, .06, .99], look: [.5, .5, .5], hut: 1 },
   outside: { p: [.62, 1.45, -1.15], at: [-1.6, 1.12, -3.9], look: [.7, .4, .4], hut: 1 },
@@ -40,8 +42,8 @@ const facing = (x, z, k = .9) => { const y = rig.yaw + rig.ox; return cos(y - at
 let wood = null
 /** One board is gone. The other hangs off the far bank with its end in the water. */
 export function plank(broken) {
-  const g = obj.staticD.geometry, p = g.attributes.position
-  if (!wood) { wood = { p: p.array.slice(), i: [] }; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (x > 3.2 && x < 5.1 && y > .012 && y < .085 && z > -2.56 && z < -1.94) wood.i.push(i) } }
+  const g = obj.staticE.geometry, p = g.attributes.position, k = g.attributes.prop
+  if (!wood) { wood = { p: p.array.slice(), i: [] }; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (x > 3.2 && x < 5.1 && y > .012 && y < .085 && k.getZ(i) > .55 && k.getZ(i) < .65 && z > -2.56 && z < -1.94) wood.i.push(i) } }
   for (const i of wood.i) {
     const x = wood.p[i * 3], y = wood.p[i * 3 + 1], z = wood.p[i * 3 + 2]
     if (!broken) p.setXYZ(i, x, y, z); else if (z > -2.255) p.setXYZ(i, 4.9, -.6, -2.2)
@@ -75,8 +77,8 @@ addTargets([
 
 /** Hafiz, very small, out of a receiver on the floor of the hut. */
 async function hafiz() { let i = 0; while (R.on && !R.found) { const n = G.late ? 'z_late' : i++ % 3 === 2 ? 'z_stay' : 'z_talk'; if (!R.quiet) { const far = hypot(rig.p.x - .45, rig.p.z - 1); play(n, { at: [.45, .3, .95], g: 2.2, ref: 1.1, roll: .75, lp: 2600, wet: .2 }); if (far < 7.5) caption(G.late ? 'Ravi? Ravi, can you hear me?' : n === 'z_stay' ? 'Ravi. Don’t sleep. They’re coming.' : 'Ravi. Ravi, talk to me.', 'Hafiz, from a telephone somewhere ahead', 2.6, 1) } await wait(6.5 + random() * 3) } }
-/** Sergeant is a torch, a few steps behind. */
-async function follow() { while (R.on && !R.beside) { const f = V3(rig.p.x + 1, 0, rig.p.z - .3).sub(V3(-.5, 0, -3)).normalize(), t = rig.p.clone().add(V3(-3.1, 0, -.55)); glare.x += (t.x - glare.x) * .03; glare.z += (t.z - glare.z) * .03; glare.y = 1.42 + .05 * sin(clock.now * 5); if (!R.looked && R.step > 0 && facing(glare.x, glare.z, .82)) { R.looked = true; memory('I looked behind me. This time, somebody really was there.', 3) } await wait(.03) } }
+/** Sergeant is a few steps behind, with his torch on the road. */
+async function follow() { while (R.on && !R.beside) { sgt.aim.set(rig.p.x + 2.5, .7, rig.p.z + .6); const f = V3(rig.p.x + 1, 0, rig.p.z - .3).sub(V3(-.5, 0, -3)).normalize(), t = rig.p.clone().add(V3(-3.1, 0, -.55)); glare.x += (t.x - glare.x) * .03; glare.z += (t.z - glare.z) * .03; glare.y = 1.42 + .05 * sin(clock.now * 5); if (!R.looked && R.step > 0 && facing(glare.x, glare.z, .82)) { R.looked = true; memory('I looked behind me. This time, somebody really was there.', 3) } await wait(.03) } }
 
 export async function rescue(from = 0) {
   for (const k in R) delete R[k]; Object.assign(R, { step: 0, on: true }); G.phase = 'rescue'; G.busy = true
@@ -87,15 +89,16 @@ export async function rescue(from = 0) {
   resetRig(PATH[from] || PATH[0]); R.step = from; stand(...BOY, .25); boy.bow = boy.bowTo = 1; lamp(true); rig.onStep = mud
   level('zinc', .12, .6); level('water', 1.2, .8); level('rain', 1.7, .8); level('rainOut', 1.2, .8); level('night', .7, 1)
   Object.assign(glare, { on: true, x: rig.p.x - 3, y: 1.45, z: rig.p.z - .6 }); play('clack', { at: [-11.5, .8, -5.6], g: .9, rate: .7 }); await eyes(0, 1.4)
+  if (from === 0 || !from) bring(glare.x, glare.z, { aim: V3(rig.p.x + 2, .9, rig.p.z), wet: true, chase: true, pace: 2.2, lit: 1.15, onStep: (x, z) => play('mud' + (R.foot2 = ((R.foot2 || 0) + 1) % 3), { at: [x, .05, z], g: .7 }) })
   if (!from) { await sergeant('s_go', [glare.x, 1.55, glare.z], .2, { g: 2.4, ref: 2.4 }) } hafiz(); follow()
   if (from === 'under') { resetRig('road5'); R.beside = true; await under() } else if (from === 'match') { W.point = V3(.43, .50, 1.05); resetRig('face'); lift(true); pose('sit'); H.brow = -.4; H.tilt = -.10; H.arm = -.5; R.beside = R.found = true; glare.on = false; H.medicOn = .32; H.beamTo = .55; await matches(); await stretcher() } else if (from === 'face') { W.point = V3(.43, .50, 1.05); resetRig('kneel'); R.beside = R.found = true; glare.on = false; H.beamTo = .6 } else if (from === 'outside' || from === 'jeep') { R.beside = R.found = true; pose('') } else { await approach(); await point(); await under() }
   if (from === 'outside') await together(); if (from === 'match') ; else if (from === 'outside' || from === 'jeep') await jeep(); else if (G.late) await tooLate(); else await alive()
   if (R.on) { R.on = false; finishUp() }
 }
-const finishUp = () => { W.point = null; W.near = 0; fist.along = null; fist.pinch = false; H.offerAt = null; fist.hold = null; fist.on = false; fist.k = 0; lamp(false); plank(false); resetBoy(); obj.fig_it.layers.disable(1); fig.it.on = false; W.stay = false; glare.on = false; glare.k = 0; H.medicOn = H.medic = 0; H.own = false; drop(); leaveHut() }
+const finishUp = () => { W.point = null; W.near = 0; fist.along = null; fist.pinch = false; H.offerAt = null; fist.hold = null; fist.on = false; fist.k = 0; lamp(false); plank(false); resetBoy(); obj.fig_it.layers.disable(1); fig.it.on = false; W.stay = false; glare.on = false; glare.k = 0; dismiss(); H.medicOn = H.medic = 0; H.own = false; drop(); leaveHut() }
 /** What he is looking for out here, for whoever asks from the pause form. */
 export const goal = () => R.found ? RAVI.clone() : V3(BOY[0], 1.2, BOY[1])
-export const quitRescue = () => { if (R.on) { R.on = false; finishUp() } if (wood) plank(false) }
+export const quitRescue = () => { dismiss(); if (R.on) { R.on = false; finishUp() } if (wood) plank(false) }
 
 /** Six steps, each one the player's own. He is standing exactly where he stood before. */
 async function approach() {
@@ -119,16 +122,16 @@ async function approach() {
 }
 /** Sergeant came back. So the boy helps. */
 async function point() {
-  R.beside = true; const S = [rig.p.x - .55, 1.52, rig.p.z - .62]; for (let i = 1; i <= 20; i++) { glare.x += (S[0] - glare.x) * .16; glare.z += (S[2] - glare.z) * .16; glare.y = 1.42; await wait(.03) } play('mud1', { at: [S[0], .1, S[2]], g: 1 })
+  R.beside = true; const S = [.52, 1.52, -3.62]; glare.x = S[0]; glare.z = S[2]; sgt.chase = false; sgt.pace = 1.7; walkTo([-1.55, -4.75], [-.35, -4.45], [S[0], S[2]]); sgt.aim.set(fig.it.x, .95, fig.it.z); sgt.face = V3(fig.it.x, 1.40, fig.it.z); if (!rig.grab) turnTo(-.12, 1.36, -3.52, 1.2); await until(() => hypot(sgt.x - S[0], sgt.z - S[2]) < .5, 5); play('mud1', { at: [S[0], .1, S[2]], g: 1 })
   await sergeant('s_back', S, 1, { g: 1.9 }); dread(0, 2); boy.bowTo = .12; await turnHim(atan2(S[0] - fig.it.x, S[2] - fig.it.z), 2.2); await wait(.8)
   await sergeant('s_where', S, .5, { g: 1.9 }); await wait(1.6)
   // his body turns a little, his face stays with Sergeant, and the arm comes up
-  await turnHim(atan2(RAVI.x - fig.it.x, RAVI.z - fig.it.z) - 1.35, 1.5); aimAt(RAVI); boy.armTo = 1; play('cloth', { at: [fig.it.x, 1.2, fig.it.z], g: .9 }); buzz([12, 60, 24]); if (!rig.grab) turnTo(.1, 1.05, -2.6, .8); await wait(3.4)
+  sgt.face = null; await turnHim(atan2(RAVI.x - fig.it.x, RAVI.z - fig.it.z) - 1.35, 1.5); aimAt(RAVI); boy.armTo = 1; play('cloth', { at: [fig.it.x, 1.2, fig.it.z], g: .9 }); buzz([12, 60, 24]); if (!rig.grab) turnTo(.1, 1.05, -2.6, .8); await wait(3.4)
   R.quiet = false; guideTo('Shine the torch where he’s pointing', null, { words: .8, secs: 7 }); await until(() => facing(RAVI.x, RAVI.z, .96), 6); if (!facing(RAVI.x, RAVI.z, .96)) turnTo(RAVI.x, .75, RAVI.z, 1); await wait(.8); untip()
 }
 async function under() {
   R.see = true; R.tapped = false; rig.breath = 1.6; if (!G.late) await lee('y_call', .1); guideTo('Tap to go to him', V3(RAVI.x, .72, RAVI.z), { words: 1.6 }); await until(() => R.tapped, 9); R.see = false; untip()
-  boy.armTo = 0; await wait(.9); await go('within', 1.5); hush(.8, 1); level('zinc', .9, 1); level('water', .4, 1); R.found = true; W.point = V3(.42, .44, 1.02); Object.assign(glare, { on: false }); H.medicAt.set(1.6, 1.7, -2.4); H.medicAim.set(.42, .3, 1); H.medicOn = .35; H.beamTo = .62; await go('kneel', 1.7)
+  boy.armTo = 0; await wait(.9); await go('within', 1.5); hush(.8, 1); level('zinc', .9, 1); level('water', .4, 1); R.found = true; W.point = V3(.42, .44, 1.02); Object.assign(glare, { on: false }); dismiss(); H.medicAt.set(1.6, 1.7, -2.4); H.medicAim.set(.42, .3, 1); H.medicOn = .35; H.beamTo = .62; await go('kneel', 1.7)
   await memory(G.late ? 'Ravi was under the telephone. He was still holding it.' : 'Ravi. His eyes were closed.', 2.6)
   R.take = true; R.tapped = false; guideTo('Tap his hand to take it', HAND, { words: 1.6 }); await until(() => R.tapped, 14); R.take = false; untip(); play('cloth', { via: 'head', g: .5 }); reach(() => ({ at: V3(.47, .24, .98), up: V3(0, 1, .3), sx: .2, sy: -.4, sz: -.1 }), 'grip', 'm'); buzz(16); await wait(1)
 }
@@ -145,12 +148,14 @@ function lift(on) {
   const o = obj.ravi_sit; home0 ||= { p: o.position.clone(), q: o.userData.q.clone(), y: o.userData.y }
   if (on) { o.position.set(.236, 0, 1.30); o.userData.y = -.04; o.userData.turn = 1.8 } else { o.position.copy(home0.p); o.userData.y = home0.y; o.userData.turn = 0 }
 }
+/** Sergeant comes in under the roof. Whoever is asked can see who is asking. */
+async function comes() { bring(1.05, -2.5, { aim: V3(.43, .5, 1.0), wet: true, lit: 1.1, pace: 1.6 }); Object.assign(glare, { on: true, x: .72, y: 1.4, z: -1.35 }); glare.k = 0; sgt.chase = true; W.point = null; W.near = 0; go('asks', 1.2); await wait(1.3); sgt.face = cam.position; return [.6, 1.6, -1.6] }
 async function alive() {
   // he lifts his head
   flash(1.6); await wait(.05); lift(true); pose('sit'); H.brow = -.4; H.tilt = -.10; H.arm = -.5; H.nod = .25; drop(); W.point = V3(.43, .55, 1.08); go('face', .7); H.medicAt.set(1.7, 1.5, -1.2); H.medicAim.set(.42, .55, 1); H.medicOn = .32; H.beamTo = .55; await wait(1.4)
   H.nod = 0; H.smile = .35; await ravi('r_slow', .7); await lee('y_sorry', .6); H.smile = .5; await ravi('r_later', .8); H.smile = .1
-  const S = [.6, 1.6, -1.6]; await sergeant('s_there', S, .1, { ref: 2 }); H.glance = -.3; let said = false; wait(7).then(() => { if (!said) sergeant('s_there', S, .1, { ref: 2 }) }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); said = true; H.glance = 0; await lee('y_sure', .5); await memory('This time I was sure.', 2.4)
-  await matches(); await stretcher(); await together(); await jeep()
+  const S = await comes(); await sergeant('s_there', S, .1, { ref: 2 }); H.glance = -.3; let said = false; wait(7).then(() => { if (!said) sergeant('s_there', S, .1, { ref: 2 }) }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); said = true; H.glance = 0; await lee('y_sure', .5); go('face', 1.1); await memory('This time I was sure.', 2.4)
+  W.point = V3(.43, .55, 1.08); await wait(.6); dismiss(); glare.on = false; await matches(); await stretcher(); await together(); await jeep()
 }
 /** His match was never broken. The two of them are held side by side, close enough to compare. */
 async function matches() {
@@ -181,10 +186,10 @@ async function stretcher() {
 }
 /** Two torches on the road. One of them is waiting for somebody. */
 async function together() {
-  H.medicOn = 0; H.medic = 0; H.handset = false; resetRig('outside'); hush(1, .8); level('zinc', .7, .6); level('water', .9, .8); stand(...BOY, -2.3); boy.bow = boy.bowTo = 1; boy.arm = boy.armTo = 0; Object.assign(glare, { on: true, x: -2.6, y: 1.45, z: -4.3 }); glare.k = 1; night({ moon: .5 }); H.beamTo = .9
+  H.medicOn = 0; H.medic = 0; H.handset = false; resetRig('outside'); hush(1, .8); level('zinc', .7, .6); level('water', .9, .8); stand(...BOY, -2.3); boy.bow = boy.bowTo = 1; boy.arm = boy.armTo = 0; Object.assign(glare, { on: true, x: -2.3, y: 1.45, z: -4.15 }); glare.k = 1; bring(-2.3, -4.15, { aim: V3(BOY[0], .9, BOY[1]), face: V3(BOY[0], 1.35, BOY[1]), wet: true, lit: 1.2, pace: 1.0 }); night({ moon: .5 }); H.beamTo = .9
   await eyes(0, 1.2); await memory('They carried Ravi to the Land Rover. The boy was still standing in the rain.', 3.4); const S = [-2.5, 1.55, -4.2]; await sergeant('s_rahim', S, 1.1, { g: 2, ref: 2.2 }); boy.bowTo = 0; await wait(1.8); await sergeant('s_together', S, 1.2, { g: 2, ref: 2.2 })
   await turnHim(atan2(-2.4 - fig.it.x, -4.2 - fig.it.z), 1.6); let gone = false; (async () => { for (let i = 0; !gone; i++) { play('mud' + i % 3, { at: [fig.it.x, .1, fig.it.z], g: .9 }); await wait(.62) } })()
-  for (let t = 0; t < 6.5; t += .03) { fig.it.x -= .03 * .52; fig.it.z -= .03 * .20; fig.it.y = .012 * abs(sin(t * 5)); if (t > 2) { glare.x -= .03 * .56; glare.z -= .03 * .2; glare.y = 1.45 + .04 * sin(t * 5) } if (t > 4.6 && !R.dark) { R.dark = true; eyes(1, 1.8) } await wait(.03) } gone = true; await wait(.3)
+  for (let t = 0; t < 6.5; t += .03) { fig.it.x -= .03 * .52; fig.it.z -= .03 * .20; fig.it.y = .012 * abs(sin(t * 5)); if (t > 2) { if (!sgt.chase) { sgt.chase = true; sgt.face = null; sgt.aim.set(-9, .6, -6) } glare.x -= .03 * .62; glare.z -= .03 * .22 } else sgt.face?.set(fig.it.x, 1.4, fig.it.z); if (t > 4.6 && !R.dark) { R.dark = true; eyes(1, 1.8) } await wait(.03) } gone = true; await wait(.3)
 }
 
 // ---- the jeep ----------------------------------------------------------------
@@ -206,7 +211,7 @@ function buildCar() {
 /** An engine is a low note and a rattle. */
 async function drive(n) { for (let i = 0; i < n; i++) { play('jeep', { via: 'head', g: .8 }); await wait(3.7) } }
 async function jeep() {
-  car || buildCar(); car.visible = true; hush(.5, .6); level('zinc', .4, .6); level('water', 0, .6); lamp(false); H.beam = 0; H.expo = 2.6; night({ moon: .2, spill: 0, amb: .7 }); glare.on = false; glare.k = 0; resetRig('jeep'); boy.bow = boy.bowTo = .15; stand(60.05, -1.42, .9, { y: -.40, gain: .4, lit: .5 }); let on = true, gone = false, pass = 0
+  car || buildCar(); car.visible = true; hush(.5, .6); level('zinc', .4, .6); level('water', 0, .6); lamp(false); H.beam = 0; H.expo = 2.6; night({ moon: .2, spill: 0, amb: .7 }); glare.on = false; glare.k = 0; dismiss(); resetRig('jeep'); boy.bow = boy.bowTo = .15; stand(60.05, -1.42, .9, { y: -.40, gain: .4, lit: .5 }); let on = true, gone = false, pass = 0
   ;(async () => { while (on) { play('jeep', { via: 'head', g: .85 }); await wait(3.6) } })(); (async () => { while (on) { rig.shake = max(rig.shake, .05 + random() * .07); await wait(.35 + random() * .5) } })()
   const all = v => { for (const m of [car.view, car.cloth, car.seat, car.bed]) m.uniforms.pass.value = v }, sweep = async (k = 1) => { for (let t = 0; t <= 1; t += .022) { pass = k * sin(t * PI) ** 2; all(pass); car.view.uniforms.lx.value = -.1 + 1.2 * t; H.beamAt.set(58.7 + 2.7 * t, 1.75, -.55); H.beamAim.set(60.05, 1.12, -1.42); H.beam = H.beamTo = pass * .8; await wait(.03) } all(0); H.beam = H.beamTo = 0 }
   car.seat.uniforms.wetk.value = 0; await eyes(0, 1.2); memory('On the way back, nobody said anything.', 3); await sweep(); await wait(1.2); turnHim(1.6, 3); await sweep(); await wait(.6)
@@ -215,7 +220,7 @@ async function jeep() {
 
 // ---- too late ------------------------------------------------------------------
 async function tooLate() {
-  await memory('It was cold.', 2.2); level('night', .1, 1); const S = [.6, 1.6, -1.6]; await sergeant('s_there', S, .4, { ref: 2 }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); await wait(1.4); await memory('I couldn’t say it.', 2.8)
+  await memory('It was cold.', 2.2); level('night', .1, 1); const S = await comes(); await sergeant('s_there', S, .4, { ref: 2 }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); await wait(1.4); await memory('I couldn’t say it.', 2.8); go('kneel', 1.2); sgt.face = null; sgt.bow = .5; wait(1.4).then(() => { dismiss(); glare.on = false })
   await memory('The medic held his wrist for a long time. Then he took off his cap.', 4); drop()
   // his other hand
   const w = otherHand(true), at = w ? w.at.clone() : V3(.117, .112, 1.107), back = w ? w.arm.clone() : V3(.62, .42, .62).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize(); if (w) Object.assign(ST.other, { p: [at.x - .10, .74, at.z - .46], at: [at.x - .055, at.y - .02, at.z - .05] }); let palm = PI * .94; if (w) { const c = V3(...ST.other.p).sub(at), u = c.addScaledVector(back, -c.dot(back)).normalize().negate(); palm = atan2(V3(0, 0, 0).crossVectors(top, u).dot(back), top.dot(u)) } const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }

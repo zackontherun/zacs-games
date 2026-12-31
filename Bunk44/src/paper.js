@@ -30,7 +30,7 @@ export function thumb(g, x, y, k = 1) {
 }
 const W = 768, Hh = 1040
 export const PAGE = [W, Hh]
-export const NAMES = ['KUMAR S/O R.', 'GOH B. H.', 'HAFIZ B. RAHMAN', 'LEE W. M.', 'LIM T. K.', 'RAVI S/O CHANDRAN', 'TAN J. W.', 'WEE C. H.']
+export const NAMES = ['KUMAR S/O R.', 'GOH B. H.', 'HAFIZ B. RAHMAN', 'LIM T. K.', 'ONG J. W.', 'RAVI S/O CHANDRAN', 'TAN W. M.', 'WEE C. H.']
 export const row = i => 330 + i * 62   // baseline of each name; tick boxes sit at x = 650
 function form(title, right, holes = true) {
   let [c, g] = sheet(W, Hh)
@@ -43,12 +43,12 @@ export function roll(ticks = [], morning = false) {
   write(g, 'S/N   RECRUIT', 56, 282, 23, 'form', '#3b3f45'); write(g, 'PRESENT', 596, 282, 23, 'form', '#3b3f45')
   NAMES.forEach((n, i) => { rule(g, 50, row(i) + 18, W - 50, row(i) + 18, 1.5, 'rgba(40,50,60,.35)'); write(g, i + 1 + '', 66, row(i), 29, 'form', '#22262c'); write(g, 'REC ' + n, 126, row(i), 29, 'form', '#22262c'); g.strokeStyle = 'rgba(40,50,60,.7)'; g.lineWidth = 2.5; g.strokeRect(630, row(i) - 32, 40, 40) })
   rule(g, 50, 840, W - 50, 840, 4); write(g, 'TOTAL', 56, 898, 28, 'form', '#22262c'); write(g, 'PRESENT', 300, 898, 28, 'form', '#22262c'); write(g, 'ABSENT', 540, 898, 28, 'form', '#22262c'); write(g, '8', 176, 902, 50)
-  write(g, 'DUTY RECRUIT', 56, 978, 24, 'form', '#3b3f45'); rule(g, 250, 984, W - 60, 984, 1.5); write(g, 'Lee W. M.', 270, 974, 42)
+  write(g, 'DUTY RECRUIT', 56, 978, 24, 'form', '#3b3f45'); rule(g, 250, 984, W - 60, 984, 1.5); write(g, 'Tan W. M.', 270, 974, 42)
   ticks.forEach((t, i) => t && tick(g, 650, row(i) - 12)); return c
 }
 const lines = (g, L, y, font, size, step, col) => L.forEach(l => { if (l) { let [t, ...o] = Array.isArray(l) ? l : [l]; write(g, t, 60, y, size, font, col); if (o[0] === 'x') { g.font = `${size}px b${font}`; let w = g.measureText(t).width; scribble(g, 56, y - size * .28, w, col); scribble(g, 60, y - size * .18, w - 10, col, 3) } } y += step })
 export function tonight(reported = false) {   // the night log: things he wrote, then tried to unwrite
-  let [c, g] = form('NIGHT LOG', '28 AUG 96    DUTY RECRUIT: LEE W. M.')
+  let [c, g] = form('NIGHT LOG', '28 AUG 96    DUTY RECRUIT: TAN W. M.')
   for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
   lines(g, ['2230  Roll call. 8 here.', '2240  Lights out.', ...(reported ?
     ['2245  Phoned guardroom.', '2245  They counted 8 in bed.', '2246  Someone is in his bed.'] :
@@ -75,9 +75,9 @@ const card = (w, h, base, fn, age = 1) => { let [c, g] = sheet(w, h, base, age);
 export const art = {
   p_orders: turned => card(512, 708, '#d2ccb8', (g, w) => { write(g, 'STANDING ORDERS', 60, 70, 43, 'form', '#20242a'); write(g, 'BUNK 44', 176, 112, 34, 'form', '#20242a'); rule(g, 34, 134, w - 34, 134, 4)
     let y = 190; for (let l of ['1. Lights out 2230 h.', '2. Two recruits watch the', '   phone every night.', '3. Third door stays', '   locked.', '4. NEVER LEAVE', '   YOUR BUDDY.']) { write(g, l, 36, y, 31, 'form', '#262a30'); y += 60 } rule(g, 86, y - 46, 400, y - 46, 4, RED) }),
-  p_card: () => card(512, 711, '#d8d2bd', (g, w) => { g.textAlign = 'center'; g.font = '58px bform'; g.fillStyle = RED; g.fillText('RANGE HUT', w / 2, 120); g.textAlign = 'left'; rule(g, 30, 160, w - 30, 160, 4); ['ONE WIRE.', 'RINGS HERE ONLY.', '', 'IF IT RINGS,', 'SOMEBODY IS HURT.'].forEach((t, i) => write(g, t, 40, 250 + i * 66, 42, 'form', '#22262c')); write(g, 'Tonight: Lee + Ravi', 38, 640, 46, 'lee', '#1b2450', -.02) }),
+  p_card: () => card(512, 711, '#d8d2bd', (g, w) => { g.textAlign = 'center'; g.font = '58px bform'; g.fillStyle = RED; g.fillText('RANGE HUT', w / 2, 120); g.textAlign = 'left'; rule(g, 30, 160, w - 30, 160, 4); ['ONE WIRE.', 'RINGS HERE ONLY.', '', 'IF IT RINGS,', 'SOMEBODY IS HURT.'].forEach((t, i) => write(g, t, 40, 250 + i * 66, 42, 'form', '#22262c')); write(g, 'Tonight: Tan + Ravi', 38, 640, 46, 'lee', '#1b2450', -.02) }),
   p_calendar: later => card(400, 600, '#ddd6c2', (g, w) => { g.fillStyle = '#7d1f1b'; g.fillRect(0, 0, w, 96); g.fillStyle = '#e8dcbc'; g.font = '44px bform'; g.textAlign = 'center'; g.fillText(later ? 'DECEMBER 1998' : 'AUGUST 1996', w / 2, 66); g.fillStyle = '#1d1d1d'; g.font = '250px bform'; g.fillText(later ? '11' : '30', w / 2, 350); g.font = '44px bform'; g.fillText('FRIDAY', w / 2, 430); g.fillStyle = RED; g.font = '38px serif'; if (!later) { g.fillText('七月十七', w / 2, 510) } g.textAlign = 'left' }),
-  p_nameRavi: () => name('REC RAVI'), p_nameLee: () => name('REC LEE W M'), p_bunk1: () => name('LEE'), p_bunk2: () => name('RAVI'),
+  p_nameRavi: () => name('REC RAVI'), p_nameLee: () => name('REC TAN W M'), p_bunk1: () => name('TAN'), p_bunk2: () => name('RAVI'),
   p_torch: () => card(384, 82, '#b9ae8c', g => write(g, 'RAVI C.  4 PLT', 40, 56, 44, 'ravi', '#15151a')),
   p_bag: () => card(380, 96, '#b7b19a', g => { g.font = '700 58px bstencil'; g.fillStyle = '#1c1e1a'; g.textAlign = 'center'; g.fillText('RAVI  4 PLT', 190, 68) }, .6),
   p_44: () => number(44), p_out42: () => number(42), p_out43: () => number(43), p_out44: () => number(44),
@@ -89,7 +89,7 @@ export const art = {
     write(g, 'NOT FIT = NO BOOK-OUT', 40, 456, 30, 'form', RED)
     for (const [x0, y0, x1, y1] of [[0, 214, w, 208], [262, 0, 256, 512]]) { rule(g, x0, y0, x1, y1, 5, 'rgba(70,55,35,.30)'); rule(g, x0, y0 + 3, x1, y1 + 3, 2, 'rgba(255,250,230,.35)') }   // folded small, in a pocket, more than once
   }, .8),
-  p_birthday: other => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 440, 34, 'ravi', '#1c2a5c'); if (other) write(g, 'Lee', 236, 488, 46, 'lee', '#1b2450'); else write(g, 'Ravi', 226, 488, 44, 'ravi', '#1c2a5c') }, .5),
+  p_birthday: other => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 440, 34, 'ravi', '#1c2a5c'); if (other) write(g, 'Tan', 236, 488, 46, 'lee', '#1b2450'); else write(g, 'Ravi', 226, 488, 44, 'ravi', '#1c2a5c') }, .5),
   p_cig: () => card(200, 326, '#d9d6cc', (g, w, h) => { g.fillStyle = '#9b1f1f'; g.fillRect(0, 0, w, 118); g.fillStyle = '#eee7d3'; g.font = '700 46px bstencil'; g.textAlign = 'center'; g.fillText('SINGA', w / 2, 76); g.fillStyle = '#22262c'; g.font = '26px bform'; g.fillText('20 filter', w / 2, 180); g.fillText('2 left', w / 2, 290) }, .5)
 }
 const number = n => card(256, 128, '#1c231e', (g, w, h) => { g.fillStyle = '#b9ad86'; g.font = '700 92px bstencil'; g.textAlign = 'center'; g.fillText(n, w / 2, 97) }, .5)

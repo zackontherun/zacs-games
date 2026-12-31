@@ -2,9 +2,33 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
+## What to do next (Release 14, in the owner's order)
+The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. The range hut and the people have the new look. Everything else still has the old one.
+
+1. **The same look everywhere.** Compare each scene with the hut before you call it done.
+   - The bunk (atlases `A`, `B`, `C`): blankets are solid slabs, walls have blotchy noise, the desk phone has polygon edges. `tools/blender/` made the old room. `tools/real/` has the new materials and the baking.
+   - The Land Rover (`buildCar()` in `rescue.js`): flat green blocks and very stripy rain.
+   - The track and the tree line: a flat dark ground and a flat silhouette. The people there are already new (`crowd()` in `range.js`).
+   - The six sleeping recruits (`men.bin.gz`), and the player's own hand (`hand.bin.gz`), which is smooth and plain.
+2. **Voices.** The owner makes new ones with Open AI. Match each recording to its name in `src/lines.js`, rebuild `assets/voice.mp3`, and update the times in `src/clips.js`.
+3. **A scene of its own for each ending,** starting with Sunday dinner at Ravi's house, which is only a black screen and voices.
+4. **Questions that can change the ending.** Today they only tell you who is who.
+5. **A harder choice about calling Sergeant.** It is always the best answer.
+6. **Small habits** that tell the real Ravi from the other one.
+7. **Open in the story:** Rahim could pull the phone wire himself, and nobody asks why he doesn't. "He's here" is the only answer at the track. Book-out from Saturday to Sunday in 1996 is not confirmed.
+8. **Not tried yet:** a real iPhone (speed, heat and memory). The new pictures use more memory than Release 13.
+
+**Whose eyes are these?** The player is always Tan. The owner once couldn't tell if they were Tan or Sergeant, so whoever speaks to the player should be seen while speaking.
+
+## Sergeant
+- `bring(x, z, {...})` puts him somewhere, `walkTo([x, z], ...)` sends him through places, `dismiss()` takes him away. `sgt.aim` is what his torch is on, `sgt.face` what he looks at instead, `sgt.book` the roll book, `sgt.low` the torch held at his hip, `sgt.chase` makes him follow `glare`.
+- While he's there, `sergeant()` in `speech.js` speaks from his mouth and moves it.
+- Turn the player to him when he talks: `if (!rig.grab) turnTo(sgt.x, 1.5, sgt.z, 1)`.
+- `folk.men` are four plain recruits for crowds.
+
 ## Start here (the rewritten story)
 - **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It has every line, every choice and all five endings. Older notes are in the git history.
-- **What is built:** the whole story: the range hut, roll call, looking around the bunk, the phone call, the truth, the rescue and all five endings. **Next:** fixes from the owner's playtest on an iPhone.
+- **What is built:** the whole story: the range hut, roll call, looking around the bunk, the phone call, the truth, the rescue and all five endings. **Next:** the list under *What to do next*, and fixes from the owner's playtest on an iPhone.
 - **The rescue** starts at `goBack()` in `story.js` and lives in `rescue.js`. `G.late` decides whether Ravi is alive; `G.knows` means the player already solved the matches on the phone, so nobody explains them again.
 - **One rule carries the story.** Rahim gets the place of anybody whose buddy says "he's here" before he looks. He knows what was said out loud and nothing else. The two matches are the one thing nobody said out loud. Rahim says the rule once, after his own face shows: "You said he's here. So I came."
 - **Edit `src/`, never `night.js`.** `npm ci && npm run build` writes `night.js`; commit both. Plain static files, no server.
@@ -15,13 +39,14 @@
 | `src/story.js` | the bunk, the phone, the truth, and all five endings |
 | `src/rescue.js` | walking back to the hut, finding Ravi, the matches, the stretcher, the Land Rover |
 | `src/folk.js`, `src/body.js` | Ravi and Rahim: their bones and every pose |
+| `src/sarge.js`, `src/glare.js` | Sergeant in person, and the torch in his hand |
 | `src/boy.js` | how far Rahim's head is lowered and where he points |
 | `src/him.js` | whoever is in Ravi's bed: where he is, what he looks at, and never moving while you can see him |
 | `src/props.js` | the three doors, the tin, the boots, the wet mattress |
 | `src/endings.js` | the last page |
 | `src/lines.js`, `src/clips.js` | every recorded line and where it sits in `assets/voice.mp3` |
 
-- **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test` and use `window.B`. `await B.jump('look')` goes straight to a scene: `look`, `phone`, `call`, `ask`, `truth`, `hut`, `rescue`, `seven`, `both`, `wrong`, `nobody` or `present`. `B.jump('rescue', { late: true })` is the sad version. `await B.run(5, .1)` steps five seconds.
+- **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test` and use `window.B`. `await B.jump('look')` goes straight to a scene: `roll`, `look`, `phone`, `call`, `ask`, `truth`, `hut`, `rescue`, `seven`, `both`, `wrong`, `nobody` or `present`. `B.jump('rescue', { late: true })` is the sad version. `await B.run(5, .1)` steps five seconds.
 - **Check on a phone:** how loud the whisper is, whether the match on the desk gets noticed, whether calling Sergeant feels like the obvious answer, and whether it's clear that you tap ahead to walk to the hut.
 
 ## He can hear you
@@ -56,7 +81,7 @@
 - **A phone call pauses the night.** `A.lost` fires when the phone takes the sound away. Hiding the page, locking the screen and turning the phone are covered too.
 
 ## Ravi and Rahim
-Both are one body with 37 bones and two heads, made from the people in Hold the Lift. `src/body.js` moves the bones, `src/folk.js` holds the poses, and `folkMat()` in `src/gfx.js` draws them. The game only says where somebody is and what he does, through `fig`, `him`, `boy` and `H`.
+Both are one body with 37 bones, and Sergeant is the same body with a third head, a cap and stripes. They were made from the people in Hold the Lift. `src/body.js` moves the bones, `src/folk.js` holds the poses, and `folkMat()` in `src/gfx.js` draws them. The game only says where somebody is and what he does, through `fig`, `him`, `boy` and `H`.
 
 | Pose | Where |
 |---|---|

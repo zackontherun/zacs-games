@@ -1,6 +1,6 @@
 # Bunk 44: full script
 
-How to read this. **Name:** is spoken out loud. *Italics* are Lee's own thoughts, shown on screen, heard by nobody. [Square brackets] are sounds or what the player sees. YOU: is what the player does. First person, on a phone, about twelve minutes.
+How to read this. **Name:** is spoken out loud. *Italics* are Tan's own thoughts, shown on screen, heard by nobody. [Square brackets] are sounds or what the player sees. YOU: is what the player does. First person, on a phone, about twelve minutes.
 
 ## 1. Friday, 2145, the range hut
 
@@ -12,42 +12,42 @@ How to read this. **Name:** is spoken out loud. *Italics* are Lee's own thoughts
 YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
 [In the match light: an old field telephone on the wall. One wire goes out into the dark. The label says BUNK 44.]
 
-**Lee:** That thing still works?
+**Tan:** That thing still works?
 **Ravi:** Still working lah. One wire, straight to our bunk. Tonight who got to answer? You and me, idiot.
 
 [Ravi is rubbing his right shoulder.]
 *It was his turn to carry the machine gun. But he'd hurt his shoulder, and if the medic knew, he couldn't go home for the weekend. So I carried it the whole day.*
-**Lee:** That gun damn heavy, you know.
+**Tan:** That gun damn heavy, you know.
 **Ravi:** Who ask you to take my turn? Stupid. ...Thanks, bro.
 **Ravi:** Sunday come my house. My mum's cooking. You wash the plates.
 
 **Ravi:** Eh, you know why our bunk got three doors?
-**Lee:** Don't start.
+**Tan:** Don't start.
 **Ravi:** Last time got one recruit. Rahim. Same march as us. Sergeant asked, Rahim here or not? Somebody shouted, here!
-**Lee:** Then?
+**Tan:** Then?
 **Ravi:** Next morning they found him. In this drain. Until now nobody knows who shouted.
-**Lee:** That night nobody go and look for him?
+**Tan:** That night nobody go and look for him?
 **Ravi:** Look for what? Everybody's here, what. They say he still calls for help from the range.
-**Lee:** Then?
+**Tan:** Then?
 **Ravi:** Then you go out and find him. And somebody else comes back, wearing your face.
-**Lee:** Who told you all this rubbish?
+**Tan:** Who told you all this rubbish?
 **Ravi:** Last batch lah.
-**Lee:** Then the third door?
+**Tan:** Then the third door?
 [He looks out at the dark.]
 **Ravi:** For him lah. In case he follows us in.
-**Lee:** Can shut up or not.
+**Tan:** Can shut up or not.
 
 [Lightning. Beside the hut, very close, somebody is standing in the rain, looking in.]
-**Lee:** Eh. Got people.
+**Tan:** Eh. Got people.
 **Ravi:** Where? You need glasses lah.
 [Lightning again. Nobody.]
 
-**Lee:** That plank cracked just now, you know. Go round by the range road?
+**Tan:** That plank cracked just now, you know. Go round by the range road?
 **Ravi:** Twenty minutes. Sergeant counts us in five. One by one should be okay lah.
 *The short cut was one plank over a deep drain. The rain was filling it up.*
-**Lee:** Then you go first. Before it breaks.
+**Tan:** Then you go first. Before it breaks.
 **Ravi:** You go first.
-**Lee:** You.
+**Tan:** You.
 **Ravi:** Aiyah, draw lah. I break one match. Long one goes first.
 [He turns his back to you, and to the dark, and bends over the box. Then he holds out his fist. Two match heads. He looks at his hand, then at you, then at the track, then back.]
 YOU: pick the left one or the right one. It's long.
@@ -58,16 +58,16 @@ YOU: pick the left one or the right one. It's long.
 **Sergeant:** Lightning! Everybody, back to the bunk! Run!
 YOU: cross the plank.
 [Lightning hits a tree across the track. Everything goes white. Somewhere behind you, wood snaps.]
-**Ravi, behind you:** Lee!
+**Ravi, behind you:** Tan!
 YOU: you can turn around. There's nothing to see. Only white.
 **Ravi, behind you:** LEE!
 *I heard him. Both times. I told myself it was only thunder, and he was shouting at me to run. I was scared. So I ran.*
 
 [The track. Everybody is grabbing his rifle from the pile. Sergeant stands in front of you with his torch, counting.]
-**Sergeant:** Five. Six. Seven. Lee! Your buddy here or not?
+**Sergeant:** Five. Six. Seven. Tan! Your buddy here or not?
 *He was right behind me. He had to be.*
 YOU: answer him.
-**Lee:** He's here, Sergeant!
+**Tan:** He's here, Sergeant!
 YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches past you and picks up the last rifle.]
 [Sergeant shines his torch on Ravi's face.]
 **Sergeant:** Eight! Go, go, go!
@@ -77,19 +77,19 @@ YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches pa
 
 [Lights out. Sergeant goes from bed to bed with a torch and the roll call book. His name tag says OSMAN.]
 *He always checked every face himself.* (If you've been through this roll call before, he starts at Hafiz's bed and you miss the first four names.)
+**Sergeant:** Ong.
+**Ong:** Here, Sergeant.
+(Lim, Wee, Hafiz, Kumar and Goh each answer the same way.)
 **Sergeant:** Tan.
 **Tan:** Here, Sergeant.
-(Lim, Wee, Hafiz, Kumar and Goh each answer the same way.)
-**Sergeant:** Lee.
-**Lee:** Here, Sergeant.
 **Sergeant:** Ravi.
 [The torch stops on Ravi's face, in the bed below mine. Ravi looks at Sergeant for a long time.]
 **Ravi:** Here, Sergeant.
-**Sergeant:** Eight. Correct. Lee, Ravi, you two watch the phone tonight.
+**Sergeant:** Eight. Correct. Tan, Ravi, you two watch the phone tonight.
 
-**Lee, whispering:** I heard you shout just now. I should have waited.
+**Tan, whispering:** I heard you shout just now. I should have waited.
 **Ravi:** Relax lah.
-**Lee, whispering:** You can scold me, you know.
+**Tan, whispering:** You can scold me, you know.
 **Ravi:** Thanks, bro.
 *Ravi always scolds me.*
 
@@ -98,7 +98,7 @@ YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches pa
 [He keeps his eyes closed. But every time you look away and look back, he's a little different.]
 
 - **The Milo tin, in his locker.** *Pineapple tarts, from his mum. One left. We fight over the last one every time.* [Behind you, wet cloth moves. YOU: turn around. He's sitting straight up in bed, looking at you.] **Ravi:** Looking for what? YOU: offer him the tart. **Ravi:** You eat lah. My stomach pain.
-- **His shoulder.** **Lee:** Shoulder still pain? **Ravi:** Pain. [He rubs it. It's the left one.]
+- **His shoulder.** **Tan:** Shoulder still pain? **Ravi:** Pain. [He rubs it. It's the left one.]
 - **His face.** YOU: shine the torch on him. **Ravi:** Eh! My eyes! [It's Ravi. His face is wet. It's been an hour.]
 - **His boots.** [By the bed, soaking wet.] **Ravi:** I fell in, what.
 - **The third door.** [It's locked. Somebody scratched a name into the paint a long time ago. RAHIM.] [When you turn round, he's standing.] **Ravi:** Don't touch that.
@@ -113,19 +113,19 @@ YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches pa
 
 [You're in your bunk, above his. From up here you can see the desk, the lamp and the phone. It rings. The label says RANGE HUT. The range is closed.]
 **Ravi, below you:** You sleep lah. I take.
-YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he walks to the desk and stands with his back to you, and listens for a long time. **Ravi:** Bunk 44. Everybody's here. **Lee:** Who was it? **Ravi:** Wrong number. At 0020 it rings again, and you can choose again. Pick it up, and it's the second call below, with other words. **On the phone:** Lee. It's Ravi. I'm at the hut. Got a lot of blood. **On the phone:** Just now, the one who answered. That's not me. Don't put down, can? Let him take it again, and it's ending E.)
+YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he walks to the desk and stands with his back to you, and listens for a long time. **Ravi:** Bunk 44. Everybody's here. **Tan:** Who was it? **Ravi:** Wrong number. At 0020 it rings again, and you can choose again. Pick it up, and it's the second call below, with other words. **On the phone:** Tan. It's Ravi. I'm at the hut. Got a lot of blood. **On the phone:** Just now, the one who answered. That's not me. Don't put down, can? Let him take it again, and it's ending E.)
 
-**Lee:** Bunk 44.
-**On the phone:** Lee? Lee! Come out here, faster! Bring the medic! It's Ravi! I'm at the hut!
-**On the phone:** My leg kena trapped. I just got out. Lee, got a lot of blood.
+**Tan:** Bunk 44.
+**On the phone:** Tan? Tan! Come out here, faster! Bring the medic! It's Ravi! I'm at the hut!
+**On the phone:** My leg kena trapped. I just got out. Tan, got a lot of blood.
 [Behind you, Ravi sits up in bed.]
 **Ravi, behind you:** Who is it?
-**Lee:** ...He says he's you.
+**Tan:** ...He says he's you.
 **Ravi, behind you:** Don't listen to him.
-**Lee:** Why?
+**Tan:** Why?
 **Ravi, behind you:** You forgot already? He still calls for help from the range. You send Sergeant out there, the one who comes back won't be Sergeant.
-**On the phone:** Who's that? ...Lee. That's my voice.
-**On the phone:** Lee, that's not me!
+**On the phone:** Who's that? ...Tan. That's my voice.
+**On the phone:** Tan, that's not me!
 **Ravi, behind you:** See? He's good, right?
 
 YOU CHOOSE, and nobody waits for you:
@@ -136,17 +136,17 @@ YOU CHOOSE, and nobody waits for you:
 
 [Look at the phone, and he moves. Look at him, and he's standing still, closer than before.]
 
-You choose what to ask. With every question, the one on the phone sounds weaker. After three he says: *Lee. No more questions. Please.*
+You choose what to ask. With every question, the one on the phone sounds weaker. After three he says: *Tan. No more questions. Please.*
 
 - **"What are we doing on Sunday?"** **On the phone:** My house! You wash the plates! **Behind you:** My mum's cooking. You wash the plates.
 - **"Who carried the gun today?"** **On the phone:** You! **Behind you:** You lah. My turn, but you carried.
 - **"What happened at the plank?"** **On the phone:** It broke. I shouted for you. **Behind you:** I fell in. I climbed out. You never even wait for me.
-- **"Which shoulder?"** **On the phone:** Right lah! **Behind you:** Left. **Lee:** Since when left? **Behind you:** Both pain lah. Carry so much stuff today.
-- **"Who gets the last tart?"** (Only if you opened the Milo tin.) **On the phone:** Me! You touch my tart, you die! **Behind you:** You eat lah. **Lee:** You always fight me for it. **Behind you:** I told you already. My stomach pain.
+- **"Which shoulder?"** **On the phone:** Right lah! **Behind you:** Left. **Tan:** Since when left? **Behind you:** Both pain lah. Carry so much stuff today.
+- **"Who gets the last tart?"** (Only if you opened the Milo tin.) **On the phone:** Me! You touch my tart, you die! **Behind you:** You eat lah. **Tan:** You always fight me for it. **Behind you:** I told you already. My stomach pain.
 
 [After the second question, or if you wait too long:]
-**On the phone:** Lee. Listen to me.
-**Behind you:** Lee. Listen to me.
+**On the phone:** Tan. Listen to me.
+**Behind you:** Tan. Listen to me.
 [His bed is empty. The mattress is wet.]
 **On the phone:** Don't put down.
 **In your other ear, whispering:** Put down.
@@ -154,41 +154,41 @@ You choose what to ask. With every question, the one on the phone sounds weaker.
 *They both knew everything we'd said out loud.*
 [If you wait too long, a wet hand closes over yours and puts the phone down.]
 
-- **Your match.** It isn't one of the questions. It's on the desk, beside the phone. YOU: pick it up. **Lee:** Where's your match? **Next to you:** The short one? Drop already, in the water. **On the phone:** In my pocket. ...It's long. **Lee:** Cannot be. I pulled the long one. **On the phone:** Both also long. I never broke any. You carried my gun the whole day. If I say you go first, you sure don't want.
+- **Your match.** It isn't one of the questions. It's on the desk, beside the phone. YOU: pick it up. **Tan:** Where's your match? **Next to you:** The short one? Drop already, in the water. **On the phone:** In my pocket. ...It's long. **Tan:** Cannot be. I pulled the long one. **On the phone:** Both also long. I never broke any. You carried my gun the whole day. If I say you go first, you sure don't want.
 *I never heard it break.* (It's true. In scene 1 nothing snaps.)
-**Lee:** He says both matches were long.
+**Tan:** He says both matches were long.
 [Ravi stops moving. Even the dripping stops.]
 **Next to you:** How would he know that?
-**Lee:** How would you not know?
+**Tan:** How would you not know?
 [He looks at you for a long time. **Next to you, very quietly:** Don't tell Sergeant. Please. I don't want to go out again. Now you can't put the phone down or pull the wire. You know.]
 
 Sunday and the gun prove nothing, because he heard all of that at the hut. The plank could go either way. The shoulder and the tart make you wonder. Only the match can't be explained. The game never says so.
 
-(If you put the phone down: **Ravi, behind you:** Good. Sleep. *He was right there. So the one on the phone had to be the ghost.* At 0020 it rings one more time. **On the phone, very weak:** Lee... I blacked out. Never mind if you don't believe me. Just don't put down, can? YOU CHOOSE: shout for Sergeant (scene 4, but late: ending C), or put it down (ending D).)
+(If you put the phone down: **Ravi, behind you:** Good. Sleep. *He was right there. So the one on the phone had to be the ghost.* At 0020 it rings one more time. **On the phone, very weak:** Tan... I blacked out. Never mind if you don't believe me. Just don't put down, can? YOU CHOOSE: shout for Sergeant (scene 4, but late: ending C), or put it down (ending D).)
 
 ## 4. Two Ravis
 
-**Lee:** Everybody wake up! Hafiz, get Sergeant and the medic! Somebody's bleeding at the range hut!
+**Tan:** Everybody wake up! Hafiz, get Sergeant and the medic! Somebody's bleeding at the range hut!
 [Torches come on.]
-**Tan:** Who? Everybody's here, what.
-**On the phone:** Lee. When Sergeant counted, what did you tell him?
+**Ong:** Who? Everybody's here, what.
+**On the phone:** Tan. When Sergeant counted, what did you tell him?
 YOU: tell him.
-**Lee:** I said you're here. I heard you shout. I still said you're here.
+**Tan:** I said you're here. I heard you shout. I still said you're here.
 [Only rain.]
-**On the phone:** Lee.
-**Lee:** What?
+**On the phone:** Tan.
+**Tan:** What?
 **On the phone:** The story I told you just now.
 **On the phone:** That's what happened to Rahim.
-(If you're late, Ravi doesn't answer any more. **Lee:** Ravi? ...Ravi? [Only rain.] *Somebody shouted, here. This time it was me.*)
+(If you're late, Ravi doesn't answer any more. **Tan:** Ravi? ...Ravi? [Only rain.] *Somebody shouted, here. This time it was me.*)
 
 [Sergeant and the medic run in.]
 **Sergeant:** Medic, start the Land Rover! Range road, all the way round! Who's out there?
 **Ravi, next to you:** Nobody, Sergeant. He had a bad dream.
 [Sergeant's torch stops on Ravi's face. Then it goes to the phone in your hand. Then back.]
-**Sergeant:** ...Lee. At the track. You looked first, or you said first?
+**Sergeant:** ...Tan. At the track just now, you checked he was there or not?
 YOU: tell him.
-**Lee:** I said first, Sergeant. Then I looked. He's not here. He's at the hut.
-[Tan screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, soaking wet. The name on his uniform is RAHIM.]
+**Tan:** No, Sergeant. I just said he's here. ...He's not here. He's at the hut.
+[Ong screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, soaking wet. The name on his uniform is RAHIM.]
 **The boy:** You said he's here. So I came.
 **The boy:** Don't make me go out again. It's so cold. Nobody came back for me.
 [Sergeant knows him.]
@@ -196,12 +196,12 @@ YOU: tell him.
 [The third door opens by itself. Rain blows in. The boy looks at Sergeant. Then he goes out.]
 **Sergeant:** Rahim. Wait for me.
 [A horn, outside.]
-**Sergeant:** Hafiz, stay on the phone, keep Ravi talking! Lee, with me!
+**Sergeant:** Hafiz, stay on the phone, keep Ravi talking! Tan, with me!
 
 ## 5. The range hut
 
 [0005. The range road, in heavy rain. The Land Rover's headlights point the other way, so you only have your torch. The medic is still getting the stretcher.]
-**Sergeant:** Lee, you know the way. Go! I'm right behind you.
+**Sergeant:** Tan, you know the way. Go! I'm right behind you.
 YOU: tap ahead to walk. Look around with the torch.
 [Lightning. Somebody is standing beside the hut.]
 *Somebody was standing beside the hut.*
@@ -209,29 +209,29 @@ YOU: tap ahead to walk. Look around with the torch.
 *He was standing where we'd seen him the first time. I had to go past him.*
 **Hafiz, from a telephone somewhere ahead:** Ravi. Don't sleep. They're coming.
 [He's looking down. You can't see his face. He doesn't move, not even when you're close enough to touch him.]
-[Sergeant's torch comes up behind you.]
+[Sergeant walks past you and stops in front of the boy.]
 **Sergeant:** I came back.
 [Slowly, the boy lifts his head.]
 **Sergeant:** Where's his buddy?
 [Very slowly, he lifts his arm and points into the hut.]
 YOU: shine the torch where he's pointing. [Ravi, on the floor under the phone. His head is down. The phone is still in his hand.]
-**Lee:** Ravi!
+**Tan:** Ravi!
 YOU: go to him, and take his hand.
 *Ravi. His eyes were closed.*
 **Ravi:** Damn slow, you all.
-**Lee:** Sorry, bro. I heard you. I heard you both times.
+**Tan:** Sorry, bro. I heard you. I heard you both times.
 **Ravi:** Later then I scold you.
-**Sergeant:** Lee! He's there or not?
+**Sergeant:** Tan! He's there or not?
 YOU: answer him.
-**Lee:** He's here, Sergeant.
+**Tan:** He's here, Sergeant.
 *This time I was sure.*
 
 *His other hand was shut.*
 YOU: open his hand. [It's his match. You hold yours next to it. They're the same length.]
-(If you never asked about it on the phone: *His match. The short one.* [You hold yours next to it. They're the same.] (Only if you looked away: *It was as long as mine.*) **Lee:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
+(If you never asked about it on the phone: *His match. The short one.* [You hold yours next to it. They're the same.] (Only if you looked away: *It was as long as mine.*) **Tan:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
 [The medic and Sergeant slide the stretcher under him.]
 YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him awake!)
-**Lee:** What are we doing on Sunday?
+**Tan:** What are we doing on Sunday?
 **Ravi:** You wash the plates. All the plates.
 **Medic:** Okay. One, two, three. Lift.
 
@@ -246,14 +246,14 @@ YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him
 *The medical centre was past our bunk.*
 *When I looked at him again, his seat was empty. And wet.*
 
-(If you're late, it's 0035, and nobody is answering the phone. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *It was cold.* **Sergeant:** Lee! He's there or not? You can press the answer. *I couldn't say it.* *The medic held his wrist for a long time. Then he took off his cap.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
+(If you're late, it's 0035, and nobody is answering the phone. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *It was cold.* **Sergeant:** Tan! He's there or not? You can press the answer. *I couldn't say it.* *The medic held his wrist for a long time. Then he took off his cap.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
 
 ## 6. Endings
 
 **A. Seven at roll call** (you got Sergeant in time)
 [0600. The rain has stopped. Ravi is in the operating theatre. Sergeant calls the names. Everybody answers.]
 **Sergeant:** Ravi.
-**Lee:** In hospital, Sergeant.
+**Tan:** In hospital, Sergeant.
 **Sergeant:** Seven present. One in hospital. All accounted for.
 *He closed the book. He didn't leave.*
 **Sergeant:** Recruit Rahim.
@@ -274,10 +274,10 @@ End card: *Ravi was in hospital for a month. Then one Sunday his mum cooked, and
 **B. The wrong Ravi** (you believed the one beside you, and pulled the wire out)
 *He was right there. So the one on the phone had to be the ghost. I slept very well.*
 [Sunday. A flat. A table full of food. You, Ravi, and his mum.]
-**Ravi's mum:** Lee, eat more. You so skinny.
-**Lee:** Auntie, later I wash.
+**Ravi's mum:** Tan, eat more. You so skinny.
+**Tan:** Auntie, later I wash.
 **Ravi's mum:** Wah. Since when you so hardworking?
-**Lee:** Ravi made me promise.
+**Tan:** Ravi made me promise.
 [She laughs.]
 **Ravi's mum:** This boy ah. Since yesterday come home, so quiet.
 [She puts food on his plate.]
@@ -294,19 +294,19 @@ End card: *On Monday they opened the range and found Ravi. His mum said cannot b
 *Two boys were standing at the third door. One of them was Ravi.*
 **Sergeant:** Rahim. It was me who shouted. I thought you were right behind me. Sorry, bro.
 YOU: say it.
-**Lee:** ...Sorry, bro.
+**Tan:** ...Sorry, bro.
 **Ravi:** Stupid.
 *The rain stopped.* (If you were looking away: *When I looked again, there was nobody there.*)
 End card: *He went back for his buddy after nine years. I went back for mine after nearly three hours. Both of us were late.*
 
 **D. Nobody went looking** (you put the phone down both times, or let him take the first call and put the second one down)
-*In the morning I told Tan a ghost called me. He laughed. Ravi laughed also. So I told myself I'd been right.*
+*In the morning I told Ong a ghost called me. He laughed. Ravi laughed also. So I told myself I'd been right.*
 *On Saturday everybody went home. Ravi too.*
 [Monday. The bunk. Ravi's bed is empty, and it's soaking wet. Sergeant is sitting on it.]
 **Sergeant:** They opened the range just now. They found Ravi in the hut. The phone was still in his hand.
 **Sergeant:** The medic thinks he died early Saturday morning.
 **Sergeant:** I counted him myself. I saw his face.
-**Sergeant:** Lee. Who did he call?
+**Sergeant:** Tan. Who did he call?
 End card: *He shouted for me two times at the drain. He called me two times on the phone. I heard him every time.*
 
 **E. All present** (you let him take the call, both times)
@@ -322,7 +322,7 @@ End card: *On Monday they opened the range and found him. That phone has only on
 
 ## The last page
 
-Under each ending: which choice did it, what you noticed that night, and one thing Lee still wonders about. It points at something you haven't tried, and never says which choice was right.
+Under each ending: which choice did it, what you noticed that night, and one thing Tan still wonders about. It points at something you haven't tried, and never says which choice was right.
 
 - **What I noticed:** Ravi's slip to go home. He hid his shoulder for it. / Somebody scratched a name on the third door. / An hour later, his face was still wet. / It was the right shoulder. He rubbed the left. / He let me have the last tart. / Both matches were long.
 - **What he wonders:** I never asked either of them anything. / I was awake both times. I could have climbed down. / I only believed him the second time he called. / I still had my match. I never thought to ask about his. / I never looked inside Ravi's locker. / There was one door I never tried. / He offered to answer the phone for me. I wonder what he would have said. / I keep thinking about it. What if I'd believed the one next to me? / If he had to call me twice, would we still have made it?
@@ -330,4 +330,4 @@ Under each ending: which choice did it, what you noticed that night, and one thi
 
 ## In Ravi's locker
 
-His slip to go home, next to the tin: *Book-out. Out Saturday, back Sunday. Fit? Yes. Not fit, no book-out.* **Lee thinks:** *His slip to go home for the weekend. If the medic saw that shoulder, he couldn't go.*
+His slip to go home, next to the tin: *Book-out. Out Saturday, back Sunday. Fit? Yes. Not fit, no book-out.* **Tan thinks:** *His slip to go home for the weekend. If the medic saw that shoulder, he couldn't go.*

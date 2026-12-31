@@ -90,7 +90,7 @@ export function stepHim(dt) {
     } else { him.turn += (him.turned - him.turn) * (1 - exp(-dt * 2)); pillow(him.turn) }
   }
   if (s === 'stand') {
-    if (him.to) { const dx = him.to[0] - him.x, dz = him.to[1] - him.z, r = hypot(dx, dz), m = min(r, dt * (him.speed || .55)); if (r > .01) { him.x += dx / r * m; him.z += dz / r * m; him.stride = (him.stride || 0) + m; him.yaw += near(atan2(dx, dz) - him.yaw) * (1 - exp(-dt * 6)); if (him.stride > .42) { him.stride = 0; him.onStep?.() } } else { him.to = null; him.arrived?.() } }
+    P.passing = !!him.to && him.x < -1.6; if (him.to) { const dx = him.to[0] - him.x, dz = him.to[1] - him.z, r = hypot(dx, dz), m = min(r, dt * (him.speed || .55)); if (r > .01) { him.x += dx / r * m; him.z += dz / r * m; him.stride = (him.stride || 0) + m; him.yaw += near(atan2(dx, dz) - him.yaw) * (1 - exp(-dt * 6)); if (him.stride > .42) { him.stride = 0; him.onStep?.() } } else { him.to = null; him.arrived?.() } }
     else if (him.follow) him.yaw += near(toCam() - him.yaw) * (1 - exp(-dt * (him.stare ? 5 : 1.6)))
     const g = him.boy ? fig.it : fig.ravi; Object.assign(g, { x: him.x, z: him.z, yaw: him.yaw, y: him.y || 0, lit: 1.0, warm: 0, rx: (him.stoop || 0) * Math.cos(him.yaw), rz: -(him.stoop || 0) * sin(him.yaw), gain: him.boy ? him.bright || .24 : him.gain || .50 })
   }

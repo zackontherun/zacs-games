@@ -48,4 +48,4 @@ After you change this brief, run it on a script that's known to be bad, without 
 - **2026-12-30:** Most critical holes had three causes: the ghost wanted two things, a rule was told one way and used another, and somebody stayed quiet for too small a reason.
 - **2026-12-30:** It never came back empty on any draft it read. Cap the rounds, and show the owner what's still open.
 - **2026-12-31:** Run it on the script as the game plays now, not on the last draft. On the public version it listed 47 holes. Three of the six critical ones had one cause: nobody in the game ever says what lets the ghost in. One line fixed all three.
-- **2026-12-31:** It also found a real bug: on one route Ravi answered something that Lee had never said. Follow every route through the script by itself, not only the usual one.
+- **2026-12-31:** It also found a real bug: on one route Ravi answered something that Tan had never said. Follow every route through the script by itself, not only the usual one.

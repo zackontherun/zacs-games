@@ -87,7 +87,7 @@ export const hand5 = () => saved.stroke || { tilt: 0, hold: .3 }
 // ---- the one row that matters ---------------------------------------------
 const LINE = 628   // Ravi's row, through the middle of his box
 const inset = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa' + k)) || 0
-/** Lee leans over Ravi's line until a thumb can tell the name from the box. The count, the pencil and a clear strip for the
+/** Tan leans over Ravi's line until a thumb can tell the name from the box. The count, the pencil and a clear strip for the
  *  instruction stay in the same view: above the page on an upright phone, beside it on one held sideways. */
 export function frameRow() {
   const wide = innerWidth > innerHeight, t = Math.tan(lens() * PI / 360), unit = book.w / PW
@@ -290,7 +290,7 @@ function bolting(p) {
   }
 }
 /** Tap it, hold it or drag it: if the bolt is back the door opens, and if it is not the bolt can be seen and heard to stop it. */
-/** Lee's match, against the gap under the door. It goes when it is pushed. */
+/** Tan's match, against the gap under the door. It goes when it is pushed. */
 function pushing(p) {
   let k = 0, gone = false; const send = () => { if (gone) return; gone = true; letGo(.25); buzz(10); on.push() }
   const show = () => { slide(1, .30, .16, k); }; show(); reach(() => ({ at: V(-.022, .012, .335 - .14 * k), up: V(0, 1, .2), sx: .10, sy: .02, sz: .3 }), 'point', 'i'); handOff = Infinity; play('tap', { at: [0, .02, .3], g: .3, rate: 1.7 })
@@ -419,7 +419,7 @@ function dutyPhone(p) {
 /** Ravi's closed hand, from the knuckles back over the cuff. */
 const knuckles = () => [.125, .055, -.05].map(k => fist.at.clone().addScaledVector(fist.arm, -k))
 const onFist = (x, y) => { const k = knuckles(); return nearest(x, y, k) < clamp(across(k[1], .062), 38, 88) }
-/** Lee's fingers go under Ravi's and ease them open. They never cover what is inside. */
+/** Tan's fingers go under Ravi's and ease them open. They never cover what is inside. */
 function prise() { handOff = Infinity; reach(() => ({ at: fist.at.clone().addScaledVector(fist.arm, -.10).addScaledVector(fist.up, .01), up: V(.6, .6, .6), sx: .12, sy: -.30, sz: .06 }), 'grip', 'i') }
 export const TARGETS = [
   { id:'drawer', when:free, hit:box(1.72,.65,.675,.43,.13,.055), tap:tugDrawer },

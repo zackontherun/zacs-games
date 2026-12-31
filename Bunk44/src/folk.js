@@ -1,16 +1,16 @@
-// Ravi and the boy. One body with bones, two heads. The shapes began as two neighbours from Hold the Lift (tools/people).
+// Ravi, the boy and Sergeant. One body with bones, three heads. The shapes began as two neighbours from Hold the Lift (tools/people).
 import { Mesh, Group, BufferGeometry, BufferAttribute, Vector3, Quaternion, Matrix4, Layers } from 'three'
 import { get } from './net'
 import { H } from './hut'
 import { W } from './world'
-import { image, folkMat, plainBin, scene, cam, gl } from './gfx'
+import { image, folkMat, furMat, plainBin, scene, cam, gl } from './gfx'
 import { makeBody } from './body'
 import { tube, forHut } from './match'
 const { sin, cos, max, min, abs, exp, PI, atan2, hypot, random } = Math, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 const TYPES = { u2: Uint16Array, i2: Int16Array, u1: Uint8Array, i1: Int8Array }
-export const folk = { get belt() { return belt },  ok: false, ready: null, ravi: null, boy: null }
+export const folk = { get belt() { return belt },  ok: false, ready: null, ravi: null, boy: null, sgt: null, men: [] }
 export const loadFolk = () => folk.ready ||= (async () => {
-  const none = () => {}, [bin, raviH, boyH, hn, b, bn] = await Promise.all([get('assets/folk.bin.gz').then(b => b.arrayBuffer()), ...['ravi_h', 'boy_h', 'folk_hn', 'folk_b', 'folk_bn'].map(f => image(`assets/${f}.webp`, none))])
+  const none = () => {}, [bin, raviH, boyH, sgtH, hn, b, bn] = await Promise.all([get('assets/folk.bin.gz').then(b => b.arrayBuffer()), ...['ravi_h', 'boy_h', 'sgt_h', 'folk_hn', 'folk_b', 'folk_bn'].map(f => image(`assets/${f}.webp`, none))])
   let u8 = plainBin(new Uint8Array(bin)), buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), A = {}
   for (const k in H.arrays) { const a = H.arrays[k]; if (a.length === 3 && typeof a[0] === 'string') A[k] = new TYPES[a[0]](buf, 4 + n + a[1], a[2]) }
   const pos = k => { const q = A[k], lo = H.arrays[k + '_lo'], hi = H.arrays[k + '_hi'], p = new Float32Array(q.length); for (let i = 0; i < q.length; i++) p[i] = lo[i % 3] + q[i] / 65535 * (hi[i % 3] - lo[i % 3]); return new BufferAttribute(p, 3) }
@@ -18,21 +18,33 @@ export const loadFolk = () => folk.ready ||= (async () => {
   const face = w => { const g = geo(w + '_p', w + '_n', 'h_uv', 'h'); g.setAttribute('eyes', new BufferAttribute(A.h_eye, 4, true)); for (const m of ['blink', 'open', 'brows', 'smile']) g.setAttribute(m, new BufferAttribute(A[w + '_' + m], 4, true)); return g }
   folk.ravi = person(H, face('ravi'), geo('b_p', 'b_n', 'b_uv', 'b'), { head: raviH, hn, body: b, bn }, { tone: V(.470, .325, .235), size: 1 })
   folk.boy = person(H, face('boy'), geo('b_p', 'b_n', 'b_uv2', 'b'), { head: boyH, hn, body: b, bn }, { tone: V(.655, .520, .425), size: .945 })
+  // Sergeant: his own name on the tag, a jockey cap, three stripes on each sleeve
+  const uv = A.b_uv3 = A.b_uv.slice(); for (let i = 0; i < uv.length; i += 2) if (uv[i] > .84 * 65535 && uv[i] < .955 * 65535 && uv[i + 1] > .545 * 65535 && uv[i + 1] < .70 * 65535) { uv[i] += .063 * 65535; uv[i + 1] += .158 * 65535 }
+  folk.sgt = person(H, face('sgt'), geo('b_p', 'b_n', 'b_uv3', 'b'), { head: sgtH, hn, body: b, bn }, { tone: V(.545, .400, .290), size: 1.035, more: geo('c_p', 'c_n', 'c_uv', 'c') })
+  // the others in the section, seen at the track: the same two faces in other sizes and skins, name tags folded under
+  const uv0 = A.b_uv4 = A.b_uv.slice(); for (let i = 0; i < uv0.length; i += 2) if (uv0[i] > .84 * 65535 && uv0[i] < .955 * 65535 && uv0[i + 1] > .545 * 65535 && uv0[i + 1] < .70 * 65535) { uv0[i] = .874 * 65535; uv0[i + 1] = .575 * 65535 }
+  const plainBody = geo('b_p', 'b_n', 'b_uv4', 'b'), G = { ravi: folk.ravi.meshes.head.geometry, boy: folk.boy.meshes.head.geometry }
+  folk.men = [['boy', [.62, .47, .35], 1.0], ['ravi', [.40, .27, .19], .97], ['boy', [.60, .45, .34], .955], ['ravi', [.47, .32, .23], 1.02]].map(([w, t, size]) => person(H, G[w], plainBody, { head: w === 'boy' ? boyH : raviH, hn, body: b, bn }, { tone: V(...t), size, fur: 3 }))
+  folk.boy.root.traverse(o => { o.renderOrder = 3 })
   // build every version of them now, not at the first scare
-  for (const t of [raviH, boyH, hn, b, bn]) gl.initTexture(t)
-  for (const hut of [true, false]) { folk.ravi.place(hut); folk.boy.place(hut); gl.compile(scene, cam) }
+  for (const t of [raviH, boyH, sgtH, hn, b, bn]) gl.initTexture(t)
+  for (const hut of [true, false]) { folk.ravi.place(hut); folk.boy.place(hut); folk.sgt.place(hut); gl.compile(scene, cam) }
   return folk.ok = true
 })().catch(e => { console.warn('folk', e); folk.ready = null; return false })
 
-function person(H, headG, bodyG, T, { tone, size }) {
+function person(H, headG, bodyG, T, { tone, size, more, fur: hair = more ? 5 : 9 }) {
   const b = makeBody(H.bones), root = new Group(), look = V(), mats = {}, meshes = {}
-  for (const [k, g, tex, nor] of [['head', headG, T.head, T.hn], ['body', bodyG, T.body, T.bn]]) {
+  for (const [k, g, tex, nor] of [['head', headG, T.head, T.hn], ['body', bodyG, T.body, T.bn], ...(more ? [['more', more, T.body, T.bn]] : [])]) {
     mats[k] = [false, true].map(hut => folkMat({ tex, nor, head: k === 'head', hut, bones: b.out, tone, look })); const m = meshes[k] = new Mesh(g, mats[k][0]); m.frustumCulled = false; root.add(m)
   }
+  // a crew cut: the scalp over and over, each time a little further out, and only where there is hair
+  const q = headG.attributes.position, I = headG.index.array, keep = [], hairy = i => q.getY(i) > 1.60 && (q.getY(i) > 1.70 || q.getZ(i) < .105) && (!more || q.getY(i) < 1.75); for (let t = 0; t < I.length; t += 3) if (hairy(I[t]) || hairy(I[t + 1]) || hairy(I[t + 2])) keep.push(I[t], I[t + 1], I[t + 2])
+  const scalp = new BufferGeometry(); for (const k in headG.attributes) scalp.setAttribute(k, headG.attributes[k]); scalp.setIndex(keep)
+  const fur = Array.from({ length: hair }, (_, i) => { const l = (i + 1) / 10, f = new Mesh(scalp, null); f.frustumCulled = false; f.mats = mats.head.map(m => furMat(m, l)); f.material = f.mats[0]; root.add(f); return f })
   root.scale.setScalar(size); root.visible = false; scene.add(root)
   const p = { root, b, look, size, meshes, mats, aim: mats.head[0].uniforms.aim.value, hut: false,
     each(f) { for (const k in mats) for (const m of mats[k]) f(m.uniforms) },
-    place(hut) { p.hut = hut; for (const k in mats) { meshes[k].material = mats[k][+hut]; meshes[k].layers.set(hut ? 1 : 0) } root.layers.set(hut ? 1 : 0) },
+    place(hut) { p.hut = hut; for (const k in mats) { meshes[k].material = mats[k][+hut]; meshes[k].layers.set(hut ? 1 : 0) } for (const f of fur) { f.material = f.mats[+hut]; f.layers.set(hut ? 1 : 0) } root.layers.set(hut ? 1 : 0) },
     pose(f) { f(b); b.commit() } }
   mats.head[1].uniforms.aim.value = p.aim; return p
 }
@@ -137,7 +149,7 @@ function hutRavi(dt, obj) {
   const floor = !!o.userData.turn
   if (k === 'slump') { p.root.position.set(.42, 0, 1.25); p.root.rotation.set(0, PI - .10, 0) } else { p.root.position.set(o.position.x, floor ? 0 : o.position.y, o.position.z); p.root.rotation.set(0, .814 + (o.userData.turn || 0), 0) }
   arrange(p); const dark = k === 'slump'
-  p.look.set(dark ? 1 : max(k === 'lean' ? .48 : .12 + .12 * clamp(s.smile, 0, 1) + .55 * s.look * max(0, s.ey), s.blink), s.open * .9, s.brow * .7); p.aim.set(s.ex, -s.ey)
+  p.look.set(dark ? 1 : max(k === 'lean' ? .48 : .22 + .12 * clamp(s.smile, 0, 1) + .55 * s.look * max(0, s.ey), s.blink), s.open * .9, s.brow * .7); p.aim.set(s.ex, -s.ey)
   p.each(u => { u.grin.value = dark ? 0 : clamp(s.smile, 0, 1) * .75; u.gain.value = 1.25; u.soaked.value = dark || floor ? 1 : .35; u.probe.value.set(.5, .3, .3) })
 }
 /** How far his eyes have to go to look at a place, his head staying where it is. */

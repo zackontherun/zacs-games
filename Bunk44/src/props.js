@@ -1,5 +1,5 @@
 // Things the new story needs in the room: two more doors, a tin of tarts, a pair of boots, one telephone wire, one drop of water.
-import { Mesh, Group, AdditiveBlending } from 'three'
+import { AlwaysDepth, Mesh, Group, AdditiveBlending } from 'three'
 import { scene, obj, quad, geometry, mat, flatMat, U } from './gfx'
 import { V } from './world'
 import * as paper from './paper'
@@ -37,6 +37,8 @@ function cylinder(r, h, tex, probe, top) {
 export function buildProps() {
   P.third = sideDoor(-1, 1.36, paper.door(true), paper.jamb()); sideDoor(1, 1.46, paper.door(false), paper.jamb())
   const out = new Mesh(quad(.86, 2.03), flatMat(DARK)); out.position.set(-2.976, 1.015, 1.36); out.rotation.y = PI / 2; out.visible = false; scene.add(out); P.out = out
+  // whoever walks out through it goes on being seen: past the picture, the way is clear
+  const hole = P.hole = new Mesh(quad(.86, 2.03), flatMat('void main(){o=vec4(0.);gl_FragDepth=.99999;}', null, { colorWrite: false, depthFunc: AlwaysDepth })); hole.position.copy(out.position); hole.rotation.copy(out.rotation); hole.renderOrder = 2; hole.visible = false; scene.add(hole)
   // the first sun this doorway has ever let in
   P.sun = new Mesh(quad(2.3, 1.5), flatMat('uniform float k;void main(){vec2 q=T;float s=(q.y-.5)*1.5+(q.x-.0)*-.35;float a=smoothstep(.42,.36,abs(s))*smoothstep(1.,.55,q.x)*smoothstep(0.,.03,q.x);o=vec4(vec3(1.,.80,.46)*a*k*.16,1.);}', { k: { value: 0 } }, { transparent: true, depthWrite: false, blending: AdditiveBlending })); P.sun.rotation.x = -PI / 2; P.sun.position.set(-1.80, .012, 1.36); P.sun.renderOrder = 2; P.sun.visible = false; scene.add(P.sun)
   // the tin stands on the shelf in his locker
@@ -63,7 +65,7 @@ export function resetProps() { Object.assign(P, { thirdTo: 0, lidTo: 0, lid: 0, 
 export const drip = (from, y, done) => { P.falling = { at: from.clone(), v: 0, y, done } }
 export function stepProps(dt, cam) {
   if (!P.third) return
-  const d = P.third; d.k = (d.k || 0) + (P.thirdTo - (d.k || 0)) * (1 - exp(-dt * 2.2)); d.rotation.y = d.base + d.k * 1.75; P.out.visible = d.k > .01; const sun = U.dawn.value > .95 ? d.k : 0; P.sun.visible = sun > .02; P.sun.material.uniforms.k.value = sun
+  const d = P.third; d.k = (d.k || 0) + (P.thirdTo - (d.k || 0)) * (1 - exp(-dt * 2.2)); d.rotation.y = d.base + d.k * 1.75; P.out.visible = d.k > .01; P.hole.visible = d.k > .5 && !!P.passing; const sun = U.dawn.value > .95 ? d.k : 0; P.sun.visible = sun > .02; P.sun.material.uniforms.k.value = sun
   P.lid += (P.lidTo - P.lid) * (1 - exp(-dt * 7)); P.lidMesh.position.set(.10 * P.lid, .143 + .10 * P.lid, .10 * P.lid); P.lidMesh.rotation.z = -.9 * P.lid; P.lidMesh.visible = P.lid < .8
   const l = min(1, U.flash.value * (saved.sway ? 2.2 : 3.6)); P.shade.visible = !!P.shade.on && l > .02; P.shade.material.uniforms.k.value = l * .76
   const f = P.falling; if (f) { f.v += 9.8 * dt; f.at.y -= f.v * dt; P.drop.visible = true; P.drop.position.copy(f.at); P.drop.quaternion.copy(cam.quaternion); if (f.at.y <= f.y) { P.falling = null; P.drop.visible = false; f.done?.() } }

@@ -43,7 +43,14 @@ in vec4 anatomy;
 out vec4 anatomical;
 #endif
 out vec3 P,N,O;out vec2 T;out vec4 S;
+#ifdef BLADE
+uniform float time;
+#endif
 void main(){vec3 p=position,n=normal;
+#ifdef BLADE
+// rain and wind: the tips move, the roots don't
+float sw=uv.y*uv.y;p.x+=sw*(.012*sin(time*1.7+p.x*1.9+p.z*1.3)+.006*sin(time*7.3+p.x*31.+p.z*17.));p.z+=sw*.010*sin(time*2.3+p.z*2.7);
+#endif
 #ifdef RECRUIT
 anatomical=anatomy;
 #endif
@@ -111,13 +118,27 @@ const BODY = `precision highp float;in vec3 position,normal;in vec2 uv,ao;in vec
 in vec3 blink,open,brows,smile;uniform float grin;
 #endif
 out vec3 P,N,O,R;out vec2 T,AO;out vec4 S,EY;
+#ifdef SHELL
+uniform float shell;
+#endif
 void main(){vec3 p=position,n=normal;
 #ifdef HEAD_
 p+=(blink*look.x+open*look.y+brows*look.z+smile*grin)*.02;
 #endif
 ivec4 i=ivec4(skinIndex+.5);vec4 w=skinWeight/max(.001,dot(skinWeight,vec4(1.)));mat4 b=bones[i.x]*w.x+bones[i.y]*w.y+bones[i.z]*w.z+bones[i.w]*w.w;
-vec4 q=modelMatrix*(b*vec4(p,1.));P=q.xyz;O=R=p;N=mat3(modelMatrix)*(mat3(b)*n);T=uv;S=vec4(.8,.1,0.,1.);AO=ao;EY=eyes;gl_Position=projectionMatrix*viewMatrix*q;}`
+vec4 q=modelMatrix*(b*vec4(p,1.));P=q.xyz;O=R=p;
+#ifdef SHELL
+R=position;q.xyz+=normalize(mat3(modelMatrix)*(mat3(b)*(n+vec3(0.,-.25,-.15))))*shell*.0027;P=q.xyz;
+#endif
+N=mat3(modelMatrix)*(mat3(b)*n);T=uv;S=vec4(.8,.1,0.,1.);AO=ao;EY=eyes;gl_Position=projectionMatrix*viewMatrix*q;}`
 const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
+#ifdef REAL
+uniform sampler2D tNor,tGrain;
+float hash1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1.,0.)),f.x),mix(hash1(i+vec2(0.,1.)),hash1(i+1.),f.x),f.y);}
+// one drop at a time in every hand's breadth of water: a ring that opens and is gone
+vec2 ripple(vec2 p,float k){vec2 i=floor(p*k),f=fract(p*k)-.5;float s=hash1(i),t=fract(time*(.9+s*.5)+s*7.);vec2 c=vec2(hash1(i+3.1+floor(time*(.9+s*.5)+s*7.)),hash1(i+9.7+floor(time*(.9+s*.5)+s*7.)))*.4-.2;vec2 d=f-c;float l=length(d),w=(l-t*.30)*42.;return d/max(l,.01)*sin(w)*exp(-w*w*.10)*(1.-t);}
+#endif
 #ifdef RAVI
 in vec3 features;
 uniform vec4 expression;
@@ -132,12 +153,18 @@ uniform float hairline;
 in vec4 EY;in vec2 AO;in vec3 R;
 uniform sampler2D tNor;uniform vec3 tone;uniform vec2 aim;uniform float soaked,bump,lidded;uniform vec3 shorn,tan_;
 float hash2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
+#define BOOT .302
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+1.),f.x),f.y);}
+// Where the hair stops: low in front of the ears, over them, and down to the nape. p: his head at rest.
+float scalp(vec3 p){float z=p.z,ax=abs(p.x);float f=mix(1.612,1.640,smoothstep(-.050,-.018,z));f=mix(f,1.650,smoothstep(-.010,.012,z));f=mix(f,1.692,smoothstep(.018,.034,z));f=mix(f,1.670,smoothstep(.060,.070,z));f=mix(f,1.712,smoothstep(.078,.096,z));f=mix(f,1.733-.08*max(0.,ax-.030),smoothstep(.100,.126,z));return p.y-f+.007*(nz(p.xy*240.+p.z*190.)-.5)+.007*(nz(p.zy*620.+p.x*500.)-.5);}
+#ifdef SHELL
+uniform float shell;
+#endif
 // an eye is drawn, not modelled: the ball turns, the lids and the light stay where they are
 vec3 eyeball(vec2 p,out float spark){
   float r=length(p),px=max(fwidth(r),.004);vec2 q=p+aim;float a=atan(p.y,p.x);const float RI=.455,PU=.21;
   float veins=smoothstep(.52,.78,nz(vec2(a*5.5,r*5.))*.6+nz(vec2(a*17.+3.2*r,r*11.))*.5)*smoothstep(.40,.95,r);
-  vec3 white=mix(vec3(.40,.37,.33),vec3(.34,.16,.12),clamp(veins*.6+.35*smoothstep(.62,1.05,abs(q.x)),0.,1.));
+  vec3 white=mix(vec3(.25,.225,.195),vec3(.22,.105,.08),clamp(veins*.6+.35*smoothstep(.62,1.05,abs(q.x)),0.,1.));
   float fib=nz(vec2(a*14.,r*6.))*.6+nz(vec2(a*37.,r*9.))*.4;vec3 iris=vec3(.040,.019,.010)*(.42+1.05*fib)*mix(1.3,.4,smoothstep(RI*.55,RI,r));iris*=1.+.9*smoothstep(.15,-.35,p.y)*smoothstep(PU,PU+.1,r);
   iris=mix(iris,vec3(.003),1.-smoothstep(PU-px,PU+px+.015,r));vec3 c=mix(iris,white,smoothstep(RI-.028-px,RI+.022+px,r));
   float lid=1.-.80*smoothstep(-.02,.40,q.y)-.36*smoothstep(.10,.42,-q.y)-.35*smoothstep(.45,.95,abs(q.x));c*=clamp(lid,.13,1.);
@@ -158,10 +185,22 @@ float skin=0.,ball=0.,spark=0.;
    if(EY.z<.5)n=normalize(tg*(m.x*k)-bt*(m.y*k)+n*sqrt(max(.1,1.-dot(m,m))));}
 #ifdef HEAD_
   float gum=step(.1,EY.w)*step(EY.w,.24),crop=step(.24,EY.w);ball=step(.5,EY.z);skin=1.-ball-gum;alb=tc*tc;{float hair=max(crop,1.-smoothstep(.10,.42,dot(tc*tc,vec3(.4,.4,.2))/dot(tone*tone,vec3(.4,.4,.2))));alb=mix(alb,min(alb,shorn),crop);alb*=mix(vec3(1.),tan_,skin*(1.-hair));rough=mix(mix(.60,.44,soaked),.86,hair*(1.-ball)*(1.-gum));n=normalize(mix(n,normalize(N)*(gl_FrontFacing||crop>.5?1.:-1.),crop>.5?1.:max(.35,hair*.8)*(1.-ball)));}det=.10;kind=0.;
+  {float hs=scalp(R),hm=smoothstep(-.004,.006,hs)*(1.-gum)*(1.-ball)*step(1.55,R.y);
+#ifdef SHELL
+   vec3 hc=R*vec3(620.,620.,620.)+vec3(nz(R.xy*90.),nz(R.yz*90.),nz(R.zx*90.))*2.4;vec3 hi=floor(hc);float len=(.35+.65*hash2(hi.xy+hi.z*17.3))*smoothstep(-.003,.022,hs);if(ball+gum>.5||len<shell||hs<-.003)discard;alb=shorn*(.30+1.05*shell)*(.7+.6*hash2(hi.zy+hi.x*3.7));rough=.62;det=0.;skin=0.;n=normalize(normalize(N)+(fract(vec3(hash2(hi.xy),hash2(hi.yz),hash2(hi.zx)))-.5)*.9);
+#else
+   vec3 bare=max(alb,tone*tone*tan_*.80);alb=mix(mix(alb,bare,max(step(.001,R.y-1.62)*crop,smoothstep(.040,.052,abs(R.x))*smoothstep(1.655,1.675,R.y)*smoothstep(.070,.084,R.z)*smoothstep(.135,.115,R.z))),shorn*.55,hm*.94);rough=mix(rough,.85,hm);skin*=1.-hm*.9;
+   // pores, and the grease on a forehead and a nose in the wet
+   float po=nz(R.xy*900.+R.z*700.),pq=nz(R.zy*520.+R.x*430.);alb*=1.+(po-.5)*.16*skin;rough=mix(rough,mix(.46,.34,soaked)+.22*pq,skin*.8);n=normalize(n+(vec3(po,pq,nz(R.xz*760.))-.5)*.085*skin);
+   alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,mix(1.,.86,skin));
+#endif
+  }
   if(ball>.5){alb=eyeball(EY.xy*1.5,spark);rough=.25;det=0.;}
 #else
-  skin=smoothstep(.2,.4,tn.b)*smoothstep(.8,.6,tn.b);float boot=smoothstep(.75,.95,tn.b);alb=mix(tc*tc,tc*tc*4.*tone*tone*tan_,skin);kind=1.-skin-boot;kind=kind>.5?1.:0.;det=mix(.85,.10,max(skin,boot));rough=mix(mix(.92,.80,soaked),mix(.58,.44,soaked),max(skin,boot));
-  alb*=mix(1.,.62,soaked*(1.-skin));
+  skin=smoothstep(.2,.4,tn.b)*smoothstep(.8,.6,tn.b);float hem=R.y-BOOT-.006*sin(atan(R.z-.01,abs(R.x)-.10)*5.)*step(R.y,.45),boot=max(smoothstep(.75,.95,tn.b)*step(R.y,BOOT+.03),smoothstep(.0015,-.0015,hem));alb=mix(tc*tc,tc*tc*4.*tone*tone*tan_,skin);kind=1.-skin-boot;kind=kind>.5?1.:0.;det=mix(1.,.10,max(skin,boot));rough=mix(mix(.92,.80,soaked),mix(.58,.44,soaked),max(skin,boot));
+  {float low=smoothstep(.0015,-.0015,hem);alb=mix(alb,vec3(.0125,.012,.0115)*(.75+.6*nz(R.xy*70.)),low*step(.5,1.-skin));alb*=1.-.62*exp(-max(0.,hem)*70.)*(1.-low);if(R.y>.6)alb*=1.;}   // trousers bloused over the boots, with their own shadow
+  alb*=mix(1.,.62,soaked*(1.-skin));alb*=mix(1.,.82,kind);
+  if(skin>.3){float po=nz(R.xy*620.+R.z*500.),pq=nz(R.zy*150.+R.x*130.);alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.84)*(.90+.20*pq)*(.94+.12*po);rough=mix(.52,.40,soaked)+.24*pq;n=normalize(n+(vec3(po,pq,nz(R.xz*540.))-.5)*.10);}
 #endif
 #elif defined(VCOL)
   vec3 alb=S.rgb;float rough=.80,det=.12,kind=0.;
@@ -175,7 +214,15 @@ float skin=0.,ball=0.,spark=0.;
   }
 #endif
 #else
+#ifdef BLADE
+  vec3 alb=S.rgb*S.rgb;float rough=.62,det=0.,kind=0.;n=normalize(n*.55+vec3(0.,.85,0.));
+#else
   vec4 tx=texture(tCol,T);vec3 alb=tx.rgb*tx.rgb;float rough=S.r,det=S.g,kind=S.b*3.;
+#endif
+#ifdef REAL
+  kind=S.b*5.;vec3 N0=n;
+  {vec2 m=texture(tNor,T).xy*2.-1.;vec3 q0=cross(dFdy(P),n),q1=cross(n,dFdx(P));vec2 s0=dFdx(T),s1=dFdy(T);vec3 tg=q0*s0.x+q1*s1.x,bt=q0*s0.y+q1*s1.y;float dm=max(dot(tg,tg),dot(bt,bt));float k=dm==0.?0.:inversesqrt(dm);n=normalize(tg*(m.x*k)-bt*(m.y*k)+n*sqrt(max(.1,1.-dot(m,m))));}
+#endif
 #ifdef PIC
   if(tx.a<.35)discard;rough=.75;det=0.;if(pic>.5&&!gl_FrontFacing)alb=pic>1.5?vec3(.05,.055,.045):vec3(.52,.47,.34);
 #endif
@@ -183,7 +230,11 @@ float skin=0.,ball=0.,spark=0.;
   // close-up grain that the baked colour is too coarse to hold
   vec3 a=abs(normalize(cross(dFdx(O),dFdy(O))));vec2 uvd=a.x>a.y&&a.x>a.z?O.zy:a.y>a.z?O.xz:O.xy;
   float scale=kind<.5?1.7:kind<1.5?11.:kind<2.5?2.6:1.5;if(kind>2.5&&a.y>a.x&&a.y>a.z)uvd=uvd.yx;vec4 dt=texture(tDet,uvd*scale);
-  float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;float near=smoothstep(7.,1.,dist)*smoothstep(.07,.36,dist);
+  float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;
+#ifdef REAL
+  if(kind>2.5&&kind<3.5)h=mix(h,texture(tGrain,uvd*1.1).r,.55);else if(kind>3.5)h=kind<4.5?texture(tGrain,O.xz*.95).g:texture(tGrain,O.xz*1.35).b;
+#endif
+  float near=smoothstep(7.,1.,dist)*smoothstep(.07,.36,dist);
   if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near)*smoothstep(.02,.30,dist);
 #ifdef RECRUIT
   // Bind the face map to the rest mesh. Leave eyes and lids free to move.
@@ -231,13 +282,28 @@ float skin=0.,ball=0.,spark=0.;
   }
 #endif
   vec3 dx=dFdx(P),dy=dFdy(P);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,n),r2=cross(n,dx);float dd=dot(dx,r1);
-  vec3 bn=normalize(abs(dd)*n-(kind>2.5?.0008:kind>1.5?.0016:kind>.5?.0011:.0022)*det*near*sign(dd)*(hx*r1+hy*r2));
+  vec3 bn=normalize(abs(dd)*n-(kind>3.5?.0060:kind>2.5?.0008:kind>1.5?.0016:kind>.5?.0011:.0022)*det*near*sign(dd)*(hx*r1+hy*r2));
+#ifdef REAL
+  if(kind>3.5&&kind<4.5)alb*=vec3(.66,.63,.66);
+  // rain stands in the low places of the mud, and on the cement where the roof ends
+  float pud=0.;if(N0.y>.8&&kind<4.5&&(kind>3.5||kind<.5)&&P.z<-1.05&&P.y>-.4){float lo=vn(P.xz*vec2(.8,1.15)+2.7)*.62+vn(P.zx*2.6+9.)*.28+vn(P.xz*7.)*.10;pud=smoothstep(.60,.68,lo+.06*(h-.5))*smoothstep(-1.05,-1.55,P.z+.5*(lo-.5))*smoothstep(24.,9.,dist);
+    vec2 rp=ripple(P.xz,7.)+ripple(P.xz+4.3,11.)*.7;alb*=mix(1.,.30,pud)*mix(1.,.62,smoothstep(.42,.62,lo)*step(3.5,kind));rough=mix(rough,.10,pud);bn=normalize(mix(bn,normalize(vec3(rp.x*.16,1.,rp.y*.16)),pud));}
+#endif
+#ifdef REAL
+  // the drain in flood: brown water going past fast, with whatever it has picked up
+  if(P.y<-1.34&&N0.y>.8){vec2 w=vec2(P.x*3.2,P.z*1.3-time*2.6);float e=.04,a0=vn(w)+.5*vn(w*2.7+vec2(0.,-time*1.9))+.25*vn(w*6.1),a1=vn(w+vec2(e,0.))+.5*vn((w+vec2(e,0.))*2.7+vec2(0.,-time*1.9))+.25*vn((w+vec2(e,0.))*6.1),a2=vn(w+vec2(0.,e))+.5*vn((w+vec2(0.,e))*2.7+vec2(0.,-time*1.9))+.25*vn((w+vec2(0.,e))*6.1);
+    bn=normalize(vec3((a0-a1)*5.,1.,(a0-a2)*3.));float foam=smoothstep(1.16,1.42,a0+.18*vn(w*17.));alb=mix(vec3(.050,.036,.022),vec3(.30,.27,.21),foam);rough=mix(.10,.8,foam);pud=1.-foam;det=0.;}
+#endif
   vec3 l1=vec3(0),l2=vec3(0);
+#ifdef BLADE
+  {float hi=.28+.72*T.y;l1=vec3(.03*smoothstep(-3.2,-1.6,P.z),.16*smoothstep(-5.,-1.5,P.z),.50)*hi;l2=vec3(.62,.34*smoothstep(-1.,5.,P.x)+.04,.65)*hi;}
+#else
 #ifndef VCOL
 #ifndef PIC
   l1=texture(tL1,T).rgb;l1*=l1*vec3(6.,3.,3.);l2=texture(tL2,T).rgb;l2*=l2*vec3(2.,3.,1.);
 #ifdef OUT
   l1.r*=.5;l2.r*=1.5;
+#endif
 #endif
 #endif
 #endif
@@ -368,7 +434,7 @@ float skin=0.,ball=0.,spark=0.;
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
   float k=gl*gl*(pw+2.)*.05;
 #ifdef FOLK
-  k*=mix(.22,mix(.42,.60,soaked),skin)*front;
+  k*=mix(.22,mix(.30,.36,soaked),skin)*front;
 #endif
 #if defined(FIG) || defined(RAVI)
   k*=.22;   // rain on skin, not varnish
@@ -398,11 +464,20 @@ float skin=0.,ball=0.,spark=0.;
     col+=rf*(glow*(box(q,vec2(1.6,1.78),vec2(.62,.48),s)*.9+box(q,vec2(0.,2.33),vec2(.46,.17),s))*corr*3.2+spill*4.*box(q,vec2(0.,1.04),vec2(.47,1.04),s));}
   if(R.z>.02&&P.z<7.38){float t=(7.4-P.z)/R.z;vec2 q=(P+R*t).xy;float s=.03+rough*rough*t*.75;q.x=abs(q.x);col+=rf*moon*1.1*box(q,vec2(1.3,1.65),vec2(.88,.63),s);}
 #endif
+#ifdef REAL
+  // what the water shows: the sky, the lightning, the camp lamp
+  if(pud>.01){vec3 Q=reflect(-V,bn);float f=(.03+.97*pow(1.-max(0.,dot(bn,V)),5.))*pud;col+=f*(moon*vec3(.045,.058,.078)+vec3(.6,.75,1.)*flash*.45*(.4+.6*Q.y)+vec3(1.,.58,.25)*spill.g*(.03+1.6*pow(max(0.,dot(Q,normalize(vec3(13.,1.4,-6.)))),220.)));}
+#endif
   // lying on the floor with the door a hand away: it is only a dark edge
 #ifndef HUT
   if(abs(P.z+.02)<.06)col*=smoothstep(.12,.48,dist);
 #endif
+#ifdef HUT
+  // rain in the air: the far targets are half gone
+  {float air=eye.z<-1.9?dist:P.z<-1.9?dist*(-1.9-P.z)/max(.1,eye.z-P.z):0.;col=mix(col,moon*.030+amb*.25+vec3(.62,.74,1.)*flash*.10+vec3(1.,.58,.25)*spill.g*.012,1.-exp(-air*.036));}
+#else
   col=mix(col,(amb*.35+moon*.02+tube*.03),1.-exp(-dist*.028));
+#endif
   o=vec4(grade(col*gain),1.);}`
 const GLASS = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -432,19 +507,22 @@ void main(){
     c=mix(c,vec3(.0022,.0034,.0045)*(moon.b*.4+.05)+vec3(.012,.014,.02)*flash+vec3(.010,.013,.010)*dawn,smoothstep(t2+.03,t2-.03,el));}
   else c=mix(c*.5,vec3(.006,.009,.010),smoothstep(t1+.5,t1+.3,el))+corr*.004;
   float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.7;vec2 r=vec2(az*k*7.+el*.35*k,el*.9*k+time*(9.+3.*float(i)));vec2 id=floor(vec2(r.x*2.4,r.y*.55+h(floor(r.x*2.4))*9.));float x=abs(fract(r.x*2.4)-.5);a+=step(.86,h(id.x*3.+id.y*17.+float(i)))*smoothstep(.10,.0,x)*(.5+.5*fract(r.y*.55));}
+  a*=step(-1.5,side);   // out at the hut the rain is hung nearer than the sky
   c+=a*(vec3(.02,.026,.034)*(moon.b*.4+.1)+corr*(side>0.?0.:.018)+vec3(.12,.15,.2)*flash);
   o=vec4(grade(c),1.);}`
 const uni = extra => { let u = {}; for (let k in U) u[k] = U[k]; return Object.assign(u, extra) }
-export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, out = atlas === 'C', hut = atlas === 'D' || atlas === 'Q', gain = 1, probe = [.1, .1, .3] }) {
-  let defines = {}; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1; if (out) defines.OUT = 1; if (hut) defines.HUT = 1; if (atlas === 'Q') defines.HFIG = 1
-  let a = atlas ? tex_[atlas] : {}
-  return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
+export function mat({ atlas, tex, live = 0, floor, fig, vcol, pic, morph, out = atlas === 'C', hut = 'DEGQ'.includes(atlas || '-'), gain = 1, probe = [.1, .1, .3] }) {
+  let defines = {}; if (floor) defines.FLOOR = 1; if (fig) defines.FIG = 1; if (vcol) defines.VCOL = 1; if (pic) defines.PIC = 1; if (morph) defines.MORPH = 1; if (out) defines.OUT = 1; if (hut) defines.HUT = 1; if (atlas === 'Q') defines.HFIG = 1; if (atlas === 'D' || atlas === 'E') defines.REAL = 1; if (atlas === 'G') defines.BLADE = 1
+  let a = tex_[atlas] || {}
+  return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex || a.col || null }, tNor: { value: a.nor || null }, tGrain: { value: a.grain || null }, tL1: { value: a.l1 || null }, tL2: { value: a.l2 || null }, live: { value: live }, gain: { value: gain }, pic: { value: 0 }, blend: { value: 0 }, probe: { value: v3(...probe) } }) })
 }
 /** A person with bones (src/folk.js). head: the face, with lids, lips and eyes of its own. */
 export function folkMat({ tex, nor, head, hut, bones, tone, look, grin = 0 }) {
   const defines = { FOLK: 1 }; if (head) defines.HEAD_ = 1; if (hut) defines.HUT = defines.HFIG = 1
   return new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: BODY, fragmentShader: FRAG, defines, side: DoubleSide, uniforms: uni({ tCol: { value: tex }, tNor: { value: nor }, tL1: { value: null }, tL2: { value: null }, live: { value: 1 }, gain: { value: 1 }, pic: { value: 0 }, probe: { value: v3(.1, .1, .42) }, bones: { value: bones }, tone: { value: tone }, look: { value: look }, aim: { value: new Vector2() }, grin: { value: grin }, soaked: { value: 0 }, bump: { value: 1 }, lidded: { value: 1 }, shorn: { value: tone.x > .55 ? v3(.105, .074, .055) : v3(.026, .020, .016) }, tan_: { value: tone.x > .55 ? v3(1, 1, 1) : v3(.74, .70, .68) } }) })
 }
+/** The same face, a hair's breadth further out: ten of them make a crew cut. */
+export function furMat(m, shell) { const f = m.clone(); f.uniforms = { ...m.uniforms, shell: { value: shell } }; f.defines = { ...m.defines, SHELL: 1 }; return f }
 export const plainBin = u => plain(u)
 export const glassMat = () => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: GLASS, side: DoubleSide, uniforms: uni({}) })
 export const skyMat = side => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: SKY, side: DoubleSide, uniforms: uni({ side: { value: side } }) })
@@ -484,8 +562,9 @@ function unpack(u8, material) {
 }
 /** The range hut is a second place with files of its own. It is fetched after the bunk, and nobody waits for it unless the night starts there. */
 export async function loadHut() {
-  let A = 'assets/', none = () => {}, [bin, ...t] = await Promise.all([get(A + 'hut.bin.gz').then(b => b.arrayBuffer()), ...['colD.webp', 'lightD1.jpg', 'lightD2.jpg', 'colQ.webp'].map(f => image(A + f, none))])
-  tex_.D = { col: t[0], l1: t[1], l2: t[2] }; tex_.Q = { col: t[3] }; return unpack(plain(new Uint8Array(bin)), m => mat({ atlas: m.atlas, live: m.atlas === 'Q' ? 1 : 0 })).meshes.map(m => m.name)
+  let A = 'assets/', none = () => {}, [bin, ...t] = await Promise.all([get(A + 'hut.bin.gz').then(b => b.arrayBuffer()), ...['colD.webp', 'lightD1.jpg', 'lightD2.jpg', 'colQ.webp', 'norD.webp', 'colE.webp', 'lightE1.jpg', 'lightE2.jpg', 'norE.webp', 'grain.jpg'].map(f => image(A + f, none))])
+  t[9].wrapS = t[9].wrapT = RepeatWrapping; t[0].anisotropy = t[5].anisotropy = 8
+  tex_.D = { col: t[0], l1: t[1], l2: t[2], nor: t[4], grain: t[9] }; tex_.E = { col: t[5], l1: t[6], l2: t[7], nor: t[8], grain: t[9] }; tex_.Q = { col: t[3] }; return unpack(plain(new Uint8Array(bin)), m => mat({ atlas: m.atlas, live: m.atlas === 'Q' ? 1 : 0 })).meshes.map(m => m.name)
 }
 /** Six bunkmates in four attitudes. They wait out of sight until one moment in the night. */
 export async function loadMen() {

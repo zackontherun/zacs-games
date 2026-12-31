@@ -18,7 +18,7 @@ export function caption(text, from = '', secs = 2.6, kind = 1) {
   cap.innerHTML = ''; if (from) { const [who, where] = named(from), b = document.createElement('b'); for (const [t, c] of [[who, 'who'], [where, 'where']]) if (t) { const e = document.createElement('i'); e.className = c; e.textContent = t; b.append(e) } cap.append(b) }
   let s = document.createElement('span'); s.textContent = text; s.className = kind === 2 ? 'snd' : from ? '' : 'vo'; cap.append(s); cap.className = 'on'; capEnd = clock.now + secs
 }
-// Unspoken parts of Lee’s account are story text, even with audio captions off.
+// Unspoken parts of Tan’s account are story text, even with audio captions off.
 export async function memory(text, seconds = 4, may = false) {
   caption(text, '', seconds - .25, 0)
   may ? await passing(seconds) : await wait(seconds)
@@ -81,7 +81,7 @@ export function updateUi(dt) {
   if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }
 }
 export const clearUi = () => { waiting = null; $('#say').hidden = true; document.documentElement.style.setProperty('--say', '0px'); glint.hidden = true; lead = null; cap.className = hint.className = card.className = ''; lid = null; veil.style.opacity = 0 }
-// ---- what Lee can say or do ------------------------------------------------
+// ---- what Tan can say or do ------------------------------------------------
 const say = $('#say'); let waiting = null
 /** list: { t: the words, id, act: true for something he does }. Resolves with the id. The night goes on while it is up. */
 export function choose(list) {

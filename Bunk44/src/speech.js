@@ -6,6 +6,7 @@ import { clock, wait, until } from './clock'
 import { G } from './state'
 import { caption } from './ui'
 import LINES from './lines'
+import { sgt } from './sarge'
 export const RBED = [1.95, .75, 2.55], PHONE = [1.72, .88, .24]
 let voiceEnd = 0
 export const quiet = () => clock.now >= voiceEnd
@@ -14,14 +15,14 @@ export async function speak(name, from, o, gap = .3) {
   while (!quiet()) await until(quiet)
   let h = play(name, o), len = h.len || 1.5; voiceEnd = clock.now + len + gap; caption(LINES[name], from, len + .7); return h
 }
-/** Lee, telling it afterwards. */
+/** Tan, telling it afterwards. */
 export const tell = async (n, gap = .3) => { let h = await speak(n, '', { via: 'head', g: .95 }, gap); await wait(h.len + gap) }
-/** Lee, out loud, in the room. */
+/** Tan, out loud, in the room. */
 export const you = async (n, gap = .3) => { let h = await speak(n, 'You', { via: 'head', g: 1, wet: .35 }, gap); await wait(h.len + gap) }
-export const sergeant = async (n, at = [.4, 1.65, 4.2], gap = .2, o = {}) => { let h = await speak(n, 'Sergeant', { at, g: 2.3, wet: .8, ...o }, gap); await wait(h.len + gap) }
+export const sergeant = async (n, at = [.4, 1.65, 4.2], gap = .2, o = {}) => { let h = await speak(n, 'Sergeant', { at: sgt.on ? [sgt.x, sgt.y + 1.62, sgt.z] : at, g: 2.3, wet: .8, ...o }, gap); sgt.voice = h; await wait(h.len + gap); if (sgt.voice === h) sgt.voice = null }
 /** On the phone. False if the player put it down. */
 export async function phone(n, gap = .5, o = {}) { if (!W.held) return false; let h = await speak(n, o.who || 'Phone', { via: 'phone', g: 1.1, ...o }, gap); if (!W.held) { h.stop(); return false } let cut = await until(() => !W.held, h.len + gap); if (cut) { h.stop(); voiceEnd = clock.now } return !cut }
-/** Lee, whispering into the phone. False if he has put it down. */
+/** Tan, whispering into the phone. False if he has put it down. */
 export const reply = async (n, gap = .4) => { if (!W.held) return false; await you(n, gap); return W.held }
 /** A voice that does not need the receiver to be off the hook. */
 export async function wire(n, gap = .4, o = {}) {

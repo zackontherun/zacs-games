@@ -32,11 +32,17 @@ function add(m, name) { m.layers.set(1); m.frustumCulled = false; scene.add(m); 
 const glow = (body, extra) => flatMat(body, extra, { transparent: true, depthWrite: false, blending: AdditiveBlending })
 function build(skin) {
   for (let n of names) { obj[n].layers.set(1); obj[n].visible = true } hand.mesh.layers.enable(1)
-  for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2], [0, 26, PI]]) { let s = new Mesh(quad(90, 40), skyMat(-1)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
+  for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2], [0, 26, PI]]) { let s = new Mesh(quad(90, 40), skyMat(-2)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
   // rain off the edge of the zinc, and more of it further out
-  let R = 'uniform float dense;float h(float p){return fract(sin(p*127.1)*43758.5);}void main(){float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.6,x=P.x*(26.+13.*float(i))+P.z*9.,c=floor(x),y=P.y*(.9/k)+time*(5.5+float(i)*1.3)+h(c+float(i)*31.)*7.,r=floor(y);a+=step(dense,h(c*1.7+r*13.+float(i)*5.))*smoothstep(.5,.05,abs(fract(x)-.5))*smoothstep(0.,.25,fract(y))*smoothstep(1.,.7,fract(y))*.6;}vec3 c=(moon*.16+vec3(1.,.82,.56)*tube.g*.05+vec3(1.,.58,.25)*spill.g*.07+lamp*.004+vec3(.6,.7,1.)*flash*.03)*a;o=vec4(c*expo*.55,1.);}'
-  for (let [z, d, w] of [[-1.92, .62, 5], [-3.4, .72, 16], [-6.2, .70, 26]]) { let m = new Mesh(quad(w, 7), glow(z < -3 ? R.replace('i<3', 'i<2') : R, { dense: { value: d } })); m.position.set(0, 2.6, z); add(m, 'rain' + z) }
-  let side = new Mesh(quad(9, 7), glow(R.replace('i<3', 'i<2'), { dense: { value: .72 } })); side.rotation.y = PI / 2; side.position.set(7.5, 2.4, -2); add(side, 'rainside')
+  // Thin threads, no two at the same speed. fine: threads in a metre, dense: how many of them are empty, drip: water off the edge of the zinc.
+  const R = `uniform float dense,fine,drip;float h(float p){return fract(sin(p*127.1)*43758.5);}
+void main(){float a=0.,s=P.x+P.z;for(int i=0;i<2;i++){float g=float(i),x=(s+P.y*(.035+.03*g))*fine*(1.+.37*g)+g*3.7,c=floor(x),q=h(c+g*71.),v=6.5+3.*q,y=P.y*(.85+.5*q)+time*v+q*19.,r=floor(y),f=fract(y),w=max(fwidth(x),.001);
+a+=step(dense,h(c*1.7+r*13.+g*5.))*smoothstep(.5,.0,abs(fract(x)-.5)/max(.42,min(w,1.)))*smoothstep(0.,.12,f)*smoothstep(.9,.35,f)*(.25+.5*q)*min(1.,.8/w);}
+vec3 c=(moon*.15+vec3(1.,.82,.56)*tube.g*.030+vec3(1.,.58,.25)*spill.g*.05+lamp*.004+vec3(.6,.7,1.)*flash*.09)*a;
+if(drip>.5){float x=P.x/.076,k=floor(x),t=fract(time*(1.1+.7*h(k))+h(k+5.)),y0=2.70-4.9*t*t*.9,b=smoothstep(.055,.02,abs(fract(x)-.5)*max(1.,.02/max(fwidth(x),.001)))*smoothstep(.012+.13*t,.0,abs(P.y-y0))*step(.25,h(k*3.3+floor(time*(1.1+.7*h(k))+h(k+5.))));c+=b*(moon*.5+vec3(1.,.82,.56)*tube.g*.16+lamp*.05+vec3(.6,.7,1.)*flash*.3);}
+o=vec4(c*expo*.55,1.);}`
+  for (const [z, d, w, f, dr] of [[-1.92, .93, 5, 62, 1], [-3.4, .90, 16, 44, 0], [-6.2, .86, 26, 30, 0]]) { const m = new Mesh(quad(w, 7), glow(R, { dense: { value: d }, fine: { value: f }, drip: { value: dr } })); m.position.set(0, 2.6, z); add(m, 'rain' + z) }
+  const side = new Mesh(quad(9, 7), glow(R, { dense: { value: .90 }, fine: { value: 40 }, drip: { value: 0 } })); side.rotation.y = PI / 2; side.position.set(7.5, 2.4, -2); add(side, 'rainside')
   // the match: a stick, a flame that always faces him, and the box
   let s = stick(); forHut(s.material); forHut(s.head.material); add(s, 'stick'); s.head.layers.set(1)
   add(new Mesh(quad(.13, .17), glow('void main(){vec2 q=(T-vec2(.5,.36))*vec2(1.55,2.);float w=.05*sin(time*17.+q.y*9.)*max(0.,q.y);q.x+=w;float y=q.y+.12,b=.062*smoothstep(-.14,.02,q.y)*smoothstep(.46,.02,q.y)+.002,f=smoothstep(b*1.5,b*.35,abs(q.x))*step(-.14,q.y)*step(q.y,.46);vec3 c=mix(vec3(1.,.50,.10),vec3(1.,.90,.62),f*smoothstep(.36,.02,q.y))*f*2.2;c+=vec3(.08,.20,.9)*smoothstep(.05,.0,length(q-vec2(0.,-.10)))*.8;c+=vec3(1.,.44,.12)*exp(-dot(q,q)*13.)*.30*smoothstep(.5,.2,length(T-.5));o=vec4(c*lamp.r*.42,1.);}')), 'flame')
