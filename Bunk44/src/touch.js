@@ -171,7 +171,7 @@ export function penRest() { pen.on = false; pen.lay = true; letGo(0) }
 let writing = null
 /** Back at the roll, once he has read why it matters, the pencil is already in his hand with the rubber end down over Ravi's tick. */
 function offer() {
-  let want = G.phase === 'night' && !G.busy && !G.corrected && rig.at === 'book' && rig.t >= 1 && book.top === 1 && book.sheets[1]?.f < .05 && (G.reveal || G.read.has('faizal')) && !ptr?.h && !rubs
+  let want = G.phase === 'night' && !G.busy && !G.corrected && rig.at === 'book' && rig.t >= 1 && book.top === 1 && book.sheets[1]?.f < .05 && (G.reveal || G.read?.has('faizal')) && !ptr?.h && !rubs
   if (want && !pen.on) { let b = boxAt(5); pen.offer = pen.rub = true; pen.tu = b.x / PW + .02; pen.tv = b.y / PH + .03; pen.tup = .012; penHold() }
   else if (!want && pen.offer) { pen.offer = false; if (!ptr?.h) { pen.rub = false; penRest() } else if (!G.rubbing) { pen.on = pen.rub = false; pen.lay = true } }
 }

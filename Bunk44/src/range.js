@@ -8,12 +8,13 @@ import { rig, ST, look, reset as resetRig, turnTo, go, clamp, smooth } from './r
 import { play, level, hush, line, dread } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved } from './state'
-import { memory, caption, tip, untip, guideTo, titleCard, eyes, choose, answer } from './ui'
+import { memory, caption, tip, untip, guideTo, titleCard, eyes, choose, answer, white } from './ui'
 import { reach, drop } from './hand'
 import { fist, headOf } from './match'
 import { addTargets, touch, buzz } from './touch'
 import { speak, sergeant } from './speech'
 import { glare } from './glare'
+import { plank } from './rescue'
 const { random, hypot, min, max, PI, sin, abs } = Math
 const UP = V3(0, 1, 0), RAVI = [.2, 1.0, .15]
 export const E = {}   // what the player's hands are doing in here
@@ -96,7 +97,7 @@ export async function evening() {
   let there = loadHutNow(), slow = false; await titleCard('2145', 'Pulau Tekong, 1996. A night march. Ten minutes’ rest.', 3.6); there.then(v => { slow = v ? 'yes' : 'no' }); await until(() => slow, 14); if (slow !== 'yes') return
   warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.6 }); pose('lean'); light({ moon: .30, spill: .22 }); Object.assign(W.L, W.T); resetRig('hut')
   level('fan', 0, .1); level('zinc', 1, 1.2); level('water', .35, 1.2); level('rain', .7, 1); level('rainOut', 0, .1); level('night', .8, 1); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .9 })
-  await eyes(0, 1.8); await memory('My buddy Ravi and I told Sergeant we had to pee.', 3.2); await memory('Goh watched our rifles. We took the short cut to the hut, to smoke.', 4)
+  await eyes(0, 1.8); await memory('My buddy Ravi and I told Sergeant we had to pee.', 3.2); await memory('Goh watched the rifles and the machine gun. We took the short cut to the hut, to smoke.', 4.6)
   await ravi('h_light', .3)
   // a box of matches, and the dark
   H.box = true; for (let i = 0; i <= 12; i++) { H.boxK = i / 12; await wait(.03) } H.at.copy(headAt()); E.lit = false; holdMatch(); E.strike = true; let t = clock.now, hinted = false
@@ -169,6 +170,9 @@ const mine = () => { H.stick = 1; reach(() => { const d = V3(-.30, .95, .05).nor
 const home = () => { if (!rig.grab) turnTo(.19, .99, .20, 1.25) }
 async function flicker() { while (H.on && H.pose === 'sit' && W.T.tube) { await wait(5 + random() * 6); if (!W.T.tube) break; if (E.listening) continue; W.tubeF = .25; await wait(.07); W.tubeF = 1; await wait(.09); W.tubeF = .5; await wait(.05); W.tubeF = 1 } }
 
+/** What the lightning leaves in his eyes. It is all he sees where Ravi was, and when it goes there is only the drain. */
+async function blinded() { for (let t = 0; t < 3.2 && H.on; t += .03) { white(t < .3 ? t / .3 : t < 1.5 ? 1 : 1 - smooth((t - 1.5) / 1.7)); await wait(.03) } white(0) }
+
 async function run() {
   play('whistle', { at: [11, 1.5, -6], g: 1.3, ref: 4 }); caption('(A whistle, from the track.)', '', 2, 2); H.smile = 0; H.brow = -.6; H.glance = .65; await wait(1.1); if (!rig.grab) turnTo(4, 1.1, -5, 1.6)
   await sergeant('s_run', [11, 1.5, -6], .2, { g: 3, ref: 4, wet: .5 })
@@ -177,9 +181,11 @@ async function run() {
   await go('plank', 1.4); play('drag', { at: [4.2, 0, -2.3], g: .6, rate: 1.5 }); await go('across', 1.5)
   // the tree, the plank, and nothing to be seen
   strikeAt(1.2, false); play('thunder0', { at: [9, 5, -9], g: 1.3, ref: 5 }); for (const v of [3.2, 2.4, 2.9, 1.7]) { W.flash = v; await wait(.09) }
-  play('fall', { at: [4.1, -.6, -2.3], g: 1.7, ref: 2 }); caption('(Behind you, wood snaps.)', '', 2.4, 2); rig.shake = .5; buzz([30, 40, 60]); H.beamTo = 0; await wait(1.1)
-  E.voice = [4.1, -.7, -1.9]; await ravi('h_lee1', .6, { g: 2.4, ref: 1.8 }); guideTo('Drag to look back', null, { words: .3, secs: 3.4 }); const from = clock.now
-  await until(() => Math.abs(rig.ox) > 1.2, 2.6); if (Math.abs(rig.ox) > 1.2) await memory('I couldn’t see anything. Only white.', 1.9)
+  play('fall', { at: [4.1, -.6, -2.3], g: 1.7, ref: 2 }); caption('(Behind you, wood snaps.)', '', 2.4, 2); rig.shake = .5; buzz([30, 40, 60]); H.beamTo = 0; plank(true); await wait(1.1)
+  E.voice = [4.1, -.7, -1.9]; await ravi('h_lee1', .6, { g: 2.4, ref: 1.8 }); guideTo('Drag to look back', null, { words: .3, secs: 7 })
+  const drain = () => Math.cos(rig.yaw + rig.ox - Math.atan2(rig.p.x - 4.1, rig.p.z + 1.9)) > .45
+  await until(drain, 2.8); if (!drain() && (rig.grab || abs(rig.ox) > .5)) await until(drain, 3.6)   // still turning: let him finish
+  if (drain()) { untip(); blinded(); await memory('I couldn’t see anything. Only white.', 2.2) }
   await ravi('h_lee2', .7, { g: 2.7, ref: 1.8, wet: .5 }); untip()
   go('flee', 9); await memory('I heard him. Both times.', 2.6); await memory('I told myself it was only thunder. I told myself he was shouting at me to run.', 4.4); await memory('I was scared. So I ran.', 2.4)
   dread(.2, .6); await count()
@@ -206,7 +212,7 @@ async function count() {
   play('mud1', { at: [rig.p.x - .9, .1, rig.p.z - .1], g: 1 }); guideTo('Turn around', null, { words: .5 }); const behind = () => { const y = rig.yaw + rig.ox, want = Math.atan2(-(fig.ravi.x - rig.p.x), -(fig.ravi.z - rig.p.z)); return Math.cos(y - want) > .86 }
   if (!await until(behind, 5)) turnTo(fig.ravi.x, 1.45, fig.ravi.z, 1.5); await until(behind, 4); untip(); buzz([14, 60, 14]); fig.ravi.yaw = Math.atan2(rig.p.x - fig.ravi.x, rig.p.z - fig.ravi.z)
   H.beamAt.set(rig.p.x + .9, 1.75, rig.p.z - .5); H.beamAim.set(fig.ravi.x, 1.42, fig.ravi.z); H.beamTo = 1.1; await wait(.9); caption('(Ravi. Soaking wet. He reaches past you and takes the last rifle.)', '', 3.2, 0); play('cloth', { at: [fig.ravi.x, 1, fig.ravi.z], g: .8 }); play('clack', { at: [rig.p.x + .3, .6, rig.p.z], g: .8, rate: .8, delay: 1 }); await wait(2.9)
-  await sergeant('s_eight', S, .2, { ref: 3 }); hush(1, 1); await eyes(1, .8); crowd(false); obj.fig_ravi.layers.disable(1); fig.ravi.on = false; W.stay = false; glare.on = false; glare.k = 0; for (let i = 0; i < 8; i++) play('mud' + i % 3, { via: 'head', g: .6 - i * .05, delay: i * .26 }); leave(); await wait(1.4)
+  await sergeant('s_eight', S, .2, { ref: 3 }); hush(1, 1); await eyes(1, .8); crowd(false); obj.fig_ravi.layers.disable(1); fig.ravi.on = false; W.stay = false; glare.on = false; glare.k = 0; for (let i = 0; i < 8; i++) play('mud' + i % 3, { via: 'head', g: .6 - i * .05, delay: i * .26 }); leave(); await wait(.5); await memory('He’d made it across. I never asked him how.', 2.8)
 }
 export const quit = () => { crowd(false); if (H.on) leave() }
 /** What the hut wants of him, for the pause form. */

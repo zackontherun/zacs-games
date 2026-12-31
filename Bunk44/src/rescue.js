@@ -39,7 +39,7 @@ const facing = (x, z, k = .9) => { const y = rig.yaw + rig.ox; return cos(y - at
 // ---- the plank ------------------------------------------------------------
 let wood = null
 /** One board is gone. The other hangs off the far bank with its end in the water. */
-function plank(broken) {
+export function plank(broken) {
   const g = obj.staticD.geometry, p = g.attributes.position
   if (!wood) { wood = { p: p.array.slice(), i: [] }; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (x > 3.2 && x < 5.1 && y > .012 && y < .085 && z > -2.56 && z < -1.94) wood.i.push(i) } }
   for (const i of wood.i) {
@@ -182,7 +182,7 @@ async function stretcher() {
 /** Two torches on the road. One of them is waiting for somebody. */
 async function together() {
   H.medicOn = 0; H.medic = 0; H.handset = false; resetRig('outside'); hush(1, .8); level('zinc', .7, .6); level('water', .9, .8); stand(...BOY, -2.3); boy.bow = boy.bowTo = 1; boy.arm = boy.armTo = 0; Object.assign(glare, { on: true, x: -2.6, y: 1.45, z: -4.3 }); glare.k = 1; night({ moon: .5 }); H.beamTo = .9
-  await eyes(0, 1.2); await memory('They carried Ravi to the jeep. The boy was still standing in the rain.', 3.4); const S = [-2.5, 1.55, -4.2]; await sergeant('s_rahim', S, 1.1, { g: 2, ref: 2.2 }); boy.bowTo = 0; await wait(1.8); await sergeant('s_together', S, 1.2, { g: 2, ref: 2.2 })
+  await eyes(0, 1.2); await memory('They carried Ravi to the Land Rover. The boy was still standing in the rain.', 3.4); const S = [-2.5, 1.55, -4.2]; await sergeant('s_rahim', S, 1.1, { g: 2, ref: 2.2 }); boy.bowTo = 0; await wait(1.8); await sergeant('s_together', S, 1.2, { g: 2, ref: 2.2 })
   await turnHim(atan2(-2.4 - fig.it.x, -4.2 - fig.it.z), 1.6); let gone = false; (async () => { for (let i = 0; !gone; i++) { play('mud' + i % 3, { at: [fig.it.x, .1, fig.it.z], g: .9 }); await wait(.62) } })()
   for (let t = 0; t < 6.5; t += .03) { fig.it.x -= .03 * .52; fig.it.z -= .03 * .20; fig.it.y = .012 * abs(sin(t * 5)); if (t > 2) { glare.x -= .03 * .56; glare.z -= .03 * .2; glare.y = 1.45 + .04 * sin(t * 5) } if (t > 4.6 && !R.dark) { R.dark = true; eyes(1, 1.8) } await wait(.03) } gone = true; await wait(.3)
 }
@@ -209,14 +209,14 @@ async function jeep() {
   car || buildCar(); car.visible = true; hush(.5, .6); level('zinc', .4, .6); level('water', 0, .6); lamp(false); H.beam = 0; H.expo = 2.6; night({ moon: .2, spill: 0, amb: .7 }); glare.on = false; glare.k = 0; resetRig('jeep'); boy.bow = boy.bowTo = .15; stand(60.05, -1.42, .9, { y: -.40, gain: .4, lit: .5 }); let on = true, gone = false, pass = 0
   ;(async () => { while (on) { play('jeep', { via: 'head', g: .85 }); await wait(3.6) } })(); (async () => { while (on) { rig.shake = max(rig.shake, .05 + random() * .07); await wait(.35 + random() * .5) } })()
   const all = v => { for (const m of [car.view, car.cloth, car.seat, car.bed]) m.uniforms.pass.value = v }, sweep = async (k = 1) => { for (let t = 0; t <= 1; t += .022) { pass = k * sin(t * PI) ** 2; all(pass); car.view.uniforms.lx.value = -.1 + 1.2 * t; H.beamAt.set(58.7 + 2.7 * t, 1.75, -.55); H.beamAim.set(60.05, 1.12, -1.42); H.beam = H.beamTo = pass * .8; await wait(.03) } all(0); H.beam = H.beamTo = 0 }
-  car.seat.uniforms.wetk.value = 0; await eyes(0, 1.2); memory('In the jeep, nobody said anything.', 3); await sweep(); await wait(1.2); turnHim(1.6, 3); await sweep(); await wait(.6)
+  car.seat.uniforms.wetk.value = 0; await eyes(0, 1.2); memory('On the way back, nobody said anything.', 3); await sweep(); await wait(1.2); turnHim(1.6, 3); await sweep(); await wait(.6)
   await memory('The medical centre was past our bunk.', 2.8); fig.it.on = false; car.seat.uniforms.wetk.value = 1; play('drip', { at: [60, .6, -1.3], g: 1 }); await sweep(1.1); play('drip', { at: [60, .6, -1.3], g: 1 }); await memory('When I looked at him again, his seat was empty. And wet.', 3.6); await eyes(1, 1.4); on = false; car.visible = false; await wait(.4)
 }
 
 // ---- too late ------------------------------------------------------------------
 async function tooLate() {
   await memory('It was cold.', 2.2); level('night', .1, 1); const S = [.6, 1.6, -1.6]; await sergeant('s_there', S, .4, { ref: 2 }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); await wait(1.4); await memory('I couldn’t say it.', 2.8)
-  await memory('The medic held his wrist for a long time. Then he took off his beret.', 4); drop()
+  await memory('The medic held his wrist for a long time. Then he took off his cap.', 4); drop()
   // his other hand
   const w = otherHand(true), at = w ? w.at.clone() : V3(.117, .112, 1.107), back = w ? w.arm.clone() : V3(.62, .42, .62).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize(); if (w) Object.assign(ST.other, { p: [at.x - .10, .74, at.z - .46], at: [at.x - .055, at.y - .02, at.z - .05] }); let palm = PI * .94; if (w) { const c = V3(...ST.other.p).sub(at), u = c.addScaledVector(back, -c.dot(back)).normalize().negate(); palm = atan2(V3(0, 0, 0).crossVectors(top, u).dot(back), top.dot(u)) } const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
   const g = obj.ravi_slump.geometry; g.setDrawRange(0, g.parts[1]); Object.assign(fist, { on: true, k: 1, open: 0, bare: false, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); H.beamTo = .5; go('other', 1.6); await memory('His other hand was shut.', 2.6); for (let k = 1; k <= 26; k++) { turn(palm * smooth(k / 26)); await wait(.03) }

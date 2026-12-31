@@ -38,7 +38,7 @@ function form(title, right, holes = true) {
   write(g, title, 56, 122, 40, 'form', '#22262c'); write(g, right, 56, 164, 25, 'form', '#3b3f45'); rule(g, 50, 182, W - 50, 182, 4); return [c, g]
 }
 export function roll(ticks = [], morning = false) {
-  let [c, g] = form('ROLL CALL', 'BUNK 44    A COY    INF TRG DEPOT, P. TEKONG')
+  let [c, g] = form('ROLL CALL', 'BUNK 44    A COY    PULAU TEKONG')
   write(g, 'DATE', 56, 232, 24, 'form', '#3b3f45'); write(g, morning ? '31 Aug 96' : '30 Aug 96', 134, 232, 36); write(g, morning ? 'MORNING' : 'NIGHT', 454, 232, 24, 'form', '#3b3f45'); if (!morning) write(g, 'Sun 1 Sep: home!', 316, 280, 32, 'lee', PENCIL); write(g, morning ? '0600 h' : '2230 h', 582, 232, 36)
   write(g, 'S/N   RECRUIT', 56, 282, 23, 'form', '#3b3f45'); write(g, 'PRESENT', 596, 282, 23, 'form', '#3b3f45')
   NAMES.forEach((n, i) => { rule(g, 50, row(i) + 18, W - 50, row(i) + 18, 1.5, 'rgba(40,50,60,.35)'); write(g, i + 1 + '', 66, row(i), 29, 'form', '#22262c'); write(g, 'REC ' + n, 126, row(i), 29, 'form', '#22262c'); g.strokeStyle = 'rgba(40,50,60,.7)'; g.lineWidth = 2.5; g.strokeRect(630, row(i) - 32, 40, 40) })

@@ -6,14 +6,14 @@
 - **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It has every line, every choice and all five endings. Older notes are in the git history.
 - **What is built:** the whole story: the range hut, roll call, looking around the bunk, the phone call, the truth, the rescue and all five endings. **Next:** fixes from the owner's playtest on an iPhone.
 - **The rescue** starts at `goBack()` in `story.js` and lives in `rescue.js`. `G.late` decides whether Ravi is alive; `G.knows` means the player already solved the matches on the phone, so nobody explains them again.
-- **One rule carries the story.** Rahim gets the place of anybody whose buddy says "he's here" before he looks. He knows what was said out loud and nothing else. The two matches are the one thing nobody said out loud. The game never explains this.
+- **One rule carries the story.** Rahim gets the place of anybody whose buddy says "he's here" before he looks. He knows what was said out loud and nothing else. The two matches are the one thing nobody said out loud. Rahim says the rule once, after his own face shows: "You said he's here. So I came."
 - **Edit `src/`, never `night.js`.** `npm ci && npm run build` writes `night.js`; commit both. Plain static files, no server.
 
 | File | What it holds |
 |---|---|
 | `src/range.js` | Friday at the hut, up to the headcount |
 | `src/story.js` | the bunk, the phone, the truth, and all five endings |
-| `src/rescue.js` | walking back to the hut, finding Ravi, the matches, the stretcher, the jeep |
+| `src/rescue.js` | walking back to the hut, finding Ravi, the matches, the stretcher, the Land Rover |
 | `src/folk.js`, `src/body.js` | Ravi and Rahim: their bones and every pose |
 | `src/boy.js` | how far Rahim's head is lowered and where he points |
 | `src/him.js` | whoever is in Ravi's bed: where he is, what he looks at, and never moving while you can see him |
@@ -34,7 +34,7 @@
 
 ## Sound
 - **Where things sound from.** `inRoom('bunk' | 'hut')` changes the echo, both cut from Hold the Lift (`assets/rooms.mp3`). `water` is the drain, `third` and `handle` the old door, `sag` his bed.
-- **Voices come first.** `duck()` turns rain, fan and night down to less than half while anybody speaks.
+- **Voices come first.** `duck()` turns rain, fan and night down to about a quarter while anybody speaks. `play()` also gives every voice that isn't on the phone more of the range that a phone's own speaker carries, and less echo.
 - **After any change to a line,** record it again, and have a speech-to-text tool read every take back against `src/lines.js`. A take is only good for the words it was made from.
 - **No sound at all?** `audible()` in `audio.js` and `shown()` in `ui.js` show every caption while the game is muted, still loading or can't play, and leave the setting alone. During the call a caption gives only the place ("Next to you", "On the phone"), never a name.
 

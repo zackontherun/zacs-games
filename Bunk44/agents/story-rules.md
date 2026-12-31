@@ -1,6 +1,6 @@
 # Story rules
 
-The game never explains these. Check every change to the script against them. If a scare breaks a rule, change the scare.
+The game never explains these, except for rule 2, which Rahim says once when his own face shows. Check every change to the script against them. If a scare breaks a rule, change the scare.
 
 **Don't give this file to the cold reader, the plot-hole hunter or the playtester.** They have to find out what the game itself makes clear.
 

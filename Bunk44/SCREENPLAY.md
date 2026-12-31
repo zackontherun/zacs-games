@@ -7,7 +7,7 @@ How to read this. **Name:** is spoken out loud. *Italics* are Lee's own thoughts
 [Rain. Two recruits in ponchos under the roof of a small hut behind the firing range. A sign: RANGE CLOSED. NEXT FIRING MONDAY.]
 
 *Pulau Tekong, 1996. A night march. Ten minutes' rest.*
-*My buddy Ravi and I told Sergeant we had to pee. He said, stay where I can see your torch. Goh watched our rifles. We took the short cut to the hut, to smoke.*
+*My buddy Ravi and I told Sergeant we had to pee. He said, stay where I can see your torch. Goh watched the rifles and the machine gun. We took the short cut to the hut, to smoke.*
 
 YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
 [In the match light: an old field telephone on the wall. One wire goes out into the dark. The label says BUNK 44.]
@@ -71,6 +71,7 @@ YOU: answer him.
 YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches past you and picks up the last rifle.]
 [Sergeant shines his torch on Ravi's face.]
 **Sergeant:** Eight! Go, go, go!
+*He'd made it across. I never asked him how.*
 
 ## 2. 2230, Bunk 44
 
@@ -112,7 +113,7 @@ YOU: turn around. [Ravi is standing right behind you. Soaking wet. He reaches pa
 
 [You're in your bunk, above his. From up here you can see the desk, the lamp and the phone. It rings. The label says RANGE HUT. The range is closed.]
 **Ravi, below you:** You sleep lah. I take.
-YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he walks to the desk and stands with his back to you, and listens for a long time. **Ravi:** Bunk 44. Everybody's here. **Lee:** Who was it? **Ravi:** Wrong number. At 0020 it rings again, and you can choose again. Pick it up, and it's the second call below. Let him take it again, and it's ending E.)
+YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he walks to the desk and stands with his back to you, and listens for a long time. **Ravi:** Bunk 44. Everybody's here. **Lee:** Who was it? **Ravi:** Wrong number. At 0020 it rings again, and you can choose again. Pick it up, and it's the second call below, with other words. **On the phone:** Lee. It's Ravi. I'm at the hut. Got a lot of blood. **On the phone:** Just now, the one who answered. That's not me. Don't put down, can? Let him take it again, and it's ending E.)
 
 **Lee:** Bunk 44.
 **On the phone:** Lee? Lee! Come out here, faster! Bring the medic! It's Ravi! I'm at the hut!
@@ -154,11 +155,12 @@ You choose what to ask. With every question, the one on the phone sounds weaker.
 [If you wait too long, a wet hand closes over yours and puts the phone down.]
 
 - **Your match.** It isn't one of the questions. It's on the desk, beside the phone. YOU: pick it up. **Lee:** Where's your match? **Next to you:** The short one? Drop already, in the water. **On the phone:** In my pocket. ...It's long. **Lee:** Cannot be. I pulled the long one. **On the phone:** Both also long. I never broke any. You carried my gun the whole day. If I say you go first, you sure don't want.
+*I never heard it break.* (It's true. In scene 1 nothing snaps.)
 **Lee:** He says both matches were long.
 [Ravi stops moving. Even the dripping stops.]
 **Next to you:** How would he know that?
 **Lee:** How would you not know?
-[He looks at you for a long time. **Next to you, very quietly:** Don't tell Sergeant. Please. Now you can't put the phone down or pull the wire. You know.]
+[He looks at you for a long time. **Next to you, very quietly:** Don't tell Sergeant. Please. I don't want to go out again. Now you can't put the phone down or pull the wire. You know.]
 
 Sunday and the gun prove nothing, because he heard all of that at the hut. The plank could go either way. The shoulder and the tart make you wonder. Only the match can't be explained. The game never says so.
 
@@ -180,13 +182,14 @@ YOU: tell him.
 (If you're late, Ravi doesn't answer any more. **Lee:** Ravi? ...Ravi? [Only rain.] *Somebody shouted, here. This time it was me.*)
 
 [Sergeant and the medic run in.]
-**Sergeant:** Medic, start the jeep! Range road, all the way round! Lee, who's out there?
+**Sergeant:** Medic, start the Land Rover! Range road, all the way round! Who's out there?
 **Ravi, next to you:** Nobody, Sergeant. He had a bad dream.
 [Sergeant's torch stops on Ravi's face. Then it goes to the phone in your hand. Then back.]
 **Sergeant:** ...Lee. At the track. You looked first, or you said first?
 YOU: tell him.
 **Lee:** I said first, Sergeant. Then I looked. He's not here. He's at the hut.
-[Tan screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, in an old uniform, soaking wet.]
+[Tan screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, soaking wet. The name on his uniform is RAHIM.]
+**The boy:** You said he's here. So I came.
 **The boy:** Don't make me go out again. It's so cold. Nobody came back for me.
 [Sergeant knows him.]
 **Sergeant:** ...Rahim. I know. I was supposed to.
@@ -197,7 +200,7 @@ YOU: tell him.
 
 ## 5. The range hut
 
-[0005. The range road, in heavy rain. The jeep's headlights point the other way, so you only have your torch. The medic is still getting the stretcher.]
+[0005. The range road, in heavy rain. The Land Rover's headlights point the other way, so you only have your torch. The medic is still getting the stretcher.]
 **Sergeant:** Lee, you know the way. Go! I'm right behind you.
 YOU: tap ahead to walk. Look around with the torch.
 [Lightning. Somebody is standing beside the hut.]
@@ -232,18 +235,18 @@ YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him
 **Ravi:** You wash the plates. All the plates.
 **Medic:** Okay. One, two, three. Lift.
 
-*They carried Ravi to the jeep. The boy was still standing in the rain.*
+*They carried Ravi to the Land Rover. The boy was still standing in the rain.*
 **Sergeant:** Rahim.
 [The boy looks up.]
 **Sergeant:** This time we go back together.
 [He walks after Sergeant's light.]
 
-[The jeep. The boy sits opposite you, looking out at the rain. When a light passes, you can see his face.]
-*In the jeep, nobody said anything.*
+[The Land Rover. The boy sits opposite you, looking out at the rain. When a light passes, you can see his face.]
+*On the way back, nobody said anything.*
 *The medical centre was past our bunk.*
 *When I looked at him again, his seat was empty. And wet.*
 
-(If you're late, it's 0035, and nobody is answering the phone. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *It was cold.* **Sergeant:** Lee! He's there or not? You can press the answer. *I couldn't say it.* *The medic held his wrist for a long time. Then he took off his beret.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
+(If you're late, it's 0035, and nobody is answering the phone. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *It was cold.* **Sergeant:** Lee! He's there or not? You can press the answer. *I couldn't say it.* *The medic held his wrist for a long time. Then he took off his cap.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
 
 ## 6. Endings
 
@@ -296,8 +299,9 @@ YOU: say it.
 *The rain stopped.* (If you were looking away: *When I looked again, there was nobody there.*)
 End card: *He went back for his buddy after nine years. I went back for mine after nearly three hours. Both of us were late.*
 
-**D. Nobody went looking** (you put the phone down both times)
+**D. Nobody went looking** (you put the phone down both times, or let him take the first call and put the second one down)
 *In the morning I told Tan a ghost called me. He laughed. Ravi laughed also. So I told myself I'd been right.*
+*On Saturday everybody went home. Ravi too.*
 [Monday. The bunk. Ravi's bed is empty, and it's soaking wet. Sergeant is sitting on it.]
 **Sergeant:** They opened the range just now. They found Ravi in the hut. The phone was still in his hand.
 **Sergeant:** The medic thinks he died early Saturday morning.

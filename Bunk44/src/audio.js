@@ -46,7 +46,7 @@ function impulse(d, k, f) { let n = ctx.sampleRate * d | 0, b = ctx.createBuffer
 function spot(at, ref = 1.1, roll = 1.15) { let p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = roll; set(p, at); return p }
 const set = (p, [x, y, z]) => { if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z } else p.setPosition(x, y, z) }
 /** Rain, fan and night step back while somebody is speaking, and come in again behind him. */
-function duck(wait, len) { const t = ctx.currentTime + wait; for (const g of [bed.gain, bedOut.gain]) { g.cancelScheduledValues(t); g.setTargetAtTime(.45, t, .07); g.setTargetAtTime(1, t + len, .45) } }
+function duck(wait, len) { const t = ctx.currentTime + wait; for (const g of [bed.gain, bedOut.gain]) { g.cancelScheduledValues(t); g.setTargetAtTime(.28, t, .07); g.setTargetAtTime(1, t + len, .45) } }
 /** place(name, {at, g, rate, via: 'out' | 'phone' | 'head', wet, lp, delay}) -> { len, stop, move } */
 /** Reshaped from Hold the Lift: [clips to go round, loudness beside the old one, the old one]. The old wet steps were too low for a phone to play. */
 const AGAIN = { step: [['wet0', 'wet1', 'wet2', 'wet3'], .6, 'step0'], drip: [['drip0', 'drip1', 'drip2', 'drip3'], .8, 'drip'], mine: [['my0', 'my1', 'my2', 'my3'], .5, 'sandal', .3], inhale: [['inhale'], .8, 'gasp'], lid_off: [['lid_off'], .6, 'tap'], lid_on: [['lid_on'], .6, 'tap'], handle: [['handle'], .9, 'rattle'], third: [['third'], 1, 'doorold'], sag: [['sag'], 1.2, 'bed2'] }
@@ -55,11 +55,12 @@ export function play(name, o = {}) {
   const again = AGAIN[name === 'step0' || name === 'step1' ? 'step' : name]
   if (again) { if (buf.lift) { name = again[0][turn++ % again[0].length]; o = { ...o, g: (o.g ?? 1) * again[1] } } else { name = again[2]; o = { ...o, g: (o.g ?? 1) * (again[3] || 1) } } }
   let c = CLIPS[name], len = c ? c[2] / (o.rate || 1) : 0, off = { len, stop() {}, move() {}, gain() {} }; if (!ctx || !c || !buf[SPRITES[c[0]]]) return off
-  let s = ctx.createBufferSource(), g = ctx.createGain(), n = g, p, t = ctx.currentTime + (o.delay || 0) + .003; s.buffer = buf[SPRITES[c[0]]]; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g)
+  const talk = !c[0] && name !== 'jeep'; let s = ctx.createBufferSource(), g = ctx.createGain(), n = g, p, t = ctx.currentTime + (o.delay || 0) + .003; s.buffer = buf[SPRITES[c[0]]]; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g)
   if (o.lp) { let f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; g.connect(f); n = f }
+  else if (talk && o.via !== 'phone') { let f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2400; f.Q.value = .7; f.gain.value = 5; g.connect(f); n = f }   // the part of a voice that a phone's own speaker carries
   if (o.at) { p = spot(o.at, o.ref, o.roll); n.connect(p); n = p }
-  if (o.via === 'phone') n.connect(phoneIn); else if (o.via === 'out') n.connect(out); else { n.connect(dry); let w = o.wet ?? (o.via === 'head' ? 0 : .5); if (w) { let q = ctx.createGain(); q.gain.value = w; (o.at ? p : n).connect(q); q.connect(room) } }
-  if (!c[0]) { first('voice'); if (!o.faint) duck(o.delay || 0, len) }
+  if (o.via === 'phone') n.connect(phoneIn); else if (o.via === 'out') n.connect(out); else { n.connect(dry); let w = (o.wet ?? (o.via === 'head' ? 0 : .5)) * (talk ? .6 : 1); if (w) { let q = ctx.createGain(); q.gain.value = w; (o.at ? p : n).connect(q); q.connect(room) } }
+  if (!c[0]) { if (talk) first('voice'); if (!o.faint) duck(o.delay || 0, len) }
   s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; // Read a short window from the voice sprite, before spatial effects or volume.
   // Only Ravi's seated lines need the envelope. Keep one scratch buffer per line.
   if (o.face && s.buffer.copyFromChannel) {

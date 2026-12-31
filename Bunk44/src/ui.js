@@ -28,16 +28,21 @@ let tapped = -9; addEventListener('pointerup', () => { tapped = clock.now }, tru
 export const passing = s => { const t = clock.now; return known() ? until(() => tapped > t + .35, s) : wait(s) }
 /** A voice that is cut off takes its words with it. */
 export const uncaption = () => { capEnd = 0; cap.className = '' }
-export function tip(text, secs = 6) { lead = null; glint.hidden = true; hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
+const veil = $('#white')
+/** A light still in your eyes: 1 is nothing but white. Softer when he asked for no flashes. */
+export const white = k => { veil.style.opacity = k * (saved.sway ? .97 : .7) }
+/** Asked to turn round, he turns faster. */
+const turning = t => { rig.quick = /^(Turn around|Drag to look b)/.test(t) ? 2.5 : 1 }
+export function tip(text, secs = 6) { lead = null; turning(text); glint.hidden = true; hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
 const glint = $('#glint'); let lead = null
 /** Something to do. First a glint on the thing itself, then, if nobody has found it, a few words. Whoever tried and missed gets the words at once.
  *  at: a place in the room, or a function that knows it. */
-export function guideTo(text, at, { first = .5, words = 2.4, secs = Infinity } = {}) { untip(); lead = { text, at, glintAt: clock.now + first, wordsAt: clock.now + words, end: clock.now + secs } }
+export function guideTo(text, at, { first = .5, words = 2.4, secs = Infinity } = {}) { untip(); turning(text); lead = { text, at, glintAt: clock.now + first, wordsAt: clock.now + words, end: clock.now + secs } }
 /** What he is being asked to do right now, for the test log. */
 export const meant = () => lead?.text || hint.className && hint.textContent || null
 /** He touched something else. Say it now, and point again. */
 export function missed() { if (lead) { lead.glintAt = lead.wordsAt = clock.now } }
-export const untip = () => { hintEnd = 0; hint.className = ''; lead = null; glint.hidden = true }
+export const untip = () => { hintEnd = 0; rig.quick = 1; hint.className = ''; lead = null; glint.hidden = true }
 function guide() {
   if (!lead) return
   if (clock.now > lead.end) { untip(); return }
@@ -72,10 +77,10 @@ export function updateUi(dt) {
   guide()
   // a long line pushes the instruction up instead of running under it
   const tall = cap.className ? cap.offsetHeight : 0; if (tall !== updateUi.tall) { updateUi.tall = tall; document.documentElement.style.setProperty('--cap', tall + 'px') }
-  if (clock.now > hintEnd) hint.className = ''
+  if (clock.now > hintEnd) { hint.className = ''; if (!lead) rig.quick = 1 }
   if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }
 }
-export const clearUi = () => { waiting = null; $('#say').hidden = true; document.documentElement.style.setProperty('--say', '0px'); glint.hidden = true; lead = null; cap.className = hint.className = card.className = ''; lid = null }
+export const clearUi = () => { waiting = null; $('#say').hidden = true; document.documentElement.style.setProperty('--say', '0px'); glint.hidden = true; lead = null; cap.className = hint.className = card.className = ''; lid = null; veil.style.opacity = 0 }
 // ---- what Lee can say or do ------------------------------------------------
 const say = $('#say'); let waiting = null
 /** list: { t: the words, id, act: true for something he does }. Resolves with the id. The night goes on while it is up. */

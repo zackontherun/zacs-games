@@ -46,7 +46,7 @@ export const ST = {
   leaving: { p: [6.45, 1.50, -1.95], at: [4.25, .16, -2.24], look: [.3, .3, .3], hut: 1 },
   leavingOn: { p: [7.35, 1.52, -1.80], at: [4.25, .20, -2.24], look: [.3, .3, .3], hut: 1 },
   plank: { p: [4.15, 1.58, -2.25], at: [9, .9, -2.7], look: [.5, .5, .5], hut: 1 },
-  across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [.5, .5, .5], hut: 1 },
+  across: { p: [6.3, 1.55, -2.45], at: [12, 1.2, -4.5], look: [9, .7, .9], hut: 1 },   // he may turn right round here: Ravi is shouting
   edge: { p: [4.80, .46, -1.78], at: [4.03, -.58, -1.76], look: [.45, .5, .35], hut: 1, mid: [6.0, 1.35, -1.9] },
   back: { p: [1.10, 1.52, -2.3], at: [.35, .9, 1.4], look: [9, .8, 1], hut: 1 }, found: { p: [.68, .55, .24], at: [.43, .36, .97], look: [.6, .8, .5], hut: 1, mid: [1.35, 1.35, -.9] },
   upper: { p: [.42, 1.71, .94], at: [2.08, 1.50, 2.55], look: [.6, .5, .5] },
@@ -66,7 +66,7 @@ export const ST = {
   sill: { p: [.10, .98, .62], at: [-.20, .40, -.42], look: [.6, .7, .5] },   // down on one knee, at our own door
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
-export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0, looked: -9, trip: 0 }
+export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0, looked: -9, trip: 0, quick: 1 }
 const near = (a, b) => { let d = (a - b) % (2 * PI); return b + (d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d) }
 /** Resolves true on arrival, false if he turned to go somewhere else on the way. */
 export function go(name, dur) {
@@ -82,7 +82,7 @@ export function go(name, dur) {
 // Coalesced moves on a phone must travel exactly as far as the same drag at 120 Hz.
 export function look(dx, dy) {
   const scale = 1.62 / Math.max(480, innerHeight)
-  rig.ox += dx * scale
+  rig.ox += dx * scale * rig.quick   // half a turn in one or two swipes, when half a turn is what was asked for
   rig.oy += dy * scale * .8
   rig.vx = clamp(dx * scale, -.039, .039) // a slight lean while turning
   rig.looked = rig.phase; if (rig.glance?.on) rig.glance = null
