@@ -3,6 +3,7 @@ import { Mesh, MeshBasicMaterial, CanvasTexture, Group, Vector3, Quaternion, Mat
 import { scene, cam, U, obj, pics, mat, skyMat, flatMat, quad, geometry, place, canvas } from './gfx'
 import * as paper from './paper'
 import { clamp, smooth, mix, rig } from './rig'
+import { saved } from './state'
 import { hand } from './hand'
 const { sin, cos, PI, abs, min, max, exp, atan2, hypot } = Math
 export const V = (x, y, z) => new Vector3(x, y, z)
@@ -97,12 +98,19 @@ const tq = new Quaternion(), tp = V(), m4 = new Matrix4(), bx = V(), by = V(), b
 const frame = (q, x, y, z) => { bx.copy(x).normalize(); by.copy(y).addScaledVector(bx, -y.dot(bx)).normalize(); bz.crossVectors(bx, by); return q.setFromRotationMatrix(m4.makeBasis(bx, by, bz)) }
 export const fig = { it: { on: false, x: 0, z: -1, yaw: 0 }, ravi: { on: false, x: 0, z: -1, yaw: 0 } }
 let time = 0
+/** Lightning and bad tubes, as the player asked for them. Gentle: one slow swell for a whole strike, and nothing that flickers. */
+const soft = { hold: 0, k: 0, tube: 1 }
+function storm(dt) {
+  const raw = W.flash || 0; W.flash = raw * exp(-dt * 7); soft.hold = max(raw, soft.hold * exp(-dt * 1.9))
+  const to = min(soft.hold, 1.4) * .34; soft.k += (to - soft.k) * (1 - exp(-dt * (to > soft.k ? 5 : 2))); soft.tube += ((W.tubeF ?? 1) - soft.tube) * (1 - exp(-dt * 3))
+  return U.flash.value = saved.sway ? raw : soft.k
+}
 export function update(dt, t) {
   time += dt; U.time.value = time
   for (let k in W.L) W.L[k] += (W.T[k] - W.L[k]) * (1 - exp(-dt * (k === 'spill' ? 9 : 5)))
-  let L = W.L, hum = 1 - .05 * (sin(time * 31) > .93 ? 1 : 0) - .02 * sin(time * 7.3), f = W.flicker > 0 ? (sin(time * 43) + sin(time * 71) > .1 ? 1 : .12) : 1; W.flicker = max(0, W.flicker - dt)
-  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).lerp(tp.set(1, .80, .58), W.dawn).multiplyScalar(L.corr * hum * (W.corrF ?? 1) * (W.dip > 0 ? .03 : 1)); W.dip = max(0, (W.dip || 0) - dt); let fl = U.flash.value; U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * (W.hut ? .25 : 5)); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (W.tubeF ?? 1)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
-  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.away.value.set(max(0, L.corr) * hum * (W.midF ?? 1) * (W.dip > 0 ? .03 : 1), max(0, L.corr) * hum * (W.farF ?? 1) * (W.dip > 0 ? .03 : 1), smooth(abs(W.door) / 1.2)); U.gap.value = L.corr * .95 * hum * (1 - smooth(W.door * 3)); U.flash.value *= exp(-dt * 7)
+  let L = W.L, hum = 1 - .05 * (sin(time * 31) > .93 ? 1 : 0) - .02 * sin(time * 7.3), f = W.flicker > 0 ? !saved.sway ? .6 : (sin(time * 43) + sin(time * 71) > .1 ? 1 : .12) : 1; W.flicker = max(0, W.flicker - dt)
+  U.lamp.value.set(...TINT.lamp).multiplyScalar(L.lamp * (1 + .012 * sin(time * 13)) * f); U.corr.value.set(...TINT.corr).lerp(tp.set(1, .80, .58), W.dawn).multiplyScalar(L.corr * hum * (W.corrF ?? 1) * (W.dip > 0 ? .03 : 1)); W.dip = max(0, (W.dip || 0) - dt); let fl = storm(dt); U.moon.value.set(...TINT.moon).lerp(tp.set(1, .93, .82), W.dawn).multiplyScalar(L.moon + fl * (W.hut ? .25 : 5)); U.tube.value.set(...TINT.tube).multiplyScalar(L.tube * (saved.sway ? W.tubeF ?? 1 : soft.tube)); U.spill.value.set(...TINT.spill).multiplyScalar(L.spill * hum)
+  U.amb.value.set(.010, .013, .019).multiplyScalar(L.amb).addScaledVector(U.moon.value, .012); U.dawn.value = W.dawn; U.away.value.set(max(0, L.corr) * hum * (W.midF ?? 1) * (W.dip > 0 ? .03 : 1), max(0, L.corr) * hum * (W.farF ?? 1) * (W.dip > 0 ? .03 : 1), smooth(abs(W.door) / 1.2)); U.gap.value = L.corr * .95 * hum * (1 - smooth(W.door * 3));
   // the eye opens up away from the lamp
   let fx = -sin(cam.rotation.y) * cos(cam.rotation.x), fz = -cos(cam.rotation.y) * cos(cam.rotation.x), dx = 1.35 - cam.position.x, dz = .25 - cam.position.z, dl = hypot(dx, dz), see = smooth(((fx * dx + fz * dz) / dl - .35) / .5) * smooth((3.2 - dl) / 2) * min(1, L.lamp); see = max(see, smooth(-cam.rotation.x * 1.4 - .5) * (dl < 1 ? 1 : 0), min(1, L.tube), min(1, L.spill * 1.4) * (rig.at === 'open' ? .85 : .7), W.torch && W.torchOn ? .55 : 0)
   if (cam.position.z < -.1) see = .30 + .55 * min(1, cam.position.x > -3.6 ? W.corrF ?? 1 : cam.position.x > -9 ? W.midF ?? 1 : W.farF ?? 1)   // outside, the tubes set the eye

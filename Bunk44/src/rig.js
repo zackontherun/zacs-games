@@ -1,6 +1,7 @@
 // The player's body: where he stands, how he turns his head, breathing, walking, leaning.
 import { Vector3 } from 'three'
 import { cam, U } from './gfx'
+import { saved } from './state'
 const { sin, cos, PI, abs, min, max, exp, hypot, atan2, asin, sqrt } = Math
 export const clamp = (x, a = 0, b = 1) => max(a, min(b, x)), smooth = x => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k
 // p: eye position, at: what he faces, look: how far the head turns [yaw, up, down], lean stations return to their parent
@@ -65,7 +66,7 @@ export const ST = {
   sill: { p: [.10, .98, .62], at: [-.20, .40, -.42], look: [.6, .7, .5] },   // down on one knee, at our own door
 }
 const yawOf = s => atan2(-(s.at[0] - s.p[0]), -(s.at[2] - s.p[2])), pitOf = s => { let d = [0, 1, 2].map(i => s.at[i] - s.p[i]); return asin(d[1] / hypot(...d)) }
-export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0 }
+export const rig = { at: 'cover', p: new Vector3(...ST.cover.p), yaw: yawOf(ST.cover), pitch: pitOf(ST.cover), fov: 0, ox: 0, oy: 0, vx: 0, vy: 0, from: null, t: 1, dur: 1, roll: 0, rollTo: 0, shake: 0, jolt: 0, breath: 1, bob: 0, phase: 0, steps: null, onStep: null, onArrive: null, grab: false, extra: new Vector3(), lock: 0, stepped: 0, looked: -9, trip: 0 }
 const near = (a, b) => { let d = (a - b) % (2 * PI); return b + (d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d) }
 /** Resolves true on arrival, false if he turned to go somewhere else on the way. */
 export function go(name, dur) {
@@ -74,7 +75,7 @@ export function go(name, dur) {
   rig.from = { a, b, yaw, pitch: rig.pitch + rig.oy, y1, p1: pitOf(s), mid: null, d, fov: rig.fov, f1: s.fov || 0 }
   if (s.hut) { if (s.mid) rig.from.mid = new Vector3(...s.mid) } else if ((a.z < -.3) !== (b.z < -.3)) rig.from.mid = new Vector3(.15, 1.52, -.2)   // through the doorway, not through the wall
   else if (d > 1.15 && a.z > -.3) { let m = a.clone().lerp(b, .5); m.x = mix(m.x, .1, max(a.z, b.z) > 1.9 ? .9 : .25); m.y = max(a.y, b.y, 1.5); rig.from.mid = m }
-  rig.dur = dur || clamp(.55 + d * .62, .6, s.out ? 3.6 : 3); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
+  rig.trip++; rig.dur = dur || clamp(.55 + d * .62, .6, s.out ? 3.6 : 3); if (!saved.sway) rig.dur = max(rig.dur, 1.1); rig.t = 0; rig.at = name; rig.ox = rig.oy = rig.vx = rig.vy = 0; rig.stepped = 0
   rig.onArrive?.(false); return new Promise(ok => rig.onArrive = ok)   // whoever was waiting for the last walk must not wait for ever
 }
 // A drag sets a direction. The last pointer sample is a distance, not a velocity.
@@ -84,11 +85,12 @@ export function look(dx, dy) {
   rig.ox += dx * scale
   rig.oy += dy * scale * .8
   rig.vx = clamp(dx * scale, -.039, .039) // a slight lean while turning
-  rig.glance = null
+  rig.looked = rig.phase; if (rig.glance?.on) rig.glance = null
 }
-export function turnTo(x, y, z, k = 1) {   // a glance the player can always override
+/** A glance the player can always override. It waits until he has finished looking round by himself, and is forgotten if he goes on. */
+export function turnTo(x, y, z, k = 1, now = false) {
   let [lx, up, dn] = ST[rig.at].look, lean = lx < 5, yaw = near(atan2(-(x - rig.p.x), -(z - rig.p.z)), rig.yaw + rig.ox) - rig.yaw, pitch = asin(clamp((y - rig.p.y) / hypot(x - rig.p.x, y - rig.p.y, z - rig.p.z), -1, 1)) - rig.pitch
-  if (lean) { yaw = clamp(yaw, -lx * .8, lx * .8); pitch = clamp(pitch, -dn * .8, up * .8) } rig.glance = { yaw, pitch, k, t: lean ? 1.2 : 3 }
+  if (lean) { yaw = clamp(yaw, -lx * .8, lx * .8); pitch = clamp(pitch, -dn * .8, up * .8) } rig.glance = { yaw, pitch, k: saved.sway ? k : min(k, .7), t: lean ? 1.2 : 3, on: false, patience: 2.6, quiet: now ? 0 : k >= 1.4 ? .4 : 1.6 }
 }
 /** The lens before any close-up, exactly as step() sets it. */
 export const lens = () => naturalFov() * (cam.aspect > 1 ? .8 : 1)
@@ -103,19 +105,20 @@ export function step(dt) {
     if (f.d > .8) { let n = max(1, Math.round(f.d / .68)), q = rig.t * n; rig.bob = sin(PI * (q % 1)) * .026 * sin(PI * clamp(rig.t * 1.15)); if (Math.floor(q) > rig.stepped) { rig.stepped = Math.floor(q); rig.onStep?.() } }
     if (rig.t === 1) { let g = rig.onArrive; rig.onArrive = null; rig.bob = 0; g?.(true) }
   }
-  if (rig.glance && (rig.glance.t -= dt) < 0) rig.glance = null   // never holds the head for long
-  if (rig.glance && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
-  if (rig.grab) rig.glance = null
+  if (rig.glance && !rig.glance.on) { if (!rig.grab && rig.phase - rig.looked >= rig.glance.quiet) rig.glance.on = true; else if ((rig.glance.patience -= dt) < 0) rig.glance = null }
+  if (rig.glance?.on && (rig.glance.t -= dt) < 0) rig.glance = null   // never holds the head for long
+  if (rig.glance?.on && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
   rig.vx *= exp(-dt * 12)
   // soft stops: the neck resists instead of hitting a wall
   let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), level = rig.t < 1 ? rig.from.p1 : rig.pitch, lo = lx < 5 ? -dn : -dn - level, hi = lx < 5 ? up : up - level   // on the way, by where he will end up
   if (lx < 5 && abs(rig.ox) > lx) rig.ox = mix(rig.ox, Math.sign(rig.ox) * lx, stop); if (rig.oy > hi) rig.oy = mix(rig.oy, hi, stop); if (rig.oy < lo) rig.oy = mix(rig.oy, lo, stop)
   if (lx < 5) { let k = exp(-dt * (rig.grab ? 0 : .9)); rig.ox *= k; rig.oy *= k }
-  let b = rig.at === 'upper' ? 0 : rig.breath, w = rig.phase, br = sin(w * 1.45) * b, sw = sin(w * .61 + 1) * .6 + sin(w * .37) * .4
+  // Gentle: nothing moves the head but the player, and the walking.
+  const free = saved.sway ? 1 : 0, b = rig.at === 'upper' ? 0 : rig.breath * free, w = rig.phase, br = sin(w * 1.45) * b, sw = (sin(w * .61 + 1) * .6 + sin(w * .37) * .4) * free
   rig.shake *= exp(-dt * 4.2); rig.jolt *= exp(-dt * 7); rig.roll += (rig.rollTo - rig.roll) * (1 - exp(-dt * 3))
-  let sh = rig.shake, yaw = rig.yaw + rig.ox + .0065 * sw + sh * .02 * sin(w * 47), pit = rig.pitch + rig.oy + .0042 * br + sh * .024 * sin(w * 53) - rig.jolt * .03
-  cam.position.copy(rig.p).add(rig.extra); cam.position.y += .0042 * br - rig.bob + sh * .006 * sin(w * 61); cam.position.x += .004 * sw + sin(PI * rig.stepped) * rig.bob
-  cam.rotation.set(pit, yaw, rig.roll + .004 * sw - rig.vx * .22, 'YXZ')
+  let sh = rig.shake * free, yaw = rig.yaw + rig.ox + .0065 * sw + sh * .02 * sin(w * 47), pit = rig.pitch + rig.oy + .0042 * br + sh * .024 * sin(w * 53) - rig.jolt * .03 * free
+  cam.position.copy(rig.p).add(rig.extra); cam.position.y += .0042 * br - rig.bob * free + sh * .006 * sin(w * 61); cam.position.x += .004 * sw + sin(PI * rig.stepped) * rig.bob * free
+  cam.rotation.set(pit, yaw, rig.roll * free + .004 * sw - rig.vx * .22 * free, 'YXZ')
   let base = (rig.fov || naturalFov()) * (cam.aspect > 1 ? .8 : 1)
   // Look down into Ravi's hand. Keep the two match heads a thumb-width apart
   // on phones of different heights, then ease out as he withdraws his fist.
@@ -129,4 +132,4 @@ export function step(dt) {
   if (abs(cam.fov - base) > .01) { cam.fov = base; cam.updateProjectionMatrix() }
   cam.updateMatrixWorld(); U.eye.value.copy(cam.position)
 }
-export function reset(name) { let s = ST[name]; rig.at = name; rig.t = 1; rig.p.set(...s.p); rig.yaw = yawOf(s); rig.pitch = pitOf(s); rig.ox = rig.oy = rig.vx = rig.vy = rig.bob = 0; rig.drawn = false; rig.drawZoom = rig.scanZoom = 0; rig.grab = false; rig.fov = s.fov || 0; rig.roll = rig.rollTo = 0; rig.glance = null; rig.onArrive = null; rig.extra.set(0, 0, 0) }
+export function reset(name) { let s = ST[name]; rig.trip++; rig.looked = -9; rig.at = name; rig.t = 1; rig.p.set(...s.p); rig.yaw = yawOf(s); rig.pitch = pitOf(s); rig.ox = rig.oy = rig.vx = rig.vy = rig.bob = 0; rig.drawn = false; rig.drawZoom = rig.scanZoom = 0; rig.grab = false; rig.fov = s.fov || 0; rig.roll = rig.rollTo = 0; rig.glance = null; rig.onArrive = null; rig.extra.set(0, 0, 0) }

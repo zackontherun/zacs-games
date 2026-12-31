@@ -24,6 +24,15 @@
 - **Quick test:** serve the folder above `Bunk44/`, open `/Bunk44/?test` and use `window.B`. `await B.jump('look')` goes straight to a scene: `look`, `phone`, `call`, `ask`, `truth`, `hut`, `rescue`, `seven`, `both`, `wrong`, `nobody` or `present`. `B.jump('rescue', { late: true })` is the sad version. `await B.run(5, .1)` steps five seconds.
 - **Check on a phone:** how loud the whisper is, whether the match on the desk gets noticed, whether calling Sergeant feels like the obvious answer, and whether it's clear that you tap ahead to walk to the hut.
 
+## Touch, hints and comfort
+- **A touch means what it started on.** `rig.trip` counts every cut and every walk. A finger that was down before one does nothing after it, and a held hand is let go.
+- **His hand needs a touch near it.** `onHand()` in `rescue.js` gives it at least 80 pixels. Anywhere else calls `missed()`, which shows the words at once. "Touch: easier" lets a tap anywhere count.
+- **Hints build up.** `guideTo(text, place)` in `ui.js` shows a small ring on the thing, then the words. There is never an arrow to something off the screen, and the words move up when a spoken line is tall.
+- **The camera waits.** `turnTo()` holds back until the player has stopped looking around, and gives up if they carry on.
+- **The pause form** shows what to do now, and "Turn me towards it" does that.
+- **Movement and flashes: gentle** (`saved.sway` 0) stops all shaking, breathing and jolts, and `storm()` in `world.js` turns lightning into one slow glow. It starts on for a phone set to reduce motion. Write lightning to `W.flash`, never to `U.flash`.
+- **A phone call pauses the night.** `A.lost` fires when the phone takes the sound away. Hiding the page, locking the screen and turning the phone are covered too.
+
 ## Ravi and Rahim
 Both are one body with 37 bones and two heads, made from the people in Hold the Lift. `src/body.js` moves the bones, `src/folk.js` holds the poses, and `folkMat()` in `src/gfx.js` draws them. The game only says where somebody is and what he does, through `fig`, `him`, `boy` and `H`.
 

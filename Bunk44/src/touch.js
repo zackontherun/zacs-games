@@ -518,7 +518,7 @@ function stepBack(u) { if (W.held && !putDown()) return; walk(u) }
 let ptr = null
 export function down(id, x, y, primary) {
   on.any(); if (ptr) { if (!primary) return; cancel(ptr.id) }   // a new first finger means the old one was lost
-  let p = { id, x, y, x0: x, y0: y, t0: clock.now, moved: false, h: null, target: null }; ptr = p
+  let p = { id, x, y, x0: x, y0: y, t0: clock.now, moved: false, h: null, target: null, trip: rig.trip }; ptr = p
   if (W.torch && x < innerWidth * .36 && y > innerHeight * .80 && !['gap', 'press', 'desk', 'book', 'dial'].includes(rig.at)) { p.target = { tap() { W.torchOn = !W.torchOn; play('torch', { g: .6, rate: W.torchOn ? 1 : .92 }); buzz(8) } }; return }
   p.target = pick(x, y); if (p.target?.grab) { p.h = p.target.grab(p); p.h?.down?.(x, y) }
 }
@@ -533,13 +533,14 @@ export function up(id) {
     walk('open'); return
   }
   if (p.h) { p.h.up(p); return }
+  if (p.trip !== rig.trip) return   // he was taken somewhere else while the finger was down. It meant the last place
   if (p.moved) { let u = ST[rig.at].up; if (u && rig.t >= 1 && free() && abs(p.x - p.x0) > innerWidth * .30 && abs(p.x - p.x0) > abs(p.y - p.y0) * 1.3) stepBack(u); return } let t = p.target; if (t?.when && !t.when()) return   // the moment has passed
   if (t?.tap) t.tap(p); else if (t?.go) { if (t.go !== rig.at) walk(t.go) }
   else if (free()) { let s = floorTap(p.x, p.y), u = ST[rig.at].up; if (u) stepBack(u); else if (W.held) putDown(); else if (s && s !== rig.at) walk(s) }
 }
 export const cancel = id => { if (ptr && (id == null || id === ptr.id)) { let p = ptr; ptr = null; rig.grab = false; p.cancelled = true; p.h?.up(p) } }
 export function stepTouch(dt) {
-  ptr?.h?.step?.(dt); stepDial(dt); stepPen(dt); stepLift(dt); if (W.handle > .01) W.handle *= exp(-dt * 5)
+  if (ptr?.h && ptr.trip !== rig.trip) cancel(); ptr?.h?.step?.(dt); stepDial(dt); stepPen(dt); stepLift(dt); if (W.handle > .01) W.handle *= exp(-dt * 5)
   if (pulled) { pulled.k *= exp(-dt * 7); coverAt(pulled.o, pulled.k); if (pulled.k < .01) { coverAt(pulled.o, 0); pulled = null } }
   W.boltTurn = (W.boltTurn || 0) + ((G.bolting ? .5 : 0) - (W.boltTurn || 0)) * (1 - exp(-dt * 12))
   A.muffle += ((G.pressing ? 1 : rig.at === 'gap' ? .7 : rig.at === 'door' ? .25 : 0) - A.muffle) * (1 - exp(-dt * 6)); A.inside = smooth(abs(W.door) / 1.2)

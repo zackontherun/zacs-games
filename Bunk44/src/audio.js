@@ -25,6 +25,7 @@ export async function start() {
   outF = ctx.createBiquadFilter(); outF.type = 'lowpass'; outF.frequency.value = 900; outF.Q.value = .3; outG = ctx.createGain(); outG.gain.value = .8; out = outF; outF.connect(outG); outG.connect(dry); let os = ctx.createGain(); os.gain.value = .5; outG.connect(os); os.connect(room)
   // a 1970s handset
   phoneIn = ctx.createBiquadFilter(); phoneIn.type = 'highpass'; phoneIn.frequency.value = 420; let p2 = ctx.createBiquadFilter(); p2.type = 'lowpass'; p2.frequency.value = 2900; let pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 7; let sh = ctx.createWaveShaper(); sh.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 2.6) * .7); phoneG = ctx.createGain(); let pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pan.pan) pan.pan.value = .72; phoneIn.connect(p2); p2.connect(pk); pk.connect(sh); sh.connect(phoneG); phoneG.connect(pan); pan.connect(master)
+  let heard = false; ctx.onstatechange = () => { if (ctx.state === 'running') heard = true; else if (heard && !ctx.asked) A.lost?.() }
   FILES.forEach(decode); A.ready = true
 }
 function impulse(d, k, f) { let n = ctx.sampleRate * d | 0, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { let x = b.getChannelData(c), l = 0; for (let i = 0; i < n; i++) { let t = i / n, a = Math.exp(-2 * Math.PI * (f * (1 - .75 * t)) / ctx.sampleRate); l = l * a + (Math.random() * 2 - 1) * (1 - a); x[i] = l * Math.pow(1 - t, k) * (i < 300 ? i / 300 : 1) * 2.4 } for (let e of [.011, .019, .027, .036]) x[e * (1 + c * .13) * ctx.sampleRate | 0] += .22 } return b }
@@ -74,6 +75,6 @@ export function listen(dt) {
   // ear to the wood: closer, clearer. door open: nothing in the way
   let cut = 850 + 1700 * A.muffle + 9000 * A.inside, k = 1 - Math.exp(-dt * 8); outF.frequency.value += (cut - outF.frequency.value) * k; outG.gain.value += (.8 + .55 * A.muffle + .3 * A.inside - outG.gain.value) * k
 }
-export const pauseAudio = p => { if (ctx) p ? ctx.suspend() : ctx.resume() }
+export const pauseAudio = p => { if (ctx) { ctx.asked = p; p ? ctx.suspend() : ctx.resume() } }
 export const silence = () => { for (let h of live) h.stop(.05); line(null) }
 export const volume = v => { A.vol = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, .1) }

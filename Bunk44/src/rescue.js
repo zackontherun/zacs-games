@@ -2,12 +2,12 @@
 import { Mesh, Group } from 'three'
 import { U, cam, obj, scene, quad, flatMat } from './gfx'
 import { H, show, pose, warm, loadHutNow, chest, offer, otherHand } from './hut'
-import { W, V as V3, hitBox, fig } from './world'
+import { W, V as V3, hitBox, fig, nearest, across } from './world'
 import { rig, ST, reset as resetRig, turnTo, go, smooth } from './rig'
 import { play, level, hush, dread } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved } from './state'
-import { memory, caption, tip, untip, titleCard, eyes, choose } from './ui'
+import { memory, caption, tip, untip, guideTo, missed, titleCard, eyes, choose } from './ui'
 import { reach, drop } from './hand'
 import { fist } from './match'
 import { addTargets, buzz } from './touch'
@@ -32,7 +32,7 @@ Object.assign(ST, {
 })
 const mud = () => H.on && play('mud' + (R.foot = ((R.foot || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .9 })
 const lee = async (n, gap = .35) => { const h = await speak(n, 'You', { via: 'head', g: 1 }, gap); await wait(h.len + gap) }
-const flash = (g, thunder = true) => { U.flash.value = g; wait(.10).then(() => { U.flash.value = g * .7 }); wait(.22).then(() => { U.flash.value = max(U.flash.value, g * .9) }); if (thunder) play('thunder' + (random() < .5 ? 0 : 1), { at: [4, 6, -14], g: .35 + g * .3, delay: 1.2 - min(1, g) * .5, ref: 6 }) }
+const flash = (g, thunder = true) => { W.flash = g; wait(.10).then(() => { W.flash = g * .7 }); wait(.22).then(() => { W.flash = max(W.flash, g * .9) }); if (thunder) play('thunder' + (random() < .5 ? 0 : 1), { at: [4, 6, -14], g: .35 + g * .3, delay: 1.2 - min(1, g) * .5, ref: 6 }) }
 const facing = (x, z, k = .9) => { const y = rig.yaw + rig.ox; return cos(y - atan2(-(x - rig.p.x), -(z - rig.p.z))) > k }
 
 // ---- the plank ------------------------------------------------------------
@@ -60,12 +60,16 @@ async function turnHim(yaw, secs) { const a = fig.it.yaw, d = Math.atan2(sin(yaw
 /** Where his left arm has to go, in his own space, to point at a place. */
 function aimAt(p) { const d = p.clone().sub(V3(fig.it.x, 1.3, fig.it.z)).normalize(), c = cos(fig.it.yaw), s = sin(fig.it.yaw); boy.aim.set(d.x * c - d.z * s, d.y, d.x * s + d.z * c) }
 
+const HAND = V3(.47, .24, .98), knuckles = () => [.06, 0, -.10].map(k => fist.at.clone().addScaledVector(fist.arm, -k))
+const onHand = (chain, x, y) => saved.assist || nearest(x, y, chain) < min(140, max(80, across(chain[0], .10))) ? .001 : null
 addTargets([
   { id: 'onward', when: () => H.on && R.walk, hit: r => { const d = r.direction, x = fig.it.x - rig.p.x, z = fig.it.z - rig.p.z; return (d.x * x + d.z * z) / (hypot(d.x, d.z) * hypot(x, z) || 1) > .72 ? .5 : null }, tap: () => { R.tapped = true } },
   { id: 'toRavi', when: () => H.on && R.see, hit: r => hitBox(r, [.42, .35, .95, 1.3, 1.2, 1.2]), tap: () => { R.tapped = true } },
-  { id: 'takeHand', when: () => H.on && R.take, hit: () => .001, tap: () => { R.tapped = true } },
-  { id: 'holdHand', when: () => H.on && R.hold, hit: () => .001, grab: () => { R.held = saved.assist ? !R.held : true; return { move() {}, up() { if (!saved.assist) R.held = false } } } },
-  { id: 'openHand', when: () => H.on && R.open, hit: () => .001, tap: () => { R.tapped = true } }
+  // his hand, with room for a thumb. Anywhere else points at it again
+  { id: 'takeHand', exact: true, when: () => H.on && R.take, hit: (r, x, y) => onHand([HAND], x, y), tap: () => { R.tapped = true } },
+  { id: 'holdHand', exact: true, when: () => H.on && R.hold, hit: (r, x, y) => onHand(knuckles(), x, y), grab: () => { R.held = saved.assist ? !R.held : true; return { move() {}, up() { if (!saved.assist) R.held = false } } } },
+  { id: 'openHand', exact: true, when: () => H.on && R.open, hit: (r, x, y) => onHand(knuckles(), x, y), tap: () => { R.tapped = true } },
+  { id: 'offHand', when: () => H.on && (R.take || R.open || R.hold && !R.held), hit: () => .9, tap: () => { buzz(6); missed() } }
 ])
 
 /** Hafiz, very small, out of a receiver on the floor of the hut. */
@@ -88,6 +92,8 @@ export async function rescue(from = 0) {
   if (R.on) { R.on = false; finishUp() }
 }
 const finishUp = () => { fist.hold = null; fist.on = false; fist.k = 0; lamp(false); plank(false); resetBoy(); obj.fig_it.layers.disable(1); fig.it.on = false; W.stay = false; glare.on = false; glare.k = 0; H.medicOn = H.medic = 0; H.own = false; drop(); leaveHut() }
+/** What he is looking for out here, for whoever asks from the pause form. */
+export const goal = () => R.found ? RAVI.clone() : V3(BOY[0], 1.2, BOY[1])
 export const quitRescue = () => { if (R.on) { R.on = false; finishUp() } if (wood) plank(false) }
 
 /** Six steps, each one the player's own. He is standing exactly where he stood before. */
@@ -95,9 +101,9 @@ async function approach() {
   let hinted = 0
   for (;;) {
     R.walk = true; R.tapped = false; const t0 = clock.now
-    if (!hinted) { hinted = 1; wait(1.6).then(() => { if (R.walk && !R.tapped) tip('Tap ahead to walk to the hut', Infinity) }) }
+    if (!hinted) { hinted = 1; wait(.8).then(() => { if (R.walk && !R.tapped) guideTo('Tap ahead to walk to the hut', V3(BOY[0], 1.2, BOY[1]), { first: 0, words: 1 }) }) }
     // Whoever stands still too long is told once more what to do, and then his own feet take him.
-    until(() => R.tapped || !R.on, 11).then(v => { if (!v && R.walk && clock.now - t0 > 10.5) { tip(R.step > 2 ? 'Tap him to go closer' : 'Tap ahead to walk to the hut', Infinity); if (!facing(...BOY, .6)) turnTo(BOY[0], 1.15, BOY[1], .7) } })
+    until(() => R.tapped || !R.on, 11).then(v => { if (!v && R.walk && clock.now - t0 > 10.5) { guideTo(R.step > 2 ? 'Tap him to go closer' : 'Tap ahead to walk to the hut', V3(BOY[0], 1.2, BOY[1]), { first: 0, words: 0 }); if (!facing(...BOY, .6)) turnTo(BOY[0], 1.15, BOY[1], .7) } })
     await until(() => R.tapped || !R.on, 24); if (!R.on) return
     R.walk = false; untip(); R.step++; const n = PATH[R.step]
     if (R.step === 5) { rig.breath = 2.2; dread(.22, 1.5) }
@@ -117,13 +123,13 @@ async function point() {
   await sergeant('s_where', S, .5, { g: 1.9 }); await wait(1.6)
   // his body turns a little, his face stays with Sergeant, and the arm comes up
   await turnHim(atan2(RAVI.x - fig.it.x, RAVI.z - fig.it.z) - 1.35, 1.5); aimAt(RAVI); boy.armTo = 1; play('cloth', { at: [fig.it.x, 1.2, fig.it.z], g: .9 }); buzz([12, 60, 24]); if (!rig.grab) turnTo(.1, 1.05, -2.6, .8); await wait(3.4)
-  R.quiet = false; tip('Shine the torch where he’s pointing', 7); await until(() => facing(RAVI.x, RAVI.z, .96), 6); if (!facing(RAVI.x, RAVI.z, .96)) turnTo(RAVI.x, .75, RAVI.z, 1); await wait(.8); untip()
+  R.quiet = false; guideTo('Shine the torch where he’s pointing', null, { words: .8, secs: 7 }); await until(() => facing(RAVI.x, RAVI.z, .96), 6); if (!facing(RAVI.x, RAVI.z, .96)) turnTo(RAVI.x, .75, RAVI.z, 1); await wait(.8); untip()
 }
 async function under() {
-  R.see = true; R.tapped = false; rig.breath = 1.6; if (!G.late) await lee('y_call', .1); tip('Tap to go to him', Infinity); await until(() => R.tapped, 9); R.see = false; untip()
+  R.see = true; R.tapped = false; rig.breath = 1.6; if (!G.late) await lee('y_call', .1); guideTo('Tap to go to him', V3(RAVI.x, .72, RAVI.z), { words: 1.6 }); await until(() => R.tapped, 9); R.see = false; untip()
   boy.armTo = 0; await wait(.9); await go('within', 1.5); hush(.8, 1); level('zinc', .9, 1); R.found = true; Object.assign(glare, { on: false }); H.medicAt.set(1.6, 1.7, -2.4); H.medicAim.set(.42, .3, 1); H.medicOn = .35; H.beamTo = .62; await go('kneel', 1.7)
   await memory(G.late ? 'Ravi was under the telephone. He was still holding it.' : 'Ravi. His eyes were closed.', 2.6)
-  R.take = true; R.tapped = false; tip('Tap to take his hand', Infinity); await until(() => R.tapped, 14); R.take = false; untip(); play('cloth', { via: 'head', g: .5 }); reach(() => ({ at: V3(.47, .24, .98), up: V3(0, 1, .3), sx: .2, sy: -.4, sz: -.1 }), 'grip', 'm'); buzz(16); await wait(1)
+  R.take = true; R.tapped = false; guideTo('Tap his hand to take it', HAND, { words: 1.6 }); await until(() => R.tapped, 14); R.take = false; untip(); play('cloth', { via: 'head', g: .5 }); reach(() => ({ at: V3(.47, .24, .98), up: V3(0, 1, .3), sx: .2, sy: -.4, sz: -.1 }), 'grip', 'm'); buzz(16); await wait(1)
 }
 
 // ---- in time -----------------------------------------------------------------
@@ -149,7 +155,7 @@ async function alive() {
 async function matches() {
   let out = 0; Object.assign(fist, { on: true, k: 1, open: 0, bare: false, pull: [-.9, -.9], show: [false, false] }); fist.hold = () => { const h = offer(out, true), a = h.arm; fist.at.copy(h.at).addScaledVector(a, -.018); fist.arm.copy(a); fist.up.copy(V3(0, 1, 0)).addScaledVector(a, -a.y).normalize().applyAxisAngle(a, PI * .94 * R.roll) }; R.roll = 0
   play('cloth', { at: [.44, .5, .9], g: .5 }); for (let k = 1; k <= 24; k++) { out = smooth(k / 24); await wait(.03) } H.nod = .25; await memory('His other hand was shut.', 2); for (let k = 1; k <= 22; k++) { R.roll = smooth(k / 22); await wait(.03) }
-  R.open = true; R.tapped = false; tip('Tap his hand to open it', Infinity); await until(() => R.tapped, 14); R.open = false; untip(); fist.show = [true, false]; for (let k = 1; k <= 26; k++) { fist.open = smooth(k / 26); await wait(.03) } buzz(14); play('tap', { g: .4, rate: 1.8 })
+  R.open = true; R.tapped = false; guideTo('Tap his hand to open it', () => knuckles()[0], { words: 1.6 }); await until(() => R.tapped, 14); R.open = false; untip(); fist.show = [true, false]; for (let k = 1; k <= 26; k++) { fist.open = smooth(k / 26); await wait(.03) } buzz(14); play('tap', { g: .4, rate: 1.8 })
   await memory('His match. The short one.', 2.2); mine(true); await wait(1.2); await memory('It was as long as mine.', 2.8); H.nod = 0
   if (!G.knows) { await lee('y_broke', .5); H.smile = .3; await ravi('r_carry', 1) } mine(false); for (let k = 25; k >= 0; k--) { fist.open = smooth(k / 26); R.roll = smooth(k / 26); await wait(.02) } fist.show = [false, false]
 }
@@ -157,13 +163,13 @@ const mine = on => { if (!on) { H.stick = 0; drop(); return } H.stick = 1; const
 /** Keep hold of him until they have the stretcher under him. */
 async function stretcher() {
   play('mud0', { at: [1.2, .1, -1], g: 1 }); play('clack', { at: [1, .2, -.4], g: .8, rate: .7, delay: .5 }); H.medicOn = .7; const M = [1.1, 1.0, .1], medic = async (n, gap = .3) => { const h = await speak(n, 'Medic', { at: M, g: 1.9, wet: .4, ref: 1.4 }, gap); await wait(h.len + gap) }
-  R.hold = true; R.held = false; const text = () => saved.assist ? 'Tap to hold Ravi’s hand' : 'Press and hold Ravi’s hand'; tip(text(), Infinity); let t = 0, last = clock.now, was = false, lost = 0, said = 0, warned = 0, start = clock.now
+  R.hold = true; R.held = false; const text = () => saved.assist ? 'Tap to hold Ravi’s hand' : 'Press and hold Ravi’s hand'; guideTo(text(), () => knuckles()[0], { first: .2, words: .8 }); let t = 0, since = 0, last = clock.now, was = false, lost = 0, said = 0, warned = 0, start = clock.now
   const grip = () => reach(() => ({ at: fist.at.clone().addScaledVector(fist.arm, -.05).add(V3(0, .035, 0)), up: V3(0, 1, .2), sx: .26, sy: -.42, sz: -.12 }), 'grip', 'm')
   while (t < 8.5 && R.on) {
     await wait(.04); const now = clock.now, dt = now - last; last = now
-    if (R.held) { if (!was) { was = true; grip(); untip(); H.nod = 0; H.brow = .3; buzz(14); lost = 0 } t += dt
+    if (R.held) { if (!was) { was = true; since = now; grip(); untip(); H.nod = 0; H.brow = .3; buzz(14); lost = 0 } t += dt
       if (t > 1.2 && said < 1) { said = 1; lee('q_sun', .2).then(async () => { H.smile = .6; await ravi('r_plates', .3); H.smile = .2 }) } if (t > 2.4 && said < 2) { said = 2; play('drag', { at: [.6, .1, .5], g: 1, rate: .9 }); caption('(The stretcher slides under him.)', '', 2.4, 2) } if (t > 6.2 && said < 3) { said = 3; play('drag', { at: [.6, .1, .5], g: 1, rate: .8 }) }
-    } else { if (was) { was = false; drop(); buzz(10) } lost += dt; H.nod = min(.5, lost * .22); H.brow = -.6; if (lost > 1.6 && now - warned > 6 && now - start > 3) { warned = now; await medic('d_hold', .1); last = clock.now; tip(text(), Infinity) } if (now - start > 26 && t < 1) R.held = true }
+    } else { if (was) { was = false; drop(); buzz(10); if (now - since < .7 && !saved.assist) guideTo('Keep holding his hand', () => knuckles()[0], { first: 0, words: 0 }) } lost += dt; H.nod = min(.5, lost * .22); H.brow = -.6; if (lost > 1.6 && now - warned > 6 && now - start > 3) { warned = now; await medic('d_hold', .1); last = clock.now; guideTo(text(), () => knuckles()[0], { first: 0, words: 0 }) } if (now - start > 26 && t < 1) R.held = true }
   }
   untip(); await medic('d_lift', .1); rig.jolt = .5; play('grip', { at: [.5, .4, .8], g: .8 }); buzz([20, 40, 60]); R.hold = false; await eyes(1, .9); drop(); fist.hold = null; fist.on = false; fist.k = 0; offer(0); lift(false); pose('')
 }
@@ -208,6 +214,6 @@ async function tooLate() {
   // his other hand
   const w = otherHand(true), at = w ? w.at.clone() : V3(.117, .112, 1.107), back = w ? w.arm.clone() : V3(.62, .42, .62).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize(); if (w) Object.assign(ST.other, { p: [at.x - .10, .74, at.z - .46], at: [at.x - .055, at.y - .02, at.z - .05] }); let palm = PI * .94; if (w) { const c = V3(...ST.other.p).sub(at), u = c.addScaledVector(back, -c.dot(back)).normalize().negate(); palm = atan2(V3(0, 0, 0).crossVectors(top, u).dot(back), top.dot(u)) } const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
   const g = obj.ravi_slump.geometry; g.setDrawRange(0, g.parts[1]); Object.assign(fist, { on: true, k: 1, open: 0, bare: false, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); H.beamTo = .5; go('other', 1.6); await memory('His other hand was shut.', 2.6); for (let k = 1; k <= 26; k++) { turn(palm * smooth(k / 26)); await wait(.03) }
-  fist.show = [true, false]; R.open = true; R.tapped = false; tip('Tap his hand to open it', Infinity); await until(() => R.tapped, 14); R.open = false; untip(); for (let k = 1; k <= 34; k++) { fist.open = smooth(k / 34); await wait(.03) } buzz(14); await wait(.8)
+  fist.show = [true, false]; R.open = true; R.tapped = false; guideTo('Tap his hand to open it', () => knuckles()[0], { words: 1.6 }); await until(() => R.tapped, 14); R.open = false; untip(); for (let k = 1; k <= 34; k++) { fist.open = smooth(k / 34); await wait(.03) } buzz(14); await wait(.8)
   await memory('His match. It was as long as mine.', 3.2); await memory('He never broke one. He wanted me to go first.', 4); await eyes(1, 1.8); fist.on = false; fist.k = 0; otherHand(false); g.setDrawRange(0, g.parts[0])
 }

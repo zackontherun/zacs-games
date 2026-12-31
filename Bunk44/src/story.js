@@ -8,16 +8,16 @@ import { rig, ST, reset as resetRig, turnTo, go } from './rig'
 import { play, line, level, dread, hush, silence, A } from './audio'
 import { clock, wait, until, clearScenes } from './clock'
 import { G, newNight, saved, save, selectChapter } from './state'
-import { memory, caption, tip, untip, titleCard, eyes, clearUi, showMark, hooks, choose, answer, asking, setBuzz } from './ui'
+import { memory, caption, tip, untip, guideTo, titleCard, eyes, clearUi, showMark, hooks, choose, answer, asking, setBuzz } from './ui'
 import { on, newRoll, rollPage, drawRoll, resetTouch, SLEEPERS, hangUp, lift, walk, buzz, touch, addTargets, keepTargets } from './touch'
-import { E, evening, quit, from } from './range'
+import { E, evening, quit, from, goal as hutGoal } from './range'
 import { speak, you, phone, sergeant, forget, quiet, sleepingBreath, holdBreath, later, RBED, PHONE } from './speech'
 import { glare, resetGlare } from './glare'
 import { finish, setNight } from './endings'
 import { lay } from './match'
 import { him, put, goneHim, headAt, seen, walkHim, loadHim } from './him'
 import { P, resetProps, drip } from './props'
-import { rescue, quitRescue } from './rescue'
+import { rescue, quitRescue, goal as rescueGoal } from './rescue'
 import { boy, resetBoy } from './boy'
 import { hitBox } from './world'
 const { random, abs, max, min, PI, atan2, hypot } = Math
@@ -34,7 +34,7 @@ async function rings() {
 }
 async function clockwork() { for (;;) { await wait(20); if (G.phase === 'night' || G.phase === 'call') W.minutes++; if (G.breaths.length > 20) G.breaths.splice(0, 10) } }
 async function weather() { for (;;) { await wait(22 + random() * 34); if (G.phase === 'night' && !G.still) lightning(random() < .5 ? .5 : .9) } }
-export function lightning(g = 1) { U.flash.value = g; later(.11, () => { U.flash.value = g * .8 }); play('thunder' + (random() < .5 ? 0 : 1), { at: [2, 6, 14], g: .35 + g * .4, delay: 1.1 - g * .5, ref: 6 }) }
+export function lightning(g = 1) { W.flash = g; later(.11, () => { W.flash = g * .8 }); play('thunder' + (random() < .5 ? 0 : 1), { at: [2, 6, 14], g: .35 + g * .4, delay: 1.1 - g * .5, ref: 6 }) }
 
 // ---- a new night --------------------------------------------------------
 function stage() {   // everything back where it belongs
@@ -78,6 +78,9 @@ hooks.task = () => {
   if (G.phase === 'rescue') return 'Ravi is at the range hut. Tap ahead to walk, and look with the torch.'
   return 'Listen.'
 }
+/** Where that is. The pause form can turn him to it. */
+hooks.where = () => G.phase === 'hut' ? hutGoal() : G.phase === 'night' ? V3(...ST.upper.at) : G.phase === 'call' && !W.held && !G.live && !G.truth ? V3(...PHONE) : G.phase === 'rescue' ? rescueGoal() : null
+hooks.face = () => { const v = hooks.where(); if (v) turnTo(v.x, v.y, v.z, 1, true) }
 
 // ---- 2230: Sergeant looks at every face -------------------------------------
 const bedAt = n => SLEEPERS.find(s => s.n === n).at
@@ -136,7 +139,7 @@ async function drift() {
 function sitUp(o = {}) { put('sit', { stare: 1, ...o }); him.stare = 1; G.sat = clock.now; play('blanket', { at: [1.6, .7, 2.1], g: .55, rate: .8 }) }
 async function suggest() {
   await until(() => G.phase !== 'night' || G.found.size >= 3 || clock.now - (G.foundAt || G.t0 || clock.now) > 40, 34); if (G.phase !== 'night') return
-  for (let i = 0; G.phase === 'night' && i < 3; i++) { await until(() => !G.busy && quiet() || G.phase !== 'night', 60); if (G.phase !== 'night') return; tip('Done looking? Tap your bunk, above his.', 7); await wait(30) }
+  for (let i = 0; G.phase === 'night' && i < 3; i++) { await until(() => !G.busy && quiet() || G.phase !== 'night', 60); if (G.phase !== 'night') return; guideTo('Done looking? Tap your bunk, above his.', V3(...ST.upper.at), { words: .8, secs: 8 }); await wait(30) }
   await until(() => !G.busy || G.phase !== 'night', 60); if (G.phase === 'night') { G.busy = true; await memory('I couldn’t keep my eyes open any more.', 2.4); beforePhone(false) }
 }
 const free = () => G.phase === 'night' && !G.busy
@@ -281,7 +284,7 @@ async function theMatch() {
 }
 async function putItDown() {
   G.live = false; untip(); hangUp(); hush(.8, 1); await wait(1); glance(); await until(() => seen(.8), 2); await close('i_sleep', .6); await memory('He was right there. So the one on the phone had to be the ghost.', 4)
-  if (G.late) return ended('nobody'); await eyes(1, .9); G.beside = false; put('sit', { eyes: 1 }); G.late = true; resetRig('desk'); await titleCard('0020', 'Half an hour later', 2.2); W.minutes = 1460; G.ringing = true; await eyes(0, .9); await wait(1.4); tip('Tap the phone to answer', 9); G.canLift = true; await until(() => W.held || G.gaveUp, 26); G.canLift = false; untip()
+  if (G.late) return ended('nobody'); await eyes(1, .9); G.beside = false; put('sit', { eyes: 1 }); G.late = true; resetRig('desk'); await titleCard('0020', 'Half an hour later', 2.2); W.minutes = 1460; G.ringing = true; await eyes(0, .9); await wait(1.4); guideTo('Tap the phone to answer', V3(...PHONE), { words: 1.8, secs: 24 }); G.canLift = true; await until(() => W.held || G.gaveUp, 26); G.canLift = false; untip()
   if (!W.held) { G.ringing = false; return ended('nobody') } G.ringing = false; await wait(.6); weak()
 }
 /** A cold hand over yours. */
@@ -390,7 +393,7 @@ addTargets([
   { id: 'phoneLive', when: () => G.phase === 'call' && (W.held || G.canLift), hit: box(1.72, .87, .26, .34, .26, .30), tap: onPhone },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() }
 ])
-keepTargets(['myBunk', 'him', 'tin', 'third', 'second', 'first', 'boots', 'phoneLook', 'matchLook', 'bookLook', 'sleepers', 'matchLive', 'phoneLive', 'title', 'strike', 'draw', 'onward', 'toRavi', 'takeHand', 'holdHand', 'openHand', 'lockRavi', 'putback', 'p_photo', 'window', 'torch', 'orders', 'directory'])
+keepTargets(['myBunk', 'him', 'tin', 'third', 'second', 'first', 'boots', 'phoneLook', 'matchLook', 'bookLook', 'sleepers', 'matchLive', 'phoneLive', 'title', 'strike', 'draw', 'onward', 'toRavi', 'takeHand', 'holdHand', 'openHand', 'offHand', 'lockRavi', 'putback', 'p_photo', 'window', 'torch', 'orders', 'directory'])
 export function stepStory() {}
 /** Only for the test harness: go straight to one scene. */
 export const jump = async (where, o = {}) => { stage(); newNight(); Object.assign(G, o); showMark(true); document.querySelector('#chapters').hidden = true; pages([ticked(), paper.blank()[0]]); openTo(); book.sheets.forEach(s => s.bend()); begin(); rings(); clockwork(); await loadHim(); if (where === 'look') { put('lie', { eyes: 0, turned: .4 }); W.T.lamp = 1.5; resetRig('desk'); lay('desk'); lookAround() } if (where === 'phone') beforePhone(true); if (where === 'rescue') { U.shut.value = 1; goBack(o.from) } if (where === 'seven' || where === 'both') { U.shut.value = 1; G.phase = 'end'; (where === 'seven' ? seven : both)().then(() => finish(where)) } if (where === 'hut') from(o.part).then(() => { if (o.part < 4) rollCall() }); if (where === 'call') { lay('desk'); put('lie', { eyes: 1 }); W.T.lamp = 1.35; G.phase = 'call'; G.busy = true; resetRig('desk'); lift(); wait(.4).then(call) } if (where === 'ask') { lay('desk'); W.T.lamp = 1.35; G.phase = 'call'; G.busy = true; resetRig('desk'); lift(); put('sit', { stare: 0 }); G.live = true; wait(2.6).then(() => { creep(); decide() }) } if (where === 'truth') { G.phase = 'call'; G.busy = true; W.T.lamp = 1.35; resetRig('desk'); lift(); G.beside = true; put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }); wait(.4).then(tellThem) } if (['wrong', 'nobody', 'present'].includes(where)) ended(where) }

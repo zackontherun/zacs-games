@@ -1,5 +1,5 @@
 // The little that is not in the room: captions, the title card, eyelids, and one paper form for settings.
-import { U, perf } from './gfx'
+import { U, perf, cam } from './gfx'
 import { saved, save, ENDINGS, replay } from './state'
 import { volume, pauseAudio } from './audio'
 import { rig } from './rig'
@@ -20,8 +20,23 @@ export async function memory(text, seconds = 4) {
 }
 /** A voice that is cut off takes its words with it. */
 export const uncaption = () => { capEnd = 0; cap.className = '' }
-export function tip(text, secs = 6) { hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
-export const untip = () => { hintEnd = 0; hint.className = '' }
+export function tip(text, secs = 6) { lead = null; glint.hidden = true; hint.textContent = text; hint.className = 'on'; hintEnd = clock.now + secs }
+const glint = $('#glint'); let lead = null
+/** Something to do. First a glint on the thing itself, then, if nobody has found it, a few words. Whoever tried and missed gets the words at once.
+ *  at: a place in the room, or a function that knows it. */
+export function guideTo(text, at, { first = .5, words = 2.4, secs = Infinity } = {}) { untip(); lead = { text, at, glintAt: clock.now + first, wordsAt: clock.now + words, end: clock.now + secs } }
+/** He touched something else. Say it now, and point again. */
+export function missed() { if (lead) { lead.glintAt = lead.wordsAt = clock.now } }
+export const untip = () => { hintEnd = 0; hint.className = ''; lead = null; glint.hidden = true }
+function guide() {
+  if (!lead) return
+  if (clock.now > lead.end) { untip(); return }
+  if (clock.now >= lead.wordsAt && !hint.className) { hint.textContent = lead.text; hint.className = 'on'; hintEnd = Infinity }
+  if (clock.now < lead.glintAt) return
+  const p = typeof lead.at === 'function' ? lead.at() : lead.at; if (!p) { glint.hidden = true; return }
+  const q = p.clone().project(cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, seen = q.z < 1 && x > 14 && x < innerWidth - 14 && y > 14 && y < innerHeight - 14   // never an arrow to something out of sight
+  glint.hidden = !seen; if (seen) { glint.style.left = x + 'px'; glint.style.top = y + 'px' }
+}
 export async function titleCard(a, b, secs = 4.2) { card.innerHTML = ''; for (let [t, c] of [[a, 'h'], [b, 's']]) { let d = document.createElement('div'); d.className = c; d.textContent = t; card.append(d) } card.className = 'on'; await wait(secs); card.className = ''; await wait(1.1) }
 let lid = null
 /** Eyelids: 0 open, 1 shut. */
@@ -44,10 +59,13 @@ export function updateUi(dt) {
     cap.style.left = cap.style.right = reading ? 'max(58px, env(safe-area-inset-right))' : ''   // never under the pause mark
   }
   if (clock.now > capEnd) cap.className = ''
+  guide()
+  // a long line pushes the instruction up instead of running under it
+  const tall = cap.className ? cap.offsetHeight : 0; if (tall !== updateUi.tall) { updateUi.tall = tall; document.documentElement.style.setProperty('--cap', tall + 'px') }
   if (clock.now > hintEnd) hint.className = ''
   if (lid) { lid.t = Math.min(1, lid.t + dt / lid.d); let k = lid.t * lid.t * (3 - 2 * lid.t); U.shut.value = lid.a + (lid.b - lid.a) * k; if (lid.t === 1) lid = null }
 }
-export const clearUi = () => { waiting = null; $('#say').hidden = true; document.documentElement.style.setProperty('--say', '0px'); $('#glint').hidden = true; cap.className = hint.className = card.className = ''; lid = null }
+export const clearUi = () => { waiting = null; $('#say').hidden = true; document.documentElement.style.setProperty('--say', '0px'); glint.hidden = true; lead = null; cap.className = hint.className = card.className = ''; lid = null }
 // ---- what Lee can say or do ------------------------------------------------
 const say = $('#say'); let waiting = null
 /** list: { t: the words, id, act: true for something he does }. Resolves with the id. The night goes on while it is up. */
@@ -71,15 +89,17 @@ let rest = 0; const wake = ms => { clearTimeout(rest); mark.classList.remove('re
 export const showMark = v => { mark.hidden = !v; if (v) { $('#chapters').hidden = true; wake(9000) } }
 addEventListener('pointerdown', e => { if (!mark.hidden && e.clientY < innerHeight * .16) wake(4000) }, true)
 export const paused = { on: false }
-export const hooks = { again() {}, release() {} }
+export const hooks = { again() {}, release() {}, face() {} }
 const ROWS = [
   ['Captions', () => ['off', 'voices', 'voices and sounds'][saved.captions], () => { saved.captions = (saved.captions + 1) % 3 }],
   ['Brightness', () => ['low', 'normal', 'high', 'highest'][Math.round((saved.bright - .75) / .25)] || 'normal', () => { saved.bright = saved.bright >= 1.5 ? .75 : saved.bright + .25 }],
   ['Sound', () => ['off', 'half', 'full'][Math.round(saved.sound * 2)], () => { saved.sound = saved.sound >= 1 ? 0 : saved.sound + .5; volume(saved.sound) }],
-  ['Head movement', () => saved.sway ? 'natural' : 'steady', () => { saved.sway = saved.sway ? 0 : 1 }],
+  ['Movement and flashes', () => saved.sway ? 'full' : 'gentle', () => { saved.sway = saved.sway ? 0 : 1 }],
+  ['Touch', () => saved.assist ? 'easier' : 'normal', () => { saved.assist = saved.assist ? 0 : 1 }],
 ]
 function fill() {
   $('#task').textContent = hooks.task?.() || 'Listen to Ravi.'
+  $('#where').hidden = !hooks.where?.()
 
   let list = form.querySelector('ul'); list.innerHTML = ''
   for (let [name, value, next] of ROWS) { let li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${name}</i><em>${value()}</em>`; b.onclick = () => { next(); save(); fill() }; li.append(b); list.append(li) }
@@ -106,9 +126,13 @@ for (const entry of contents.querySelectorAll('[data-start]')) entry.onclick = (
 $('#leaveChapter').onclick = () => { pause(false); hooks.chapter(null) }
 mark.onclick = () => pause(true)
 form.querySelector('#back').onclick = () => pause(false)
+$('#where').onclick = () => { pause(false); hooks.face() }
 form.querySelector('#again').onclick = () => { pause(false); hooks.again() }
 form.addEventListener('click', e => { if (e.target === form) pause(false) })
 document.addEventListener('visibilitychange', () => { if (document.hidden && !mark.hidden) pause(true); else if (document.hidden) pauseAudio(true); else if (!paused.on) pauseAudio(false) })
+// A call, an alarm or another app can take the sound without hiding the page. The night waits.
+export const soundLost = () => { if (!mark.hidden && !document.hidden) pause(true) }
+addEventListener('blur', () => hooks.release())
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!contents.hidden) showContents(false); else if (!mark.hidden) pause(!paused.on) } })
 export const fps = /[?&]fps/.test(location.search) ? $('#fps') : null
 if (fps) { fps.hidden = false; setInterval(() => { fps.textContent = `${Math.round(perf.fps)} fps  ${perf.ms.toFixed(1)} ms  x${perf.scale.toFixed(2)}${perf.half ? '  steady 30' : ''}` }, 400) }

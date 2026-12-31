@@ -12,7 +12,9 @@ const fromLink = options.has('range') || options.has('bunk') || options.has('rol
 export let replay = fromLink
 const old = read()
 if (replay) Object.assign(old, FRESH(), { rhythm: null })
-export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: 1, assist: 0 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
+// A phone set to reduce motion starts this game gently as well.
+const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
+export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: still() ? 0 : 1, assist: 0 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
 // Optional chapter starts never write to the regular save or carry into a full replay.
 if (options.has('bunk')) saved.resume = {at: 'phone', tin: true}
 else if (options.has('roll')) saved.atRoll = true
