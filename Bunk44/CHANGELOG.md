@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **19** | 1 Jan 2027 | Ravi’s calls and a clearer handset | See file history |
+| **20** | 1 Jan 2027 | Original computer voices for the entire cast | See file history |
+| 19 | 1 Jan 2027 | Ravi’s calls and a clearer handset | See file history |
 | 18 | 31 Dec 2026 | 172 replacement dialogue lines across the cast | `e51e2c8` |
 | 17 | 31 Dec 2026 | Three Ravi takes, Sunday dinner, new lighting, Rover replay and five illustrated endings | `c51b1cb` |
 | 16 | 31 Dec 2026, 3:04pm | Gaze tracking, seated hands, wet uniform and passing lights | `4e58bcf` |
@@ -21,6 +22,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 20
+
+Restored the original Kokoro voice bank and its matching cue timings for all 191 lines. Each character has a consistent voice across devices. The impersonation retains Ravi’s voice. The script, phone filter, ambience and endings are unchanged.
+
+Checked all dialogue cues in Chromium and listened to the opening and roll call. Physical iPhone testing remains outstanding.
 
 ## Release 19
 
