@@ -207,7 +207,14 @@ function buildCar() {
     float gaps=smoothstep(.27,.74,n(farX)+.22*n(farX*4.+y*3.));
     float trunks=smoothstep(.28,.41,abs(fract(x*1.7+.04*y)-.5));
     c+=vec3(.009,.020,.037)*(.26+glow)*gaps;
-    c*=1.-.65*trunks;
+    // Broken canopy and nearby trunks cross the rear windows at different speeds.
+    float branch=farX*1.8+.38*sin(6.*y+floor(farX));
+    float leaves=n(branch+.8*sin(11.*y))*.54+n(branch*4.+y*17.)*.29+n(branch*11.-y*33.)*.17;
+    float silhouette=smoothstep(.43,.68,leaves+.28*(y-1.12));
+    float nearX=x*.73+.055*y;
+    float bark=1.-smoothstep(.032,.066,abs(fract(nearX)-.5));
+    c*=1.-.39*trunks;
+    c*=(1.-.33*silhouette)*(1.-.77*bark);
     c+=vec3(1.,.48,.18)*pass*exp(-length(vec2((T.x-lx)*38.,(y-1.12)*12.)))*.9;
     // Each bead has its own starting height, speed and short, fading tail.
     for(int i=0;i<2;i++){
@@ -335,8 +342,9 @@ function buildCar() {
           c*=1.-.76*shadow;
           c*=1.-wetk*(.54*pool+.31*damp);
           float glint=exp(-abs(q.x-(lx-.5)*.78+.025*(grain.b-.5))*31.);
-          float shine=.55+.45*sin(q.y*81.+5.*wear);
-          vec3 lightOnWater=vec3(.012,.024,.04)*(.36+.64*shine)
+          float shine=.33+.45*grain.r+.22*wear;
+          float reflection=exp(-abs(q.x+.04+.008*sin(121.*q.y+grain.r))*36.);
+          vec3 lightOnWater=vec3(.011,.019,.030)*(.15+.6*shine+reflection*shine)
             +vec3(.11,.085,.056)*glint*pass;
           c+=wetk*(pool+.12*damp)*lightOnWater;
         #endif
