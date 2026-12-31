@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **18** (public now) | 31 Dec 2026 | 172 replacement dialogue lines across the cast | `e51e2c8` |
+| **19** | 1 Jan 2027 | Ravi’s calls and a clearer handset | See file history |
+| 18 | 31 Dec 2026 | 172 replacement dialogue lines across the cast | `e51e2c8` |
 | 17 | 31 Dec 2026 | Three Ravi takes, Sunday dinner, new lighting, Rover replay and five illustrated endings | `c51b1cb` |
 | 16 | 31 Dec 2026, 3:04pm | Gaze tracking, seated hands, wet uniform and passing lights | `4e58bcf` |
 | 15 | 31 Dec 2026, 2:11pm | Rebuilt Land Rover cabin, seated Rahim, updated bunk and wet track | `14760a3` |
@@ -20,6 +21,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 19
+
+Updated 18 Ravi cues, including the second shout and both calls. The handset has less midrange boost and saturation, and voices in the room are less sharp. Kumar keeps his earlier solo answer. Some edited lines still change tone, especially the tart and plank replies.
+
+Checked separation and Web Audio playback for 191 lines. Tested the opening and five ending sequences using accelerated checkpoints in mobile Chromium. No physical iPhone test or full listening sign-off.
 
 ## Release 18
 

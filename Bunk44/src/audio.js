@@ -38,7 +38,7 @@ export async function start() {
   // the wall and door between him and the corridor
   outF = ctx.createBiquadFilter(); outF.type = 'lowpass'; outF.frequency.value = 900; outF.Q.value = .3; outG = ctx.createGain(); outG.gain.value = .8; out = outF; outF.connect(outG); outG.connect(dry); bedOut.connect(outF); let os = ctx.createGain(); os.gain.value = .5; outG.connect(os); os.connect(room)
   // a 1970s handset
-  phoneIn = ctx.createBiquadFilter(); phoneIn.type = 'highpass'; phoneIn.frequency.value = 420; let p2 = ctx.createBiquadFilter(); p2.type = 'lowpass'; p2.frequency.value = 2900; let pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 7; let sh = ctx.createWaveShaper(); sh.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 2.6) * .7); phoneG = ctx.createGain(); let pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pan.pan) pan.pan.value = .72; phoneIn.connect(p2); p2.connect(pk); pk.connect(sh); sh.connect(phoneG); phoneG.connect(pan); pan.connect(master)
+  phoneIn = ctx.createBiquadFilter(); phoneIn.type = 'highpass'; phoneIn.frequency.value = 240; let p2 = ctx.createBiquadFilter(); p2.type = 'lowpass'; p2.frequency.value = 4000; let pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 2; let sh = ctx.createWaveShaper(); sh.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 1.45) * .94); phoneG = ctx.createGain(); let pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pan.pan) pan.pan.value = .54; phoneIn.connect(p2); p2.connect(pk); pk.connect(sh); sh.connect(phoneG); phoneG.connect(pan); pan.connect(master)
   let heard = false; ctx.onstatechange = () => { if (ctx.state === 'running') heard = true; else if (heard && !ctx.asked) A.lost?.() }
   FILES.forEach(decode); A.ready = true
 }
@@ -58,7 +58,7 @@ export function play(name, o = {}) {
   const len = c ? c[2] / (o.rate || 1) : 0, off = { len, stop() {}, move() {}, gain() {} }; if (!ctx || !source) return off
   const talk = !c[0] && name !== 'jeep'; let s = ctx.createBufferSource(), g = ctx.createGain(), n = g, p, t = ctx.currentTime + (o.delay || 0) + .003; s.buffer = source; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g)
   if (o.lp) { let f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; g.connect(f); n = f }
-  else if (talk && o.via !== 'phone') { let f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2400; f.Q.value = .7; f.gain.value = 5; g.connect(f); n = f }   // the part of a voice that a phone's own speaker carries
+  else if (talk && o.via !== 'phone') { let f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2400; f.Q.value = .7; f.gain.value = 3.5; g.connect(f); n = f }   // the part of a voice that a phone's own speaker carries
   if (o.at) { p = spot(o.at, o.ref, o.roll); n.connect(p); n = p }
   if (o.via === 'phone') n.connect(phoneIn); else if (o.via === 'out') n.connect(out); else { n.connect(dry); let w = (o.wet ?? (o.via === 'head' ? 0 : .5)) * (talk ? .6 : 1); if (w) { let q = ctx.createGain(); q.gain.value = w; (o.at ? p : n).connect(q); q.connect(room) } }
   if (!c[0]) { if (talk) first('voice'); if (!o.faint) duck(o.delay || 0, len) }
