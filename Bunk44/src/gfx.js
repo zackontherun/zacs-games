@@ -142,7 +142,25 @@ vec4 q=modelMatrix*(b*vec4(p,1.));P=q.xyz;O=R=p;
 R=position;q.xyz+=normalize(mat3(modelMatrix)*(mat3(b)*(n+vec3(0.,-.25,-.15))))*shell*.0027;P=q.xyz;
 #endif
 N=mat3(modelMatrix)*(mat3(b)*n);T=uv;S=vec4(.8,.1,0.,1.);AO=ao;EY=eyes;gl_Position=projectionMatrix*viewMatrix*q;}`
-const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
+// Sample the same world-space road on both sides of the terrain boundary.
+const ROAD = `
+float roadNoise(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  vec4 t=fract(sin(dot(i,vec2(13.7,51.3))+vec4(0.,13.7,51.3,65.))*43513.);
+  return mix(mix(t.x,t.y,f.x),mix(t.z,t.w,f.x),f.y);
+}
+vec3 roadSurface(vec3 d, vec3 horizon){
+  float range=eye.y/(-d.y);
+  vec2 road=eye.xz+range*d.xz;
+  float soil=roadNoise(road*2.6)*.64+roadNoise(road*13.)*.36;
+  float lateral=abs(road.y+7.5+.205*(road.x-8.6)+.16*(soil-.5));
+  float rut=1.-smoothstep(.06,.26,abs(lateral-.77));
+  float wet=rut*smoothstep(.42,.72,soil);
+  vec3 ground=vec3(.0038,.0034,.0027)*(.52+soil)+vec3(.007,.011,.016)*wet;
+  ground+=vec3(.072,.085,.11)*flash*(soil+wet);
+  return mix(ground,horizon,smoothstep(6.,22.,range));
+}`
+const FRAG = HEAD + `uniform sampler2D tCol,tL1,tL2,tDet;uniform vec3 probe;uniform float live,gain,pic;in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + ROAD + `
 #ifdef REAL
 uniform sampler2D tNor,tGrain;
 float hash1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
@@ -528,6 +546,11 @@ float skin=0.,ball=0.,spark=0.;
 #else
   col=mix(col,(amb*.35+moon*.02+tube*.03),1.-exp(-dist*.028));
 #endif
+#ifdef REAL
+  if(eye.x>6. && P.x>9.6 && kind>3.5 && P.y<.5 && V.y>.015){
+    col=mix(col,roadSurface(-V,col),smoothstep(9.6,11.85,P.x));
+  }
+#endif
   o=vec4(grade(col*gain),1.);}`
 const GLASS = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -540,7 +563,7 @@ void main(){
   float head=length((q-vec2(0.,1.60))*vec2(1.25,1.))-.115,neck=max(abs(q.x)-.062,abs(q.y-1.44)-.1),body=length(max(abs(q-vec2(0.,1.0))-vec2(.17,.36),0.))-.07;
   float d=min(min(head,neck),body);v*=1.-sil.y*smoothstep(s,-s*.4,d);
   o=vec4(grade(mix(vec3(.45,.61,.76),glow,dawn)*corr*v*mix(.34,1.1,dawn)+vec3(.5,.62,1.)*flash*.25),1.);}`
-const SKY = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;uniform float side;out vec4 o;` + POST + `
+const SKY = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;uniform float side;out vec4 o;` + POST + ROAD + `
 const float HX=.35;
 float h(float p){return fract(sin(p*127.1)*43758.5);}float n1(float p){float i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h(i.x+i.y*57.),b=h(i.x+1.+i.y*57.),c=h(i.x+i.y*57.+57.),d=h(i.x+i.y*57.+58.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
@@ -572,15 +595,7 @@ void main(){
     c=mix(c,fog*(.21+.28*leaf),max(mask,1.-smoothstep(.0,.38,el-leaf)));
     // Past the end of the baked ground, continue the road to the mist.
     if(eye.x>6. && d.y<-.015 && d.x>0.){
-      float range=eye.y/(-d.y);
-      vec2 road=eye.xz+range*d.xz;
-      float soil=ns(road*2.6)*.64+ns(road*13.)*.36;
-      float lateral=abs(road.y+7.5+.205*(road.x-8.6)+.08*(soil-.5));
-      float rut=1.-smoothstep(.09,.26,abs(lateral-.77));
-      float wet=rut*smoothstep(.34,.67,soil);
-      vec3 ground=vec3(.0038,.0034,.0027)*(.52+soil)+vec3(.011,.016,.022)*wet;
-      ground+=vec3(.072,.085,.11)*flash*(soil+wet);
-      c=mix(c,ground,1.-smoothstep(5.,22.,range));
+      c=roadSurface(d,c);
     }
   }
   else c=mix(c*.5,vec3(.006,.009,.010),smoothstep(t1+.5,t1+.3,el))+corr*.004;
