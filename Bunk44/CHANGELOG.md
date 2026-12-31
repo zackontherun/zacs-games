@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **16** (public now) | 31 Dec 2026, 3:04pm | Gaze tracking, seated hands, wet uniform and passing lights | `4e58bcf` |
+| **17** (public now) | 31 Dec 2026 | Three Ravi takes, Sunday dinner, new lighting, Rover replay and five illustrated endings | `c51b1cb` |
+| 16 | 31 Dec 2026, 3:04pm | Gaze tracking, seated hands, wet uniform and passing lights | `4e58bcf` |
 | 15 | 31 Dec 2026, 2:11pm | Rebuilt Land Rover cabin, seated Rahim, updated bunk and wet track | `14760a3` |
 | 14 | 31 Dec 2026, 12:54pm | Sergeant in person, a realistic range hut, the player is Tan | `8794efd` |
 | 13 | 31 Dec, 11:26am | Look back at the drain, clearer voices, plot holes closed | `b193a30` |
@@ -18,6 +19,14 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 17
+
+Ravi has new dialogue at the hut and on the phone. His double has a new line if you keep watching him in the bunk. The original clips remain available if the extra recording fails to load.
+
+The Rover replay starts from Chapters. Roof rain follows the vehicle. The hut, faces, bunk and cabin have revised lighting. Sunday dinner shows the untouched plate and water hitting the tiles. Each ending closes on its own image.
+
+Checked audio decoding and fallback durations in Chromium. Tested chapter routes and ending sequences with accelerated story time. Verified five end cards at three simulated viewport sizes. A physical iPhone and a full uninterrupted playthrough remain untested.
 
 ## Release 16
 
