@@ -51,3 +51,5 @@ You direct the game and you build it. You're the only one who changes files, so 
 - **2026-12-31:** Lowering a standing recruit into the bench hid a posture problem. Check the seated pose against nearby objects in both orientations.
 
 - **2026-12-31:** Gaze changed the eye shading while the pupils stayed fixed. Compare two targets without moving the camera or face.
+
+- **2026-12-31:** Check ending scenes with captions on in both orientations. Place the puddle above the captions and time the ripples from the same story clock as the sound.

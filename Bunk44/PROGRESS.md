@@ -13,7 +13,7 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | Cabin, gaze and hand revisions live. Physical phone check outstanding. |
 | Voices | Computer voices for now. The owner is making new ones |
 | Sound effects | Done. Nobody has judged the mix by ear on a phone |
-| Endings on screen | All five work, but share one page of text |
+| Endings on screen | All five work. Branch preview adds Sunday dinner before the Wrong Ravi card |
 | Real iPhone | **Never tested** |
 
 ## What to do next (Release 16, in the owner's order)
@@ -25,7 +25,7 @@ The owner finds the story "pretty decent" now and wants the graphics **highly re
    - The track and the tree line: a flat dark ground and a flat silhouette. The people there are already new (`crowd()` in `range.js`).
    - The six sleeping recruits (covered by the bunk meshes), and the player's own hand (`hand.bin.gz`), which is smooth and plain.
 2. **Voices.** The owner makes new ones with Open AI. Match each recording to its name in `src/lines.js`, rebuild `assets/voice.mp3`, and update the times in `src/clips.js`.
-3. **A scene of its own for each ending,** starting with Sunday dinner at Ravi's house, which is only a black screen and voices.
+3. **A scene of its own for each ending,** Sunday dinner is on the review branch. Use `?sunday` to replay without overwriting a checkpoint. Check the plate, chair reveal and five drips on a phone.
 4. **Questions that can change the ending.** Today they only tell you who is who.
 5. **A harder choice about calling Sergeant.** It is always the best answer.
 6. **Small habits** that tell the real Ravi from the other one.

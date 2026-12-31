@@ -27,7 +27,7 @@ export const storable = () => { try { localStorage.setItem(KEY + '-try', '1'); l
 const FRESH = () => ({ nights: 0, found: [], resume: null, met: false, clues: [], ways: [], seen: {} })
 // A link for replaying the full opening without changing a player's checkpoint.
 const options = new URLSearchParams(location.search)
-const fromLink = options.has('range') || options.has('bunk') || options.has('roll') || options.has('road') || options.has('ride')
+const fromLink = options.has('range') || options.has('bunk') || options.has('roll') || options.has('road') || options.has('ride') || options.has('sunday')
 export let replay = fromLink
 const old = read()
 if (replay) Object.assign(old, FRESH(), { rhythm: null })
@@ -38,6 +38,7 @@ export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: sti
 if (options.has('bunk')) saved.resume = {at: 'phone', tin: true}
 else if (options.has('road')) saved.resume = {at: 'range', tin: true}
 else if (options.has('ride')) saved.resume = {at: 'ride'}
+else if (options.has('sunday')) saved.resume = {at: 'sunday'}
 else if (options.has('roll')) saved.atRoll = true
 // A chapter is a private practice run. No navigation and no storage access
 // required, so the downloaded copy can jump straight to the night as well.

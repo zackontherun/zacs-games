@@ -45,7 +45,7 @@ function input() {
 function lostPicture(e) {
   e.preventDefault(); if (gone) return; gone = true; touch.cancel(); pauseAudio(true); const kept = storable() && !replay, at = { roll: 'roll', night: 'roll', call: 'bunk', rescue: 'road' }[G.phase]
   cannotOpen(kept ? 'The picture stopped.<br>Your place is saved.<br>Tap to go back.' : 'The picture stopped.<br>Tap to start this chapter again.', () => {
-    if (!kept && at) try { const u = new URL(location.href); for (const k of ['range', 'roll', 'bunk', 'road', 'ride']) u.searchParams.delete(k); u.searchParams.set(at, ''); location.replace(u); return } catch {}
+    if (!kept && at) try { const u = new URL(location.href); for (const k of ['range', 'roll', 'bunk', 'road', 'ride', 'sunday']) u.searchParams.delete(k); u.searchParams.set(at, ''); location.replace(u); return } catch {}
     location.reload()
   })
 }

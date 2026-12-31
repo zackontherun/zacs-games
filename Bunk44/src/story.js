@@ -1,3 +1,4 @@
+import { clearDinner, prepareDinner, showMeal, underChair, impact, drawDinner } from './sunday'
 // One night in Bunk 44. The whole script is in SCREENPLAY.md.
 // What is true and never said: when a recruit says his buddy is here and he isn't, the place he left can be taken. Whoever takes it has
 // Ravi's face and voice, and everything said out loud at the hut. He doesn't have anything Ravi knew. The truth sends him out again.
@@ -43,7 +44,7 @@ export function lightning(g = 1) { W.flash = g; later(.11, () => { W.flash = g *
 
 // ---- a new night --------------------------------------------------------
 function stage() {   // everything back where it belongs
-  quitRescue(); quit(); resetBoy(); silence(); clearScenes(); clearUi(); resetTouch(); forget(); resetGlare(); dismiss(); goneHim(); resetProps()
+  clearDinner(); quitRescue(); quit(); resetBoy(); silence(); clearScenes(); clearUi(); resetTouch(); forget(); resetGlare(); dismiss(); goneHim(); resetProps()
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0, beam: null, stay: false })
   Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); track([]); obj.receiver.visible = true
   obj.ravicover.visible = obj.kitbag.visible = true; obj.ravioff.visible = obj.ravishape.visible = false; U.sat.value = 1; U.shut.value = 0; U.hut.value = 0; G.breaths = []; dread(0); hush(1, .5); level('fan', 1, .5)
@@ -52,7 +53,7 @@ const ticked = () => newRoll([1, 1, 1, 1, 1, 1, 1, 1])
 export function title() {
   stage(); newNight(); G.breaths = []; G.phase = 'title'; showMark(false); document.querySelector('#chapters').hidden = false; document.querySelector('#outcome').hidden = true
   pages([ticked(), paper.blank()[0]]); resetRig('cover')
-  tip(saved.atRoll ? 'Tap to begin · Bunk 44, 2230' : saved.resume?.at === 'phone' ? `Tap to resume · ${saved.resume.late ? '0020' : '2350'}` : saved.resume?.at === 'ride' ? 'Tap to replay · The Land Rover' : saved.resume?.at === 'range' ? 'Tap to resume · The range road' : saved.resume ? 'Tap to resume · Bunk 44, 2230' : 'Tap the book to begin · Pulau Tekong, 1996', 9999); loadHim()
+  tip(saved.atRoll ? 'Tap to begin · Bunk 44, 2230' : saved.resume?.at === 'phone' ? `Tap to resume · ${saved.resume.late ? '0020' : '2350'}` : saved.resume?.at === 'sunday' ? 'Tap to replay · Sunday dinner' : saved.resume?.at === 'ride' ? 'Tap to replay · The Land Rover' : saved.resume?.at === 'range' ? 'Tap to resume · The range road' : saved.resume ? 'Tap to resume · Bunk 44, 2230' : 'Tap the book to begin · Pulau Tekong, 1996', 9999); loadHim()
 }
 setNight(title)
 const openTo = () => { let c = book.sheets[0]; c.f = c.to = 1; c.bend(); book.top = 1 }
@@ -63,6 +64,7 @@ on.title = async () => {
   let ready = false; loadHim().then(() => { ready = true }); const r = saved.resume; await wait(1); await eyes(1, .8)
   if (!await until(() => ready && settled(), 2)) { tip('One moment. The voices are still loading.', 20); await until(() => ready && settled(), 13); untip() }   // a first line nobody hears is a bad start
   if (r?.at === 'phone') { G.tin = !!r.tin; return r.late ? secondCall(r.late, true) : beforePhone(true) }
+  if (r?.at === 'sunday') return ended('wrong')
   if (r?.at === 'ride') return goBack('jeep')
   if (r?.at === 'range') { Object.assign(G, { late: !!r.late, first: r.first, knows: !!r.knows, tin: !!r.tin, how: r.how }); return goBack() }
   if (r || saved.atRoll) { delete saved.atRoll; await recap() } else { await evening(); saved.resume = { at: 'bunk' }; save() }
@@ -406,14 +408,15 @@ const sayBoy = async (n, gap) => { const h = await speak(n, 'The boy', { at: [hi
 async function ended(how) {
   G.phase = 'end'; untip(); G.live = G.truth = false; if (U.shut.value < .9) await eyes(1, .9); W.beam = null; glare.on = false; line(null)
   if (how === 'wrong') await sunday(); if (how === 'nobody') await monday(); if (how === 'present') await morning()
+  clearDinner()
   finish(how)
 }
-/** A flat, a table, too much food. Nothing to see: you are looking at your plate. */
+/** A flat, a table, too much food. His plate stays untouched. */
 async function sunday() {
-  goneHim(); hush(0, .6); level('fan', .5, 1); await titleCard('Sunday', 'Ravi’s house. A table full of food.', 3); const M = [-.9, 1.2, -1], R = [1.1, 1.1, -.9], T = cam.position, at = p => [T.x + p[0], T.y + p[1] - 1.2, T.z + p[2]], plates = async () => { while (G.phase === 'end' && !G.hushed) { play(random() < .5 ? 'tap' : 'clack', { at: at([random() * 1.4 - .7, .8, -.8]), g: .22, rate: 1.7 + random() * .6 }); await wait(.5 + random() * 1.1) } }; plates()
+  prepareDinner(); goneHim(); hush(0, .6); level('fan', .5, 1); await titleCard('Sunday', 'Ravi’s house. A table full of food.', 3); const M = [-.9, 1.2, -1], R = [1.1, 1.1, -.9], T = cam.position, at = p => [T.x + p[0], T.y + p[1] - 1.2, T.z + p[2]], plates = async () => { while (G.phase === 'end' && !G.hushed) { play(random() < .5 ? 'tap' : 'clack', { at: at([random() * 1.4 - .7, .8, -.8]), g: .22, rate: 1.7 + random() * .6 }); await wait(.5 + random() * 1.1) } }; showMeal(); plates()
   const mum = async (n, gap) => { const h = await speak(n, 'Ravi’s mum', { at: at(M), g: 1.9, wet: .4, ref: 1.4 }, gap); await wait(h.len + gap) }, lee = n => you(n, .4)
   await mum('m_eat', .5); await lee('y_wash'); await mum('m_wah', .4); await lee('y_promise'); caption('(She laughs.)', '', 1.8, 2); await wait(1.6); await mum('m_quiet', .7); await mum('m_nice', 1.4)
-  const h = await speak('i_cooking', 'Ravi', { at: at(R), g: 1.8, wet: .3, ref: 1.4 }, .3); await wait(h.len + .4); G.hushed = true; level('fan', 0, .4); await wait(1.3); caption('(She stops chewing.)', '', 2, 2); await wait(1.6); for (let i = 0; i < 5; i++) { play('drip', { at: at([1.1, .1, -.9]), g: 1.1 }); if (!i) caption('(Water is dripping from his chair.)', '', 3.4, 2); await wait(.95 - i * .1) } await wait(.6)
+  const h = await speak('i_cooking', 'Ravi', { at: at(R), g: 1.8, wet: .3, ref: 1.4 }, .3); await wait(h.len + .4); G.hushed = true; level('fan', 0, .4); await wait(1.3); caption('(She stops chewing.)', '', 2, 2); await wait(1.16); underChair(); await wait(.44); for (let i = 0; i < 5; i++) { impact(); play('drip', { at: at([1.1, .1, -.9]), g: 1.1 }); if (!i) caption('(Water is dripping from his chair.)', '', 3.4, 2); await wait(.95 - i * .1) } await wait(.6)
 }
 async function monday() {
   goneHim(); W.dawn = 1; W.T.lamp = 0; W.T.tube = 0; W.T.moon = .9; await memory('In the morning I told Ong a ghost called me. He laughed. Ravi laughed also.', 4.4); await memory('So I told myself I’d been right.', 2.8); await memory('On Saturday everybody went home. Ravi too.', 3)
@@ -469,6 +472,6 @@ addTargets([
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() }
 ])
 keepTargets(['myBunk', 'him', 'tin', 'slip', 'third', 'second', 'first', 'boots', 'phoneLook', 'matchLook', 'bookLook', 'sleepers', 'matchLive', 'phoneLive', 'title', 'strike', 'draw', 'onward', 'toRavi', 'takeHand', 'holdHand', 'openHand', 'offHand', 'lockRavi', 'putback', 'p_photo', 'window', 'torch', 'orders', 'directory'])
-export function stepStory() {}
+export function stepStory() { drawDinner() }
 /** Only for the test harness: go straight to one scene. */
 export const jump = async (where, o = {}) => { stage(); newNight(); Object.assign(G, o); showMark(true); document.querySelector('#chapters').hidden = true; pages([ticked(), paper.blank()[0]]); openTo(); book.sheets.forEach(s => s.bend()); begin(); rings(); clockwork(); await loadHim(); if (where === 'roll') rollCall(); if (where === 'look') { put('lie', { eyes: 0, turned: .4 }); W.T.lamp = 1.5; resetRig('desk'); lay('desk'); lookAround() } if (where === 'phone') beforePhone(true); if (where === 'rescue') { U.shut.value = 1; goBack(o.from) } if (where === 'seven' || where === 'both') { U.shut.value = 1; G.phase = 'end'; (where === 'seven' ? seven : both)().then(() => finish(where)) } if (where === 'hut') from(o.part).then(() => { if (o.part < 4) rollCall() }); if (where === 'call') { lay('desk'); put('lie', { eyes: 1 }); W.T.lamp = 1.35; G.phase = 'call'; G.busy = true; resetRig('desk'); lift(); wait(.4).then(call) } if (where === 'ask') { lay('desk'); W.T.lamp = 1.35; G.phase = 'call'; G.busy = true; resetRig('desk'); lift(); put('sit', { stare: 0 }); G.live = true; wait(2.6).then(() => { creep(); decide() }) } if (where === 'truth') { G.phase = 'call'; G.busy = true; W.T.lamp = 1.35; resetRig('desk'); lift(); G.beside = true; put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }); wait(.4).then(tellThem) } if (['wrong', 'nobody', 'present'].includes(where)) ended(where) }
