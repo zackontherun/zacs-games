@@ -189,7 +189,7 @@ async function run() {
   await until(drain, 2.8); if (!drain() && (rig.grab || abs(rig.ox) > .5)) await until(drain, 3.6)   // still turning: let him finish
   if (drain()) { untip(); blinded(); await memory('I couldn’t see anything. Only white.', 2.2) }
   await ravi('h_lee2', .7, { g: 2.7, ref: 1.8, wet: .5 }); untip()
-  go('flee', 9); await memory('I heard him. Both times.', 2.6); await memory('I told myself it was only thunder. I told myself he was shouting at me to run.', 4.4); await memory('I was scared. So I ran.', 2.4)
+  go('flee', 9); await memory('I heard him. Both times.', 2.6); await memory('I told myself he was shouting at me to run.', 3.1); await memory('I was scared. So I ran.', 2.4)
   dread(.2, .6); await count()
 }
 /** An M16, near enough for the dark: barrel, hand guard, handle, magazine, stock. */

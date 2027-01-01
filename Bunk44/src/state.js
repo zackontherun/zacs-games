@@ -16,7 +16,7 @@ export function clean(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
   const r = v.resume, o = { ...FRESH(), edition: v.edition, nights: Math.floor(num(v.nights, 0, 9999, 0)), found: list(v.found, ENDINGS), clues: list(v.clues, Object.keys(CLUES)), ways: list(v.ways, WAYS), met: !!v.met }
   for (const k of ['roll', 'call']) if (v.seen?.[k] === true) o.seen[k] = true
-  if (r && ['bunk', 'phone', 'range'].includes(r.at)) o.resume = { at: r.at, tin: !!r.tin, knows: !!r.knows, how: ['match', 'asked', 'none'].includes(r.how) ? r.how : 'none', late: r.at === 'phone' ? ['down', 'let'].includes(r.late) ? r.late : false : !!r.late, ...(['down', 'let'].includes(r.first) ? { first: r.first } : {}) }
+  if (r && ['bunk', 'phone', 'range'].includes(r.at)) o.resume = { at: r.at, tin: !!r.tin, asked: !!r.asked, forcedDown: !!r.forcedDown, knows: !!r.knows, how: ['match', 'asked', 'none'].includes(r.how) ? r.how : 'none', late: r.at === 'phone' ? ['down', 'let'].includes(r.late) ? r.late : false : !!r.late, ...(['down', 'let'].includes(r.first) ? { first: r.first } : {}) }
   if ('captions' in v) o.captions = Math.round(num(v.captions, 0, 2, 2)); if ('bright' in v) o.bright = num(v.bright, .75, 1.5, 1); if ('sound' in v) o.sound = num(v.sound, 0, 1, 1); if ('sway' in v) o.sway = v.sway ? 1 : 0; if ('assist' in v) o.assist = v.assist ? 1 : 0
   if (Array.isArray(v.rhythm) && v.rhythm.length === 2 && v.rhythm.every(Number.isFinite)) o.rhythm = v.rhythm
   return o

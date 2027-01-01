@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **20** | 1 Jan 2027 | Original computer voices for the entire cast | See file history |
+| **21** | 1 Jan 2027 | Rescue staging, match reveal and phone choices | See file history |
+| 20 | 1 Jan 2027 | Original computer voices for the entire cast | See file history |
 | 19 | 1 Jan 2027 | Ravi’s calls and a clearer handset | See file history |
 | 18 | 31 Dec 2026 | 172 replacement dialogue lines across the cast | `e51e2c8` |
 | 17 | 31 Dec 2026 | Three Ravi takes, Sunday dinner, new lighting, Rover replay and five illustrated endings | `c51b1cb` |
@@ -22,6 +23,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 21
+
+Tan calls Osman over after Ravi responds or tries to wake Ravi on the late route. Rahim points after Osman says he came back. The match reveal follows what Tan learned. Monday’s confrontation and ending cards account for the direct line, missed calls and forced hang-ups. Existing computer voices are unchanged.
+
+Tested the rescue choices and ending sequences at mobile size in Chromium with accelerated checkpoints. No physical iPhone test.
 
 ## Release 20
 

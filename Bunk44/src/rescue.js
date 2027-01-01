@@ -87,8 +87,8 @@ export async function rescue(from = 0) {
   if (U.shut.value < .9) await eyes(1, .6)
   hush(.35, .4); level('fan', 0, .2); let ok = null; loadHutNow().then(v => { ok = v ? 'yes' : 'no' })
   if (from === 'jeep') await titleCard('', 'The Land Rover', 1.2)
-  else { drive(2); await titleCard(G.late ? '0035' : '0005', G.late ? 'The range road. Nobody was answering the phone.' : 'The range road. Hafiz was still on the phone with Ravi.', 4) }
-  await until(() => ok, 14); if (ok !== 'yes') { await memory('Sergeant found Ravi under the telephone.', 3); return }
+  else { drive(2); await titleCard(G.late ? '0035' : '0005', G.late ? 'The range road. Hafiz was still calling Ravi’s name.' : 'The range road. Hafiz was still on the phone with Ravi.', 4) }
+  await until(() => ok, 14); if (ok !== 'yes') { R.on = false; await memory(G.late ? 'We found Ravi under the phone. We were too late.' : 'We found Ravi under the phone. He was still breathing.', 4); return }
   warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: false, torch: false, morning: false, stick: 0, expo: 2.7, medicOn: 0 }); pose('slump'); night(); plank(true); resetBoy(); W.stay = true
   // A replay starts inside the vehicle, with no carry-over from the search.
   if (from === 'jeep') {
@@ -126,7 +126,7 @@ async function approach() {
     await go(n, R.step === 5 ? 2.2 : 1.9)
     if (R.step === 1) { await wait(.4); flash(1.1); buzz(18); await wait(.7); await memory('Somebody was standing beside the hut.', 2.4) }
     if (R.step === 2) { play('tap', { at: [4.4, -.2, -2.2], g: .8, rate: .6 }); caption('(Wood, knocking against the side of the drain.)', '', 2.6, 2) }
-    if (R.step === 3) { hush(.75, 1); await memory('He was standing where we’d seen him the first time. I had to go past him.', 3.6) }
+    if (R.step === 3) { hush(.75, 1); await memory('He was standing where I’d seen him the first time. I had to go past him.', 3.6) }
     if (R.step === 4) { turnHim(toYou(), 3.6); level('night', .1, 1); await wait(1.2); if (!facing(fig.it.x, fig.it.z, .85)) await memory('He didn’t move.', 1.8); else await wait(1.4) }
     if (R.step === 5) break
   }
@@ -136,7 +136,8 @@ async function approach() {
 async function point() {
   R.beside = true; const S = [.52, 1.52, -3.62]; glare.x = S[0]; glare.z = S[2]; sgt.chase = false; sgt.pace = 1.7; walkTo([-1.55, -4.75], [-.35, -4.45], [S[0], S[2]]); sgt.aim.set(fig.it.x, .95, fig.it.z); sgt.face = V3(fig.it.x, 1.40, fig.it.z); if (!rig.grab) turnTo(-.12, 1.36, -3.52, 1.2); await until(() => hypot(sgt.x - S[0], sgt.z - S[2]) < .5, 5); play('mud1', { at: [S[0], .1, S[2]], g: 1 })
   await sergeant('s_back', S, 1, { g: 1.9 }); dread(0, 2); boy.bowTo = .12; await turnHim(atan2(S[0] - fig.it.x, S[2] - fig.it.z), 2.2); await wait(.8)
-  await sergeant('s_where', S, .5, { g: 1.9 }); await wait(1.6)
+  // Rahim points without being asked. He has heard Osman’s promise.
+  await wait(.7)
   // his body turns a little, his face stays with Sergeant, and the arm comes up
   sgt.face = null; await turnHim(atan2(RAVI.x - fig.it.x, RAVI.z - fig.it.z) - 1.35, 1.5); aimAt(RAVI); boy.armTo = 1; play('cloth', { at: [fig.it.x, 1.2, fig.it.z], g: .9 }); buzz([12, 60, 24]); if (!rig.grab) turnTo(.1, 1.05, -2.6, .8); await wait(3.4)
   R.quiet = false; guideTo('Shine the torch where he’s pointing', null, { words: .8, secs: 7 }); await until(() => facing(RAVI.x, RAVI.z, .96), 6); if (!facing(RAVI.x, RAVI.z, .96)) turnTo(RAVI.x, .75, RAVI.z, 1); await wait(.8); untip()
@@ -144,7 +145,7 @@ async function point() {
 async function under() {
   R.see = true; R.tapped = false; rig.breath = 1.6; if (!G.late) await lee('y_call', .1); guideTo('Tap to go to him', V3(RAVI.x, .72, RAVI.z), { words: 1.6 }); await until(() => R.tapped, 9); R.see = false; untip()
   boy.armTo = 0; await wait(.9); await go('within', 1.5); hush(.8, 1); level('zinc', .9, 1); level('water', .4, 1); R.found = true; W.point = V3(.42, .44, 1.02); Object.assign(glare, { on: false }); dismiss(); H.medicAt.set(1.6, 1.7, -2.4); H.medicAim.set(.42, .3, 1); H.medicOn = .35; H.beamTo = .62; await go('kneel', 1.7)
-  await memory(G.late ? 'Ravi was under the telephone. He was still holding it.' : 'Ravi. His eyes were closed.', 2.6)
+  await memory(G.late ? 'Ravi was slumped under the phone.' : 'Ravi. His eyes were closed.', 2.6)
   R.take = true; R.tapped = false; guideTo('Tap his hand to take it', HAND, { words: 1.6 }); await until(() => R.tapped, 14); R.take = false; untip(); play('cloth', { via: 'head', g: .5 }); reach(() => ({ at: V3(.47, .24, .98), up: V3(0, 1, .3), sx: .2, sy: -.4, sz: -.1 }), 'grip', 'm'); buzz(16); await wait(1)
 }
 
@@ -160,13 +161,19 @@ function lift(on) {
   const o = obj.ravi_sit; home0 ||= { p: o.position.clone(), q: o.userData.q.clone(), y: o.userData.y }
   if (on) { o.position.set(.236, 0, 1.30); o.userData.y = -.04; o.userData.turn = 1.8 } else { o.position.copy(home0.p); o.userData.y = home0.y; o.userData.turn = 0 }
 }
-/** Sergeant comes in under the roof. Whoever is asked can see who is asking. */
-async function comes() { bring(1.05, -2.5, { aim: V3(.43, .5, 1.0), wet: true, lit: 1.1, pace: 1.6 }); Object.assign(glare, { on: true, x: .72, y: 1.4, z: -1.35 }); glare.k = 0; sgt.chase = true; W.point = null; W.near = 0; go('asks', 1.2); await wait(1.3); sgt.face = cam.position; return [.6, 1.6, -1.6] }
+/** Osman follows Tan’s voice under the roof. */
+async function comes() { bring(1.05, -2.5, { aim: V3(.43, .5, 1.0), wet: true, lit: 1.1, pace: 1.6 }); Object.assign(glare, { on: true, x: .72, y: 1.4, z: -1.35 }); glare.k = 0; sgt.chase = true; W.point = null; W.near = 0; go('asks', 1.2); await wait(1.3); sgt.face = V3(.43, .5, 1.0) }
 async function alive() {
   // he lifts his head
   flash(1.6); await wait(.05); lift(true); pose('sit'); H.brow = -.4; H.tilt = -.10; H.arm = -.5; H.nod = .25; drop(); W.point = V3(.43, .55, 1.08); go('face', .7); H.medicAt.set(1.7, 1.5, -1.2); H.medicAim.set(.42, .55, 1); H.medicOn = .32; H.beamTo = .55; await wait(1.4)
   H.nod = 0; H.smile = .35; await ravi('r_slow', .7); await lee('y_sorry', .6); H.smile = .5; await ravi('r_later', .8); H.smile = .1
-  const S = await comes(); await sergeant('s_there', S, .1, { ref: 2 }); H.glance = -.3; let said = false; wait(7).then(() => { if (!said) sergeant('s_there', S, .1, { ref: 2 }) }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); said = true; H.glance = 0; await lee('y_sure', .5); go('face', 1.1); await memory('This time I was sure.', 2.4)
+  // Tan can finally give an accurate report. Osman is still outside with Rahim.
+  H.glance = -.3
+  await choose([{ t: 'Call Sergeant over', id: 'here', act: true }])
+  await lee('y_sure', .15)
+  H.glance = 0
+  await comes()
+  go('face', 1.1)
   W.point = V3(.43, .55, 1.08); await wait(.6); dismiss(); glare.on = false; await matches(); await stretcher(); await together(); await jeep()
 }
 /** His match was never broken. The two of them are held side by side, close enough to compare. */
@@ -177,7 +184,7 @@ async function matches() {
     const h = offer(out, true), a = h.arm; fist.at.copy(h.at).addScaledVector(a, -.018); fist.arm.copy(a); fist.up.copy(flat(V3(0, 1, 0).lerp(V3(-.25, .55, .8).transformDirection(cam.matrixWorld), R.roll), a)); fist.along = left() }
   W.point = fist.at; play('cloth', { at: [.44, .5, .9], g: .5 }); H.gaze = fist.at; for (let k = 1; k <= 24; k++) { out = smooth(k / 24); await wait(.03) } H.nod = .15; await memory('His other hand was shut.', 2); go('palm', 1.3); for (let k = 1; k <= 22; k++) { R.roll = smooth(k / 22); await wait(.03) }
   R.open = true; R.tapped = false; guideTo('Tap his hand to open it', () => knuckles()[0], { words: 1.6 }); await until(() => R.tapped, 14); R.open = false; untip(); fist.show = [true, false]; for (let k = 1; k <= 26; k++) { fist.open = smooth(k / 26); await wait(.03) } buzz(14); play('tap', { g: .4, rate: 1.8 })
-  await memory('His match. The short one.', 2.2); H.gaze = cam.position; mine(true); await wait(2.2); const saw = facing(fist.head.x, fist.head.z, .9)
+  await memory(G.knows ? 'He’d kept it.' : 'This was supposed to be the short one.', 2.4); H.gaze = cam.position; mine(true); await wait(2.2); const saw = facing(fist.head.x, fist.head.z, .9)
   if (G.knows || !saw) await memory('It was as long as mine.', 2.8)
   if (!G.knows) { await lee('y_broke', .5); H.nod = 0; go('face', 1.2); W.point = V3(.45, .55, 1.0); W.near = .75; H.smile = .3; await ravi('r_carry', 1) } H.nod = 0; mine(false); for (let k = 25; k >= 0; k--) { fist.open = smooth(k / 26); R.roll = smooth(k / 26); await wait(.02) } fist.show = [false, false]; fist.pinch = false; if (rig.at === 'palm') go('face', 1.1); H.gaze = null; W.point = V3(.45, .50, 1.0)
 }
@@ -429,8 +436,14 @@ async function jeep() {
 
 // ---- too late ------------------------------------------------------------------
 async function tooLate() {
-  await memory('It was cold.', 2.2); level('night', .1, 1); const S = await comes(); await sergeant('s_there', S, .4, { ref: 2 }); await choose([{ t: '“He’s here, Sergeant.”', id: 'here' }]); await wait(1.4); await memory('I couldn’t say it.', 2.8); go('kneel', 1.2); sgt.face = null; sgt.bow = .5; wait(1.4).then(() => { dismiss(); glare.on = false })
-  await memory('The medic held his wrist for a long time. Then he took off his cap.', 4); drop()
+  await memory('His hand was cold.', 2.2)
+  level('night', .1, 1)
+  await choose([{ t: 'Try to wake Ravi', id: 'wakeRavi', act: true }])
+  await lee('y_ravi', .6)
+  await comes()
+  go('kneel', 1.2); sgt.face = null; sgt.bow = .5
+  wait(1.4).then(() => { dismiss(); glare.on = false })
+  await memory('The medic knelt beside him. I watched his face until he looked away.', 4); drop()
   // his other hand
   const w = otherHand(true), at = w ? w.at.clone() : V3(.117, .112, 1.107), back = w ? w.arm.clone() : V3(.62, .42, .62).normalize(), top = V3(0, 1, 0); top.addScaledVector(back, -top.dot(back)).normalize(); if (w) Object.assign(ST.other, { p: [at.x - .10, .74, at.z - .46], at: [at.x - .055, at.y - .02, at.z - .05] }); let palm = PI * .94; if (w) { const c = V3(...ST.other.p).sub(at), u = c.addScaledVector(back, -c.dot(back)).normalize().negate(); palm = atan2(V3(0, 0, 0).crossVectors(top, u).dot(back), top.dot(u)) } const turn = a => { fist.arm.copy(back); fist.at.copy(at).addScaledVector(back, -.018); fist.up.copy(top).applyAxisAngle(back, a) }
   const g = obj.ravi_slump.geometry; g.setDrawRange(0, g.parts[1]); Object.assign(fist, { on: true, k: 1, open: 0, bare: false, hold: null, pull: [-.9, -.9], show: [false, false] }); turn(0); H.beamTo = .5; go('other', 1.6); await memory('His other hand was shut.', 2.6); for (let k = 1; k <= 26; k++) { turn(palm * smooth(k / 26)); await wait(.03) }
