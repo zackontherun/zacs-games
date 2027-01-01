@@ -15,8 +15,8 @@ YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
 **Tan:** That thing still works?
 **Ravi:** Still working lah. One wire, straight to our bunk. Tonight who got to answer? You and me, idiot.
 
-[Ravi is rubbing his right shoulder.]
-*It was his turn to carry the machine gun. But he'd hurt his shoulder, and if the medic knew, he couldn't go home for the weekend. So I carried it the whole day.*
+*Before the march, Ravi showed me the bruise on his right shoulder.*
+*He’d lose his weekend if he reported it. I took his turn carrying the gun.*
 **Tan:** That gun damn heavy, you know.
 **Ravi:** Who ask you to take my turn? Stupid. ...Thanks, bro.
 **Ravi:** Sunday come my house. My mum's cooking. You wash the plates.
@@ -127,12 +127,13 @@ YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he w
 **On the phone:** Who's that? ...Tan. That's my voice.
 **On the phone:** Tan, that's not me!
 **Ravi, behind you:** See? He's good, right?
+*Hafiz would go if I asked. What if someone else came back in his place?*
 
 YOU CHOOSE, and nobody waits for you:
 - Say something to them. (The questions below.)
-- Shout for Sergeant. (Scene 4.)
+- Wake the bunk and get help. (Scene 4.)
 - Put the phone down.
-- Pull the wire out of the wall. (Ending B.)
+- Pull the wire so no one else picks up. (Ending B.)
 
 [Look at the phone, and he moves. Look at him, and he's standing still, closer than before.]
 
@@ -176,13 +177,14 @@ YOU: tell him.
 **Tan:** I said you're here. I heard you shout. I still said you're here.
 [Only rain.]
 **On the phone:** Tan.
-**Tan:** What?
-**On the phone:** The story I told you just now.
-**On the phone:** That's what happened to Rahim.
+*That was how they missed Rahim. Someone answered for him.*
 (If you're late, Ravi doesn't answer any more. **Tan:** Ravi? ...Ravi? [Only rain.] *Somebody shouted, here. This time it was me.*)
 
 [Sergeant and the medic run in.]
-**Sergeant:** Medic, start the Land Rover! Range road, all the way round! Who's out there?
+**Sergeant:** Medic, start the Land Rover! Range road, all the way round!
+[An engine starts outside.]
+*The medic left in the Land Rover. We’d follow in the truck.*
+**Sergeant:** Who’s out there?
 **Ravi, next to you:** Nobody, Sergeant. He had a bad dream.
 [Sergeant's torch stops on Ravi's face. Then it goes to the phone in your hand. Then back.]
 **Sergeant:** ...Tan. At the track just now, you checked he was there or not?
@@ -190,10 +192,14 @@ YOU: tell him.
 **Tan:** No, Sergeant. I just said he's here. ...He's not here. He's at the hut.
 [Ong screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, soaking wet. The name on his uniform is RAHIM.]
 **The boy:** You said he's here. So I came.
-**The boy:** Don't make me go out again. It's so cold. Nobody came back for me.
+**The boy:** Don't make me go out again. It's so cold.
+*He thought we’d bring Ravi back and leave him there. Again.*
+**The boy:** Nobody came back for me.
 [Sergeant knows him.]
 **Sergeant:** ...Rahim. I know. I was supposed to.
 [The third door opens by itself. Rain blows in. The boy looks at Sergeant. Then he goes out.]
+*He came in through the front with us, wearing Ravi’s face. Only this door opened for Rahim.*
+[Wet footprints cross the bunk.]
 **Sergeant:** Rahim. Wait for me.
 [A horn, outside.]
 If Ravi is still answering, **Sergeant:** Hafiz, stay on the phone, keep Ravi talking! Tan, with me!
@@ -202,7 +208,7 @@ If late, *I handed Hafiz the phone. He kept calling Ravi’s name.*
 
 ## 5. The range hut
 
-[0005. The range road, in heavy rain. The Land Rover's headlights point the other way, so you only have your torch. The medic is still getting the stretcher.]
+[0005. The range road, in heavy rain. The medic is already at the hut. Hafiz is still on the line.]
 **Sergeant:** Tan, you know the way. Go! I'm right behind you.
 YOU: tap ahead to walk. Look around with the torch.
 [Lightning. Somebody is standing beside the hut.]
@@ -218,7 +224,7 @@ YOU: tap ahead to walk. Look around with the torch.
 YOU: shine the torch where he's pointing. [Ravi, on the floor under the phone. His head is down. The phone is still in his hand.]
 **Tan:** Ravi!
 YOU: go to him, and take his hand.
-*Ravi. His eyes were closed.*
+*The medic was pressing a dressing against Ravi’s leg.*
 **Ravi:** Damn slow, you all.
 **Tan:** Sorry, bro. I heard you. I heard you both times.
 **Ravi:** Later then I scold you.
@@ -227,27 +233,27 @@ YOU: call Sergeant over.
 **Tan:** He's here, Sergeant.
 [Osman comes in and looks down at Ravi.]
 
-*His other hand was shut.*
-YOU: open his hand. (If Tan already knows, *He’d kept it.*) [It's his match. You hold yours next to it. They're the same length.]
-(If you never asked about it on the phone: *This was supposed to be the short one.* [You hold yours next to it. They're the same.] (Only if you looked away: *It was as long as mine.*) **Tan:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
 [The medic and Sergeant slide the stretcher under him.]
 YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him awake!)
 **Tan:** What are we doing on Sunday?
 **Ravi:** You wash the plates. All the plates.
 **Medic:** Okay. One, two, three. Lift.
 
-*They carried Ravi to the Land Rover. The boy was still standing in the rain.*
+*They carried Ravi to the Land Rover. Rahim was still waiting in the rain.*
 **Sergeant:** Rahim.
 [The boy looks up.]
 **Sergeant:** This time we go back together.
 [He walks after Sergeant's light.]
 
 [The Land Rover. The boy sits opposite you, looking out at the rain. When a light passes, you can see his face.]
-*On the way back, nobody said anything.*
-*The medical centre was past our bunk.*
+*His leg was bandaged. He nudged me with his fist.*
+YOU: open his hand. (If Tan already knows, *He’d kept it. Just like he said. Both long.*) [It's his match. You hold yours next to it. They're the same length.]
+(If you never asked about it on the phone: *This was supposed to be the short one.* [You hold yours next to it. They're the same.] *Both long. Either way, I’d have gone first.* **Tan:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
+*Then I noticed who was sitting opposite me.*
+*We passed the third door on the way to the medical centre.*
 *When I looked at him again, his seat was empty. And wet.*
 
-(If you're late, it's 0035. Hafiz is still calling Ravi’s name. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *His hand was cold.* YOU: try to wake Ravi. **Tan:** Ravi? Ravi? [Osman comes in.] *The medic knelt beside him. I watched his face until he looked away.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
+(If you're late, it's 0035. Hafiz is still calling Ravi’s name. **Hafiz:** Ravi? Ravi, can you hear me? The boy still points. YOU: take Ravi's hand. *His hand was cold.* YOU: try to wake Ravi. **Tan:** Ravi? Ravi? [Osman comes in.] *I looked at the medic. He shook his head.* YOU: open his other hand. *His match. It was as long as mine. He never broke one. He wanted me to go first.*)
 
 ## 6. Endings
 
@@ -263,6 +269,7 @@ YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him
 **A young voice, from the third door:** Here, Sergeant.
 **Sergeant:** Nine years ago, it was me who shouted. You were my buddy. I thought you were right behind me.
 **Sergeant:** Then I saw your bed. Empty. I should have told them. Every hour it got harder to say.
+*All those nights he checked our faces. He was still looking for Rahim.*
 **Sergeant:** Every batch tells your story. I never said it was me.
 **Sergeant:** ...Sorry, bro.
 [Rahim lifts his head.]
@@ -302,7 +309,7 @@ End card: *He went back for his buddy after nine years. I went back for mine aft
 
 **D. Nobody went looking** (the first call ended without help and you hung up or missed the second call)
 *In the morning I told Ong a ghost called me. He laughed. Ravi laughed also. So I told myself I'd been right.*
-*On Saturday everybody went home. Ravi too.*
+*At the gate, the guard checked his photo twice. Then he waved him through.*
 [Monday. The bunk. Ravi's bed is empty, and it's soaking wet. Sergeant is sitting on it.]
 **Sergeant:** They opened the range just now. They found Ravi in the hut. The phone was still in his hand.
 **Sergeant:** The medic thinks he died early Saturday morning.

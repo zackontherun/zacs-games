@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **21** | 1 Jan 2027 | Rescue staging, match reveal and phone choices | See file history |
+| **22** | 1 Jan 2027 | Help goes first, match reveal on the ride home | See file history |
+| 21 | 1 Jan 2027 | Rescue staging, match reveal and phone choices | See file history |
 | 20 | 1 Jan 2027 | Original computer voices for the entire cast | See file history |
 | 19 | 1 Jan 2027 | Ravi’s calls and a clearer handset | See file history |
 | 18 | 31 Dec 2026 | 172 replacement dialogue lines across the cast | `e51e2c8` |
@@ -23,6 +24,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 22
+
+Ravi tells Tan about his injury privately before the march. Repeat calls retain the injury report and the warning. Tan fears sending Hafiz into a trap. The medic leaves before Osman confronts Rahim, and Tan understands why Rahim fears losing his place. On the successful rescue route, the player helps the medic before comparing the two matches inside the Land Rover. The late route keeps its silent discovery at the hut.
+
+Checked the phone choices, rescue and ending scenes from accelerated mobile Chromium checkpoints. No physical iPhone test.
 
 ## Release 21
 

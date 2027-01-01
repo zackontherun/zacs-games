@@ -115,8 +115,9 @@ export async function evening() {
   H.smile = .35; H.tilt = .035; H.arm = -.22; H.brow = .3; H.glance = .38; if (!rig.grab) turnTo(...obj.hutphone.position.toArray(), 1.3); caption('(An old telephone on the wall. BUNK 44.)', '', 3, 2); await wait(1.4)
   await lee('y_phone', .25); H.smile = .7; H.arm = -.5; await ravi('h_phone', .5); H.glance = 0; home()
   // what they do for each other
-  H.smile = 0; H.brow = .5; H.tilt = -.07; H.rub = 1; await memory('Ravi was rubbing his right shoulder again.', 2.8)
-  await memory('It was his turn to carry the machine gun. But if the medic saw that shoulder, he couldn’t go home for the weekend.', 5.6); H.rub = 0; await memory('So I carried it the whole day.', 2.6)
+  H.smile = 0; H.brow = .5; H.tilt = -.07; H.rub = 0
+  await memory('Before the march, Ravi showed me the bruise on his right shoulder.', 3.8)
+  await memory('He’d lose his weekend if he reported it. I took his turn carrying the gun.', 4.4)
   await lee('y_gun', .25); H.smile = .8; H.brow = -.2; H.tilt = .05; await ravi('h_stupid', .7); H.smile = .35; H.brow = .5; H.nod = .1; await ravi('h_thanks', .8); H.nod = 0
   H.emberTo = 1; play('puff', { at: RAVI, g: .5 }); await wait(1); H.emberTo = .45; H.smile = .85; H.arm = -.5; await ravi('h_sunday', .8)
   // the story every recruit is told
