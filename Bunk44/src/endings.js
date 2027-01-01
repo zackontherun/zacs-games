@@ -47,7 +47,7 @@ function illustrate(s, how) {
 function lastCalls() {
   if (G.first === 'let') return ['He called twice. The first time, I let someone else answer. The second time, I heard him beg me to stay.', 'You let him take the first call and hung up on the second.']
   if (G.missedSecond) return ['I can still hear that phone ringing. I waited for it to stop.', G.forcedDown ? 'He ended the first call. You let the second one ring.' : 'You hung up once and let the second call ring.']
-  if (G.forcedDown) return ['The first time, his hand was on mine. The second time, I put the phone down myself.', 'He ended the first call. You ended the second.']
+  if (G.forcedDown) return ['The first time, he cut the line. The second time, I put the phone down myself.', 'He ended the first call. You ended the second.']
   return PAGE.nobody.slice(1)
 }
 export function finish(how) {

@@ -205,7 +205,7 @@ async function matches() {
   H.medicAt.set(59.87, 1.38, .03); H.medicAim.copy(wrist); H.medicOn = .5
   resetRig('ridePalm')
   await eyes(0, .75)
-  await memory('His leg was bandaged. He nudged me with his fist.', 3.2)
+  await memory('Ravi’s leg was bandaged. He nudged me with his fist.', 3.2)
   R.open = true; R.tapped = false; guideTo('Tap his hand to open it', () => knuckles()[0], { words: 1.6 }); await until(() => R.tapped, 14); R.open = false; untip(); fist.show = [true, false]; for (let k = 1; k <= 26; k++) { fist.open = smooth(k / 26); await wait(.03) } buzz(14); play('tap', { g: .4, rate: 1.8 })
   await memory(G.knows ? 'He’d kept it.' : 'This was supposed to be the short one.', 2.4); mine(true); await wait(1.6)
   await memory(G.knows ? 'Just like he said. Both long.' : 'Both long. Either way, I’d have gone first.', 2.7)

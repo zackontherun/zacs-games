@@ -49,3 +49,23 @@ export function moveHand(dt) {
   let e = 1 - h.k; C.addScaledVector(Z, e * .34 + h.tap * .035); C.y -= e * .16
   if (h.fresh) { h.pos.copy(C); h.q.copy(Q); h.fresh = false } let k = 1 - Math.exp(-dt * 26); h.pos.lerp(C, k); h.q.slerp(Q, k); h.mesh.position.copy(h.pos); h.mesh.quaternion.copy(h.q)
 }
+
+// Rahim reaches in from the other side. Leave Tan's hand on the receiver.
+let intruder
+export function switchHand(at) {
+  if (!at) { if (intruder) intruder.visible = false; return }
+  if (!intruder) {
+    const g = hand.mesh.geometry.clone()
+    g.attributes.position.array.set(P.point)
+    g.attributes.normal.array.set(N.point)
+    intruder = new Mesh(g, hand.mesh.material)
+    intruder.frustumCulled = false
+    scene.add(intruder)
+  }
+  intruder.visible = true
+  Z.set(-1, .27, .43).normalize()
+  Y.set(0, 1, .22); Y.addScaledVector(Z, -Y.dot(Z)).normalize()
+  X.crossVectors(Y, Z)
+  intruder.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z))
+  intruder.position.copy(at).sub(T.fromArray(hand.tips.point.i).applyQuaternion(intruder.quaternion))
+}

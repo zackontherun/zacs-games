@@ -1,3 +1,4 @@
+import { switchHand } from './hand'
 import { clearDinner, prepareDinner, showMeal, underChair, impact, drawDinner } from './sunday'
 // One night in Bunk 44. The whole script is in SCREENPLAY.md.
 // What is true and never said: when a recruit says his buddy is here and he isn't, the place he left can be taken. Whoever takes it has
@@ -44,7 +45,7 @@ export function lightning(g = 1) { W.flash = g; later(.11, () => { W.flash = g *
 
 // ---- a new night --------------------------------------------------------
 function stage() {   // everything back where it belongs
-  clearDinner(); quitRescue(); quit(); resetBoy(); silence(); clearScenes(); clearUi(); resetTouch(); forget(); resetGlare(); dismiss(); goneHim(); resetProps()
+  switchHand(null); clearDinner(); quitRescue(); quit(); resetBoy(); silence(); clearScenes(); clearUi(); resetTouch(); forget(); resetGlare(); dismiss(); goneHim(); resetProps()
   Object.assign(W, { door: 0, doorTo: 0, bolt: 0, lockRavi: 0, lockRaviTo: 0, lockLee: 0, lockLeeTo: 0, fan: 1, held: false, ring: 0, dawn: 0, torch: false, torchOn: false, torchK: 0, torchSelf: false, torchF: 1, minutes: 1350, rattle: 0, flicker: 0, corrF: 1, tubeF: 1, creep: 0, recv: 0, beam: null, stay: false })
   Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); track([]); obj.receiver.visible = true
   obj.ravicover.visible = obj.kitbag.visible = true; obj.ravioff.visible = obj.ravishape.visible = false; U.sat.value = 1; U.shut.value = 0; U.hut.value = 0; G.breaths = []; dread(0); hush(1, .5); level('fan', 1, .5)
@@ -85,6 +86,7 @@ hooks.task = () => {
   if (G.phase === 'hut') return E.strike ? 'Swipe across the matchbox to light a match.' : E.draw ? 'Pull out one match.' : 'You’re Tan. Listen to your buddy Ravi.'
   if (G.phase === 'roll') return 'Roll call. Answer when Sergeant calls your name.'
   if (G.phase === 'night') return 'Look around for as long as you like. Tap your bunk, above Ravi’s, to go to sleep.'
+  if (G.pressure) return 'Swipe his hand away, tap it, or shout for Hafiz.'
   if (G.phase === 'call') return G.truth ? 'Tell them the truth.' : G.live ? 'Two Ravis. Ask them something, get Sergeant, or put the phone down.' : 'The phone is ringing. Only the range hut can call it.'
   if (G.phase === 'rescue') return 'Ravi is at the range hut. Tap ahead to walk, and look with the torch.'
   return 'Listen.'
@@ -275,13 +277,14 @@ async function heTakes(n) {
   caption(n > 1 ? '(The voice is much weaker now.)' : '(A small voice in the receiver. Too far to hear the words.)', '', caller.len, 2)
   await wait(caller.len + .35)
   await say('i_every', .5); play('clack', { at: PHONE, g: .8 }); obj.receiver.visible = true; await wait(.9); await you('y_whowas', .5); him.follow = true; him.stare = 1; await wait(1.4)
+  if (n === 2) await memory('He never asked who it was. Either time.', 3.5)
   await say(n > 1 ? 'i_wrong2' : 'i_wrong', .8); if (n > 1) return ended('present')
   await wait(.6); await eyes(1, 1); secondCall('let')
 }
 /** 0020. He calls again, and what you did with the first call is still true. Saved, so that closing the game does not take it back. */
 async function secondCall(first, resumed) {
   G.late = true; G.first = first; G.busy = true; saved.resume = { at: 'phone', tin: !!G.tin, late: first, forcedDown: !!G.forcedDown, asked: !!(G.askedBefore || G.asked?.size) }; save()
-  if (resumed) { G.phase = 'call'; untip(); pages([ticked(), paper.blank()[0]]); openTo(); book.sheets.forEach(s => s.bend()); lay('desk'); W.T.lamp = 1.35; await titleCard('0020', first === 'let' ? 'The man in Ravi’s bed said it was a wrong number.' : 'Ravi had called from the range hut. I’d put the phone down.', 3.6) } else await titleCard('0020', 'Half an hour later', 2)
+  if (resumed) { G.phase = 'call'; untip(); pages([ticked(), paper.blank()[0]]); openTo(); book.sheets.forEach(s => s.bend()); lay('desk'); W.T.lamp = 1.35; await titleCard('0020', first === 'let' ? 'The man in Ravi’s bed said it was a wrong number.' : 'Ravi had called from the range hut. The line went dead.', 3.6) } else await titleCard('0020', 'Half an hour later', 2)
   W.minutes = 1460; if (first === 'down') return down2(); resetRig('top'); put('lie', { eyes: 0 }); G.ringing = true; await eyes(0, 1); await wait(1.8); await until(() => !W.ring, 2); await say('i_take', .3, 'Ravi, below you')
   const r = await choose([{ t: 'Climb down and answer it', id: 'down', act: true }, { t: 'Let him take it', id: 'let', act: true }]); if (r === 'let') return heTakes(2)
   await go('desk', 2.2); await liftIt(); weak()
@@ -304,7 +307,11 @@ async function call() {
   await you('y_hes', .7); glance(); await until(() => seen(.8), 1.6); await close('i_dont', .4); untip()
   await you('y_why', .25); await close('i_forgot', .35)
   await far('p_who', .45); await far('p_voice', .35)
-  await far('p_notme', .3); await close('i_good', .3)
+  await far('p_notme', .3)
+  // He lets the caller finish before he answers. He has heard the plea for a medic.
+  him.stare = 1; level('fan', .16, .25); hush(.16, .3)
+  await wait(1.05); await close('i_good', .3)
+  level('fan', 1, 1); hush(.55, .9)
   await memory('Hafiz would go if I asked. What if someone else came back in his place?', 3.4)
   saved.seen.call = true; save(); creep(); decide()
 }
@@ -323,6 +330,7 @@ async function decide() {
     const left = Object.entries(QUESTIONS).filter(([k, q]) => !G.asked.has(k) && (!q.when || q.when())), more = left.length && G.asked.size < 3
     const list = menu === 'ask' ? [...left.map(([id, q]) => ({ t: q.t, id })), { t: 'Not now', id: 'back', act: true }] : [...(more ? [{ t: 'Ask them something', id: 'ask', act: true }] : []), { t: 'Wake the bunk and get help', id: 'sergeant', act: true }, { t: 'Put the phone down', id: 'down', act: true }, { t: 'Pull the wire so no one else picks up', id: 'wire', act: true }]
     if (G.want) { G.want = false; return theMatch() } if (G.scare) { await until(() => !G.scare); continue } const id = await choose(list); if (!G.live) return; if (id === 'wait' || !id) { await until(() => !G.scare); continue }
+    if (id === 'pressure') { menu = 'top'; await bothVoices(); continue }
     if (id === 'ask' || id === 'back') { menu = id === 'ask' ? 'ask' : 'top'; continue }
     if (id === 'sergeant') return tellThem()
     if (id === 'down') return putItDown()
@@ -335,7 +343,7 @@ async function decide() {
 async function nag() {
   let still = 0; while (G.live) {
     await wait(.5); if (!G.live) return; if (G.talking || G.scare || !asking()) { G.idle = clock.now; continue } const t = clock.now - G.idle
-    if (t > 9 && still < 1) { still = 1; far('p_still', .3) } if (t > 17 && !G.both) { answer('wait'); await bothVoices(); still = 1 } if (t > 40 && G.both) { answer('wait'); return heHangsUp() }
+    if (t > 9 && !G.both && still < 1) { still = 1; far('p_still', .3) } if (t > 17 && !G.both) { answer('pressure'); still = 1 }
   }
 }
 /** The same words, one after the other. Then his bed is empty. */
@@ -346,7 +354,7 @@ async function bothVoices() {
   if (him.state !== 'gone' && seen(1)) await until(() => !seen(1), 2.2); him.y = -9; put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }); him.y = -9; if (!rig.grab) turnTo(1.5, .9, 2.3, 1.3); await wait(1.1); if (!seenAt(1.9, 2.3, .7)) caption('(His bed is empty.)', '', 2, 0); await wait(.9)
   await far('p_down', .35); rig.glance = null; G.beside = true
   const ear = V3(-.17, -.02, .03).applyMatrix4(cam.matrixWorld); play('i_down', { at: ear.toArray(), g: 1.3, wet: 0, ref: .5, lp: 3600 }); caption('Put down.', 'In your other ear', 2.4, 0); buzz([10, 30, 60]); await wait(.9)
-  him.y = 0; put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }); him.stare = 1; if (!await until(() => seen(.6), 1.6)) turnTo(...headAt().toArray(), 1.6); await until(() => seen(.6), 2.6); dread(.35, .3); rig.shake = .22; buzz([30, 40, 80]); wet(); await wait(1.7); dread(.08, 2); back(); await wait(.8); if (G.live) await memory('They both knew everything we’d said out loud.', 3); G.scare = false; G.idle = clock.now
+  him.y = 0; put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }); him.stare = 1; if (!await until(() => seen(.6), 1.6)) turnTo(...headAt().toArray(), 1.6); await until(() => seen(.6), 2.6); dread(.35, .3); rig.shake = .22; buzz([30, 40, 80]); wet(); await wait(1.7); await guardLine(); G.scare = false; G.idle = clock.now
 }
 /** Water runs off his chin, onto the roll call book. */
 async function wet() { rollPage.drops = []; while (G.beside && (G.live || G.truth) && !him.boy) { const c = headAt(); c.y -= .10; c.x += .30; c.z -= .16; await wait(1.3 + random() * 1.6); if (!G.beside || him.boy) return; drip(c, .782, () => { play('drip', { at: [1.35, .78, .5], g: quiet() ? .9 : .3 }); rollPage.drops.push([650 + (random() - .5) * 74, 628 + (random() - .5) * 60, 12 + random() * 20]); if (rollPage.drops.length > 14) rollPage.drops.shift(); drawRoll() }) } }
@@ -367,13 +375,69 @@ async function down2() {
   G.beside = false; put('sit', { eyes: 1 }); resetRig('desk'); G.ringing = true; await eyes(0, .9); await wait(1.4); guideTo('Tap the phone to answer', V3(...PHONE), { words: 1.8, secs: 24 }); G.canLift = true; await until(() => W.held || G.gaveUp, 26); G.canLift = false; untip()
   if (!W.held) { G.missedSecond = true; G.ringing = false; return ended('nobody') } G.ringing = false; await wait(.6); weak()
 }
-/** A cold hand over yours. */
-async function heHangsUp() {
-  G.forcedDown = true; G.live = false; caption('(A wet hand closes over yours, and puts the phone down.)', '', 3.4, 0); buzz([40, 60, 90]); rig.shake = .3; await wait(.7); hangUp(); await wait(1.8); return putItDown()
+// The handset is already at Tan's ear. Rahim can only reach the switch from Tan's left.
+// Keep the choice in the same coroutine as the questions so timers cannot steal input.
+async function guardLine() {
+  await go('cradle', .8)
+  const tipAt = V3(1.34, 1.02, .24)
+  const pressure = G.pressure = { tipAt, start: clock.now, limit: saved.assist ? 14 : 9 }
+  const active = () => G.pressure === pressure
+  switchHand(tipAt)
+  play('cloth', { at: [1.25, 1, .38], g: .85 })
+  level('fan', .14, .35)
+  const choice = choose([{ t: 'Shout for Hafiz', id: 'sergeant', act: true }])
+  tip('Swipe his hand away', 3)
+  later(2.9, () => { if (active()) guideTo('Tap his hand to stop him', () => tipAt, { first: 0, words: .1 }) })
+  later(1.45, () => { if (active()) far('p_still', .15) })
+  for (const [t, g] of [[.4,.22], [3.8,.33], [5.1,.42], [6.2,.5], [7.1,.56], [7.9,.62]]) {
+    later(t, () => { if (active()) play('heart', { via: 'head', g }) })
+  }
+  later(4, () => { if (active()) { play('drip', { at: PHONE, g: .8 }); buzz(18) } })
+  until(() => !active() || (saved.sway && clock.now - pressure.start >= pressure.limit)).then(() => {
+    if (active()) answer('cut')
+  })
+  const result = await choice
+  G.pressure = null; untip(); W.hangAsk = 0
+  if (result === 'cut') {
+    G.forcedDown = true; G.live = false; G.beside = false
+    tipAt.y = .858; switchHand(tipAt); await wait(.18)
+    play('tap', { at: PHONE, g: 1 }); line(null); buzz([30, 45, 80])
+    caption('(The line goes dead.)', '', 1.6, 0)
+    await wait(.55); hangUp(); await wait(.16)
+  } else {
+    const x = tipAt.x, y = tipAt.y, start = clock.now
+    play('cloth', { at: PHONE, g: 1.2, rate: 1.4 }); buzz(30)
+    if (saved.sway) rig.jolt = .24
+    await until(() => {
+      const k = min(1, (clock.now-start)/.22)
+      tipAt.x = x - .55*k*k; tipAt.y = y + .14*k
+      switchHand(tipAt)
+      return k >= 1
+    })
+  }
+  switchHand(null); level('fan', 1, .8); dread(.04, .6)
+  await go('desk', .62)
+  if (result !== 'push') G.scare = false
+  if (result === 'sergeant') return tellThem()
+  if (result === 'cut') {
+    tried('down'); hush(.7, .6); glance()
+    await say('i_wrong', .6, 'Next to you')
+    await memory('He held the switch down until I put the receiver back.', 3.2)
+    await eyes(1, .8); return secondCall('down')
+  }
+  play('crackle', { via: 'phone', g: .5 })
+  await memory('He kept his eyes on the phone. Waiting for the breathing to stop.', 3.5)
+}
+function pressCloser() {
+  const p = G.pressure
+  if (!p) return
+  const t = clock.now - p.start, k = min(1, t / p.limit)
+  p.tipAt.set(1.697 - .35 * Math.exp(-t * 2.1), .991 - .117 * k - .026 * Math.exp(-((t-2.3)**2)/.15) + .002 * sin(4*t), .217 + .035 * (1-k))
+  switchHand(p.tipAt)
 }
 async function pullWire() {
   G.live = false; tried('wire'); back(); await go('cradle', .8); touch(V3(1.86, .74, .05), 'grip', 'm', 1); await wait(.55); P.cut = true; P.wire.visible = false; play('rattle', { at: [1.86, .6, .05], g: 1 }); play('crackle', { via: 'phone', g: .9 }); buzz([30, 30, 60]); rig.jolt = .7; await wait(.8); line(null); hangUp(); hush(.7, 1); await wait(1.1); await go('desk', .8); glance(); await until(() => seen(.8), 2.4); await close('i_sleep', .7)
-  await memory('He was right there. So the one on the phone had to be the ghost.', 3.8); await memory('I lay there staring at the loose wire.', 2.4); ended('wrong')
+  await memory(G.both ? 'He’d said the ghost called from the hut. I couldn’t risk sending Hafiz.' : 'He was right there. So the one on the phone had to be the ghost.', 3.8); await memory('I lay there staring at the loose wire.', 2.4); ended('wrong')
 }
 /** The second time he calls, he can hardly speak. */
 async function weak() {
@@ -385,7 +449,7 @@ async function weak() {
 // ---- the truth ----------------------------------------------------------------
 async function tellThem() {
   G.live = false; G.truth = true; G.how = G.caught ? 'match' : G.asked?.size ? 'asked' : 'none'; tried(G.late ? 'late' : 'first'); untip(); hush(.6, .6); dread(0, .6); await you('y_wake', .3)
-  if (!G.beside) { G.beside = true; if (seen(1)) await until(() => !seen(1), 1.5); put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }) } him.stare = 1; wet()
+  if (!G.beside) { G.beside = true; if (seen(1)) await until(() => !seen(1), 1.5); put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }) } him.stare = 1; if (!G.both || G.late) wet()
   for (const n of ['tan', 'hafiz', 'lim']) play('blanket', { at: bedAt(n), g: .8, delay: random() * .6 }); for (let i = 0; i < 6; i++) play('mine', { at: [0, .05, 3.6 - i * .6], g: 1.6, delay: .5 + i * .2 })
   await speak('t_who', 'Ong', { at: bedAt('tan'), g: 2.2, wet: .7 }, .3).then(h => wait(h.len + .5))
   if (!G.late) {
@@ -404,7 +468,7 @@ async function tellThem() {
   glance(1.5); await until(() => seen(.8), 1.5); W.beam.k = 0; glare.on = false; for (const v of [.1, 1, 0]) { U.lamp.value.multiplyScalar(v); W.T.lamp = v; W.L.lamp = v; await wait(.07) } W.T.lamp = W.L.lamp = 0; hush(0, .1); await wait(.75)
   play('gasp', { at: bedAt('tan'), g: 1.6, rate: 1.15 }); put('stand', { x: BESIDE[0], z: BESIDE[1], boy: true, stare: 1 }); him.boy = true; him.stare = 1; shine(S, V3(him.x, 1.46, him.z).toArray(), 1.0, 40); W.beam.now = .9; W.T.lamp = .55; buzz([40, 60, 140]); rig.shake = .4; dread(.4, .15); G.beside = false; await wait(2.6); dread(.05, 2.5); hush(.4, 2)
   const B = () => [him.x, 1.45, him.z]; await sayBoy('a_came', .5); await sayBoy('a_out', .35)
-  await memory('He thought we’d bring Ravi back and leave him there. Again.', 3.2)
+  await memory('He knew what it was like to lie out there. He was going to let it happen to Ravi.', 4.6)
   await sayBoy('a_nobody', .7); if (!rig.grab) turnTo(sgt.x, 1.5, sgt.z, 1.1); sgt.bow = .22; await sergeant('s_rahim', S, 1.2, { g: 1.7 }); await sergeant('s_know', S, .35, { g: 1.7 })
   // the third door
   play('handle', { at: [-2.9, 1, 1.4], g: 1 }); play('third', { at: [-2.9, 1, 1.4], g: 1.2, delay: .5 }); P.thirdTo = 1; level('rainOut', 2.2, .8); level('rain', 1.6, 1); W.T.moon = 1.3; await wait(.7); lightning(.8); him.follow = false; if (!rig.grab) turnTo(-2.9, 1.2, 1.4, 1.1); him.onStep = () => play('step' + (him.foot = 1 - (him.foot || 0)), { at: [him.x, .05, him.z], g: .9 })
@@ -483,11 +547,23 @@ function onPhone() {
   if (!(clock.now < W.hangAsk)) { W.hangAsk = clock.now + 3.2; tip('Tap once more to put it down', 3); return } W.hangAsk = 0; answer('down')
 }
 addTargets([
+  { id: 'guard', when: () => !!G.pressure, hit: () => 0, grab: p => {
+    const target = G.pressure
+    function defend(x, y, swipe) {
+      if (G.pressure !== target || clock.now - target.start < .16) return
+      const a = screen(target.tipAt)
+      if (swipe || saved.assist || (abs(y - a.y) < 108 && x < a.x + 95)) answer('push')
+    }
+    return {
+      move(x, y) { if (hypot(x-p.x0, y-p.y0) > 22) defend(x, y, true) },
+      up(q) { defend(q.x, q.y, q.moved) }
+    }
+  } },
   { id: 'matchLive', when: () => G.live && W.held && !G.scare && !G.late && !G.caught, hit: box(1.585, .785, .545, .16, .09, .15), tap: () => { buzz(8); if (asking() && !G.talking) answer('match'); else G.want = true } },
   { id: 'phoneLive', when: () => G.phase === 'call' && (W.held || G.canLift), hit: box(1.72, .87, .26, .34, .26, .30), tap: onPhone },
   { id: 'title', when: () => G.phase === 'title', hit: () => 0, tap: () => on.title() }
 ])
-keepTargets(['myBunk', 'him', 'tin', 'slip', 'third', 'second', 'first', 'boots', 'phoneLook', 'matchLook', 'bookLook', 'sleepers', 'matchLive', 'phoneLive', 'title', 'strike', 'draw', 'onward', 'toRavi', 'takeHand', 'holdHand', 'openHand', 'offHand', 'lockRavi', 'putback', 'p_photo', 'window', 'torch', 'orders', 'directory'])
-export function stepStory() { drawDinner() }
+keepTargets(['guard', 'myBunk', 'him', 'tin', 'slip', 'third', 'second', 'first', 'boots', 'phoneLook', 'matchLook', 'bookLook', 'sleepers', 'matchLive', 'phoneLive', 'title', 'strike', 'draw', 'onward', 'toRavi', 'takeHand', 'holdHand', 'openHand', 'offHand', 'lockRavi', 'putback', 'p_photo', 'window', 'torch', 'orders', 'directory'])
+export function stepStory() { pressCloser(); drawDinner() }
 /** Only for the test harness: go straight to one scene. */
 export const jump = async (where, o = {}) => { stage(); newNight(); Object.assign(G, o); showMark(true); document.querySelector('#chapters').hidden = true; pages([ticked(), paper.blank()[0]]); openTo(); book.sheets.forEach(s => s.bend()); begin(); rings(); clockwork(); await loadHim(); if (where === 'roll') rollCall(); if (where === 'look') { put('lie', { eyes: 0, turned: .4 }); W.T.lamp = 1.5; resetRig('desk'); lay('desk'); lookAround() } if (where === 'phone') beforePhone(true); if (where === 'rescue') { U.shut.value = 1; goBack(o.from) } if (where === 'seven' || where === 'both') { U.shut.value = 1; G.phase = 'end'; (where === 'seven' ? seven : both)().then(() => finish(where)) } if (where === 'hut') from(o.part).then(() => { if (o.part < 4) rollCall() }); if (where === 'call') { lay('desk'); put('lie', { eyes: 1 }); W.T.lamp = 1.35; G.phase = 'call'; G.busy = true; resetRig('desk'); lift(); wait(.4).then(call) } if (where === 'ask') { lay('desk'); W.T.lamp = 1.35; G.phase = 'call'; G.busy = true; resetRig('desk'); lift(); put('sit', { stare: 0 }); G.live = true; wait(2.6).then(() => { creep(); decide() }) } if (where === 'truth') { G.phase = 'call'; G.busy = true; W.T.lamp = 1.35; resetRig('desk'); lift(); G.beside = true; put('stand', { x: BESIDE[0], z: BESIDE[1], gain: .72, stare: 1 }); wait(.4).then(tellThem) } if (['wrong', 'nobody', 'present'].includes(where)) ended(where) }

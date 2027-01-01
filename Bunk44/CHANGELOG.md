@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **22** | 1 Jan 2027 | Help goes first, match reveal on the ride home | See file history |
+| **23** | 1 Jan 2027 | Keep the line open when Rahim reaches for the switch | See file history |
+| 22 | 1 Jan 2027 | Help goes first, match reveal on the ride home | See file history |
 | 21 | 1 Jan 2027 | Rescue staging, match reveal and phone choices | See file history |
 | 20 | 1 Jan 2027 | Original computer voices for the entire cast | See file history |
 | 19 | 1 Jan 2027 | Ravi’s calls and a clearer handset | See file history |
@@ -24,6 +25,12 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 23
+
+A hand now reaches over the desk during the first call. Swipe it away, tap it or shout for Hafiz. Letting him disconnect leads to the existing 0020 callback. Gentle movement removes the deadline and easier touch extends it. The ride identifies Ravi before the match reveal.
+
+Automated mobile Chromium checks reached all five endings using accelerated checkpoints. No physical iPhone or human fear assessment. The original dialogue recordings are unchanged.
 
 ## Release 22
 

@@ -60,7 +60,7 @@ YOU: cross the plank.
 [Lightning hits a tree across the track. Everything goes white. Somewhere behind you, wood snaps.]
 **Ravi, behind you:** Tan!
 YOU: you can turn around. There's nothing to see. Only white.
-**Ravi, behind you:** LEE!
+**Ravi, behind you:** TAN!
 *I heard him. Both times. I told myself he was shouting at me to run. I was scared. So I ran.*
 
 [The track. Everybody is grabbing his rifle from the pile. Sergeant stands in front of you with his torch, counting.]
@@ -145,7 +145,7 @@ You choose what to ask. With every question, the one on the phone sounds weaker.
 - **"Which shoulder?"** **On the phone:** Right lah! **Behind you:** Left. **Tan:** Since when left? **Behind you:** Both pain lah. Carry so much stuff today.
 - **"Who gets the last tart?"** (Only if you opened the Milo tin.) **On the phone:** Me! You touch my tart, you die! **Behind you:** You eat lah. **Tan:** You always fight me for it. **Behind you:** I told you already. My stomach pain.
 
-[After the second question, or if you wait too long:]
+[On the first call only, after the second question, or if you wait too long:]
 **On the phone:** Tan. Listen to me.
 **Behind you:** Tan. Listen to me.
 [His bed is empty. The mattress is wet.]
@@ -153,7 +153,9 @@ You choose what to ask. With every question, the one on the phone sounds weaker.
 **In your other ear, whispering:** Put down.
 [He's standing right next to you. Water is dripping from his chin onto the roll call book. It falls on his own tick.]
 *They both knew everything we'd said out loud.*
-[If you wait too long, a wet hand closes over yours and puts the phone down.]
+[He reaches across you. A wet finger hovers over the cradle switch. As the caller asks “Tan? You still there?” his finger dips toward the switch. Push his hand away or shout for Hafiz. A tap works too. If you hesitate his finger rests on the switch. You still have time to shout. If you do nothing for the full interval he pins the switch until the receiver is back on the hook and you get the 0020 callback. No time limit with gentle movement.]
+[If you push him away, he withdraws. The line crackles. He stays beside you. You can still ask, examine the match, call for help or hang up.]
+*He kept his eyes on the phone. Waiting for the breathing to stop.*
 
 - **Your match.** It isn't one of the questions. It's on the desk, beside the phone. YOU: pick it up. **Tan:** Where's your match? **Next to you:** The short one? Drop already, in the water. **On the phone:** In my pocket. ...It's long. **Tan:** Cannot be. I pulled the long one. **On the phone:** Both also long. I never broke any. You carried my gun the whole day. If I say you go first, you sure don't want.
 *I never heard it break.* (It's true. In scene 1 nothing snaps.)
@@ -193,7 +195,7 @@ YOU: tell him.
 [Ong screams. The one standing there doesn't have Ravi's face any more. It's some other boy, very young, soaking wet. The name on his uniform is RAHIM.]
 **The boy:** You said he's here. So I came.
 **The boy:** Don't make me go out again. It's so cold.
-*He thought we’d bring Ravi back and leave him there. Again.*
+*He knew what it was like to lie out there. He was going to let it happen to Ravi.*
 **The boy:** Nobody came back for me.
 [Sergeant knows him.]
 **Sergeant:** ...Rahim. I know. I was supposed to.
@@ -245,8 +247,8 @@ YOU: press and hold his hand. (If you let go: **Medic:** Hold his hand! Keep him
 **Sergeant:** This time we go back together.
 [He walks after Sergeant's light.]
 
-[The Land Rover. The boy sits opposite you, looking out at the rain. When a light passes, you can see his face.]
-*His leg was bandaged. He nudged me with his fist.*
+[Inside the Land Rover. Ravi is beside Tan. Across the aisle, in darkness, sits Rahim.]
+*Ravi’s leg was bandaged. He nudged me with his fist.*
 YOU: open his hand. (If Tan already knows, *He’d kept it. Just like he said. Both long.*) [It's his match. You hold yours next to it. They're the same length.]
 (If you never asked about it on the phone: *This was supposed to be the short one.* [You hold yours next to it. They're the same.] *Both long. Either way, I’d have gone first.* **Tan:** You said you broke it. **Ravi:** You carried my gun the whole day. If I say you go first, you sure don't want.)
 *Then I noticed who was sitting opposite me.*

@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 18, 31 Dec 2026)
+## Where things stand (Release 23, 1 Jan 2027)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -16,7 +16,13 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Endings on screen | All five work. Sunday dinner and five illustrated end cards are live |
 | Real iPhone | **Never tested** |
 
-## What to do next (Release 18, in the owner's order)
+## Release 23 follow-up
+
+The playtest identified that Rahim felt too friendly. His need for a place in the bunk now puts Ravi in immediate danger. The first call only has one confrontation, after two questions or a long hesitation. The player can always shout. The match still proves who Ravi is. Only Osman's return changes what Rahim does at the hut.
+
+Next, check how often first-time players encounter the hand and whether the call feels threatening before he reaches in. Validate touch response, voice clarity and the switch on a physical iPhone. Keep the two-call limit and the direct line. The old graphics notes below predate the latest cabin and character work.
+
+## Earlier playtest notes (Release 18)
 The owner finds the story "pretty decent" now and wants the graphics **highly realistic, not blocky**. Release 15 covers the original list below. Compare on a real phone before another pass. Check eye contact and the transition from the hut to the ride.
 
 1. **The same look everywhere.** Original brief for comparison, now awaiting phone feedback. Compare each scene with the hut before you call it done.
