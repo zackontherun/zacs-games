@@ -14,9 +14,9 @@ const list = (v, ok) => Array.isArray(v) ? [...new Set(v.filter(x => ok.includes
 /** Storage can hold anything: half a save, one from an older game, or somebody else's. Only what this game could have written is believed. */
 export function clean(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
-  const r = v.resume, o = { ...FRESH(), edition: v.edition, nights: Math.floor(num(v.nights, 0, 9999, 0)), found: list(v.found, ENDINGS), clues: list(v.clues, Object.keys(CLUES)), ways: list(v.ways, WAYS), met: !!v.met }
+  const r = v.resume, o = { ...FRESH(), edition: v.edition, nights: Math.floor(num(v.nights, 0, 9999, 0)), found: list(v.found, ENDINGS), clues: list(v.clues, Object.keys(CLUES)), ways: list(v.ways, WAYS), met: !!v.met, read: Array.isArray(v.read) ? [...new Set(v.read.filter(x => typeof x === 'string' && /^[0-9a-z]{1,4}$/.test(x)))].slice(0, 700) : [] }
   for (const k of ['roll', 'call']) if (v.seen?.[k] === true) o.seen[k] = true
-  if (r && ['bunk', 'phone', 'range'].includes(r.at)) o.resume = { at: r.at, tin: !!r.tin, asked: !!r.asked, forcedDown: !!r.forcedDown, knows: !!r.knows, how: ['match', 'asked', 'none'].includes(r.how) ? r.how : 'none', late: r.at === 'phone' ? ['down', 'let'].includes(r.late) ? r.late : false : !!r.late, ...(['down', 'let'].includes(r.first) ? { first: r.first } : {}) }
+  if (r && ['bunk', 'phone', 'range', 'dawn'].includes(r.at)) o.resume = { at: r.at, tin: !!r.tin, asked: !!r.asked, forcedDown: !!r.forcedDown, knows: !!r.knows, ...(r.slow ? { slow: true } : {}), ...(r.drain ? { drain: true } : {}), ...(r.lost ? { lost: true } : {}), how: ['match', 'asked', 'none'].includes(r.how) ? r.how : 'none', late: r.at === 'phone' ? ['down', 'let'].includes(r.late) ? r.late : false : !!r.late, ...(['down', 'let'].includes(r.first) ? { first: r.first } : {}) }
   if ('captions' in v) o.captions = Math.round(num(v.captions, 0, 2, 2)); if ('bright' in v) o.bright = num(v.bright, .75, 1.5, 1); if ('sound' in v) o.sound = num(v.sound, 0, 1, 1); if ('sway' in v) o.sway = v.sway ? 1 : 0; if ('assist' in v) o.assist = v.assist ? 1 : 0
   if (Array.isArray(v.rhythm) && v.rhythm.length === 2 && v.rhythm.every(Number.isFinite)) o.rhythm = v.rhythm
   return o
@@ -24,13 +24,13 @@ export function clean(v) {
 const read = () => { try { return clean(JSON.parse(localStorage.getItem(KEY))) } catch { return {} } }
 /** Whether this browser keeps anything between visits. */
 export const storable = () => { try { localStorage.setItem(KEY + '-try', '1'); localStorage.removeItem(KEY + '-try'); return true } catch { return false } }
-const FRESH = () => ({ nights: 0, found: [], resume: null, met: false, clues: [], ways: [], seen: {} })
+const FRESH = () => ({ nights: 0, found: [], resume: null, met: false, clues: [], ways: [], seen: {}, read: [] })
 // A link for replaying the full opening without changing a player's checkpoint.
 const options = new URLSearchParams(location.search)
 const fromLink = options.has('range') || options.has('bunk') || options.has('roll') || options.has('road') || options.has('ride') || options.has('sunday')
 export let replay = fromLink
 const old = read()
-if (replay) Object.assign(old, FRESH(), { rhythm: null })
+if (replay) Object.assign(old, FRESH(), { rhythm: null, read: old.read || [] })
 // A phone set to reduce motion starts this game gently as well.
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 export const saved = Object.assign({ captions: 2, bright: 1, sound: 1, sway: still() ? 0 : 1, assist: 0 }, FRESH(), old, old.edition === EDITION ? null : FRESH(), { edition: EDITION })
@@ -46,7 +46,7 @@ const initialSave = JSON.stringify(saved)
 export function selectChapter(chapter) {
   if (chapter) {
     replay = true
-    Object.assign(saved, FRESH(), {atRoll:chapter === 'roll', rhythm:null,
+    Object.assign(saved, FRESH(), {read:saved.read || [], atRoll:chapter === 'roll', rhythm:null,
       resume:chapter === 'bunk' ? {at:'phone', tin:true} : chapter === 'road' ? {at:'range', tin:true} : chapter === 'ride' ? {at:'ride'} : null})
   } else {
     replay = fromLink
@@ -56,6 +56,11 @@ export function selectChapter(chapter) {
   }
 }
 export const save = () => { try { if (!replay) localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
+/** An ending reached from Chapters is still an ending. Nothing else of a replay is kept. Returns how many have been found. */
+export function bank(how) {
+  if (!replay || fromLink) return saved.found.length
+  try { const v = clean(JSON.parse(localStorage.getItem(KEY))); if (v.edition !== EDITION) return saved.found.length; if (ENDINGS.includes(how) && !v.found.includes(how)) v.found.push(how); v.nights++; localStorage.setItem(KEY, JSON.stringify(v)); return v.found.length } catch { return saved.found.length }
+}
 // Store only the two gaps between deliberate taps. Old saves and assisted
 // demonstrations keep the original scene timing.
 export function crateRhythm() {

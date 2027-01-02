@@ -1,7 +1,7 @@
 // Friday night, the range hut: two friends, one story, two matches and one lie.
 // Everything they say out loud here is heard by somebody else. The one thing nobody says is what Ravi did with the matches.
 import { Group, Quaternion, Euler } from 'three'
-import { U, cam, obj, scene } from './gfx'
+import { U, cam, obj, scene, tinted } from './gfx'
 import { H, show, pose, warm, loadHutNow, chest, offer } from './hut'
 import { W, V as V3, hitBox, rayAt, screen, fig } from './world'
 import { rig, ST, look, reset as resetRig, turnTo, go, clamp, smooth } from './rig'
@@ -9,7 +9,8 @@ import { play, level, hush, line, dread } from './audio'
 import { clock, wait, until } from './clock'
 import { G, saved } from './state'
 import { memory, caption, tip, untip, guideTo, titleCard, eyes, choose, answer, white } from './ui'
-import { reach, drop } from './hand'
+import { reach, drop, hand } from './hand'
+import { boy, resetBoy } from './boy'
 import { fist, headOf, tube, forHut } from './match'
 import { addTargets, touch, buzz } from './touch'
 import { speak, sergeant } from './speech'
@@ -97,7 +98,7 @@ addTargets([
 export async function evening() {
   for (let k in E) delete E[k]; Object.assign(E, { k: .8, tries: 0 }); G.phase = 'hut'
   let there = loadHutNow(), slow = false; await titleCard('2145', 'Pulau Tekong, 1996. A night march. Ten minutes’ rest.', 3.6); there.then(v => { slow = v ? 'yes' : 'no' }); await until(() => slow, 14); if (slow !== 'yes') return
-  warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.6 }); pose('lean'); light({ moon: .30, spill: .22 }); Object.assign(W.L, W.T); resetRig('hut')
+  warm(); show(true); tinted(hand.mesh.material, .46, .38, .33); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: 0, emberTo: 0, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.6 }); pose('lean'); light({ moon: .30, spill: .22 }); Object.assign(W.L, W.T); resetRig('hut')
   level('fan', 0, .1); level('zinc', 1, 1.2); level('water', .35, 1.2); level('rain', .7, 1); level('rainOut', 0, .1); level('night', .8, 1); rig.onStep = () => H.on && play('mud' + (E.step = ((E.step || 0) + 1) % 3), { at: [rig.p.x, .05, rig.p.z], g: .9 })
   await eyes(0, 1.8); await memory('My buddy Ravi and I told Sergeant we had to pee.', 3.2); await memory('Goh watched the rifles and the machine gun. We took the short cut to the hut, to smoke.', 4.6)
   await ravi('h_light', .3)
@@ -112,8 +113,8 @@ export async function evening() {
   pose('sit'); H.expo = 2.5; play('torch', { at: [-.3, .6, .5], g: .9 }); for (let v of [.8, .1, .6, 0]) { W.tubeF = v; W.L.tube = W.T.tube = 1; await wait(.07) } play('tap', { at: [-.3, .6, .5], g: .9 }); await wait(.4); W.tubeF = 1; await wait(.7)
   flicker()
   // the telephone
-  H.smile = .35; H.tilt = .035; H.arm = -.22; H.brow = .3; H.glance = .38; if (!rig.grab) turnTo(...obj.hutphone.position.toArray(), 1.3); caption('(An old telephone on the wall. BUNK 44.)', '', 3, 2); await wait(1.4)
-  await lee('y_phone', .25); H.smile = .7; H.arm = -.5; await ravi('h_phone', .5); H.glance = 0; home()
+  H.smile = .35; H.tilt = .035; H.arm = -.22; H.brow = .3; H.glance = .38; if (!rig.grab) turnTo(...obj.hutphone.position.toArray(), 1.1); await wait(.8)
+  await lee('y_phone', .25); H.smile = .7; H.arm = -.5; await ravi('h_phone', .5); H.glance = 0; home(); await wait(.4)
   // what they do for each other
   H.smile = 0; H.brow = .5; H.tilt = -.07; H.rub = 0
   await memory('Before the march, Ravi showed me the bruise on his right shoulder.', 3.8)
@@ -121,25 +122,29 @@ export async function evening() {
   await lee('y_gun', .25); H.smile = .8; H.brow = -.2; H.tilt = .05; await ravi('h_stupid', .7); H.smile = .35; H.brow = .5; H.nod = .1; await ravi('h_thanks', .8); H.nod = 0
   H.emberTo = 1; play('puff', { at: RAVI, g: .5 }); await wait(1); H.emberTo = .45; H.smile = .85; H.arm = -.5; await ravi('h_sunday', .8)
   // the story every recruit is told
-  H.smile = .3; H.brow = .4; H.arm = -.3; await ravi('h_door', .3); await lee('y_dont', .3); H.tilt = .05; await ravi('h_last', .4); await lee('y_then', .3); H.smile = 0; H.brow = .2; H.glance = .3; await ravi('h_found', .6); H.glance = 0
-  await lee('y_look', .3); H.brow = .6; await ravi('h_look', .5); await lee('y_then', .3); H.arm = -.6; H.tilt = -.06; level('zinc', .55, 1); level('night', .3, 1); await ravi('h_face', .8); await lee('y_who', .3); H.smile = 1; H.brow = .8; await ravi('h_batch', .5)
+  H.smile = .3; H.brow = .4; H.arm = -.3; await ravi('h_door', .3); await lee('y_dont', .3); H.tilt = .05; await ravi('h_last', .4); behindHim(0); await lee('y_then', .3); H.smile = 0; H.brow = .2; H.glance = .3; await ravi('h_found', .6); behindHim(1); H.glance = 0
+  await lee('y_look', .3); H.brow = .6; await ravi('h_look', .5); await lee('y_then', .3); H.arm = -.6; H.tilt = -.06; level('zinc', .55, 1); level('night', .3, 1); await ravi('h_face', .8); behindHim(2); await lee('y_who', .3); H.smile = 1; H.brow = .8; await ravi('h_batch', .5)
   await lee('y_third', .4); H.smile = .1; H.brow = .1; H.glance = -.42; await ravi('h_third', .7); H.glance = 0; await lee('y_shut', .5)
   await company()
   await planks()
   await draw()
   await run()
 }
+/** Ravi never turns round. Every flash, whoever is standing out on the range is nearer, and nobody says a word about it. */
+const COMING = [[-7.0, -9.4], [-4.8, -6.65], [-3.05, -4.3]]
+function there(x, z, o = {}) { Object.assign(fig.it, { on: true, x, z, yaw: Math.atan2(cam.position.x - x, cam.position.z - z), y: 0, lit: .5, warm: 0, gain: .10, rx: 0, rz: 0, dead: .9, shine: 0, ...o }); obj.fig_it.layers.enable(1); W.stay = true }
+const notThere = () => { fig.it.on = false; W.stay = false }
+async function behindHim(i) { there(...COMING[i]); boy.bow = boy.bowTo = .9; await wait(.05); strikeAt([.5, .6, .75][i], i > 1); await wait(.42); if (!saved.sway) await until(() => U.flash.value < .09, 3); notThere() }
 /** Very close to the hut, for one flash, there is somebody else. */
 async function company() {
   E.listening = true; H.smile = .2; H.glance = -.42; level('zinc', .3, .5); level('rain', .25, .5); await go('field', 1); await wait(.6)
-  H.near = H.extra = true; strikeAt(1); buzz(22); await wait(.95); if (!saved.sway) await until(() => U.flash.value < .09, 3)   // he goes with the light, never in front of you
-  H.extra = false; await wait(.5)
-  await lee('y_people', .2); H.glance = -.3; await ravi('h_where', .5); strikeAt(.8); await wait(1.3); H.near = false; go('talk', .9); H.glance = 0; level('zinc', 1, .8); level('rain', .7, .8); E.listening = false; await wait(.8)
+  there(-.35, -3.3, { shine: .8 }); boy.bow = boy.bowTo = 1; strikeAt(1); buzz(22); await wait(.5); boy.bowTo = 0; W.flash = .8; await wait(.5); W.flash = .9; buzz([14, 60, 30]); await wait(.55); if (!saved.sway) await until(() => U.flash.value < .09, 3)   // he goes with the light, never in front of you
+  notThere(); await wait(.6)
+  await lee('y_people', .2); H.glance = -.3; await ravi('h_where', .5); strikeAt(.8); await wait(1.3); resetBoy(); go('talk', .9); H.glance = 0; level('zinc', 1, .8); level('rain', .7, .8); E.listening = false; await wait(.8)
 }
-/** Why one of them has to go first. */
 async function planks() {
   H.smile = 0; H.brow = .4; await lee('y_plank', .3); H.glance = .6; await ravi('h_twenty', .4); H.glance = 0
-  await memory('The short cut was one plank over a deep drain. The rain was filling it up.', 4)
+  await memory('The short cut was two old planks over a deep drain. The rain was filling it up.', 4)
   await lee('y_first', .2); H.brow = -.3; await ravi('h_first', .15); await lee('y_you', .15); H.brow = .6; H.smile = .4; await ravi('h_draw', .4)
   // he turns his back to do it. Nobody sees, and nobody is ever told
   H.glance = -.8; H.arm = -.7; W.tubeF = .25; play('cloth', { at: RAVI, g: .6 }); play('tap', { at: RAVI, g: .6, rate: 1.9, delay: .7 }); await memory('He turned away to break it.', 2.4); W.tubeF = .7; H.glance = 0
@@ -156,7 +161,7 @@ async function draw() {
   rig.drawn = true
   const i = E.pick, from = headOf(i); fist.show[i] = false; buzz(16); play('tap', { at: [mid.x, mid.y, mid.z], g: .5, rate: 1.8 }); const to = chest(.015, -.024, -.38); H.at.copy(from); H.base = null; mine()
   for (let k = 1; k <= 20; k++) { H.at.lerpVectors(from, to, smooth(k / 20)); await wait(.03) }
-  fist.pull[1 - i] = -.9; await wait(.5); play('cloth', { at: RAVI, g: .4 }); for (let k = 23; k >= 0; k--) { out = smooth(k / 24); await wait(.03) }
+  fist.pull[1 - i] = -.9; await wait(.5); play('cloth', { at: RAVI, g: .4 }); for (let k = 23; k >= 0; k--) { out = smooth(k / 24); if (k === 15) { fist.on = false; fist.k = 0; fist.hold = null; fist.show = [false, false] } if (k <= 15) offer(out, false); await wait(.03) }   // his own hand again, before the arm has to bend
   H.gaze = null; await memory('Long. So I went first.', 2.2); await ravi('h_lucky', .3); H.gaze = V3(.52, .30, .30); wait(1).then(() => { H.gaze = null }); await memory('He put the other one in his pocket, quickly. He didn’t show me.', 3.4)
   for (let k = 1; k <= 14; k++) { H.at.lerpVectors(to, chest(.12, -.42, -.30), smooth(k / 14)); await wait(.03) } H.stick = 0; drop(); play('cloth', { via: 'head', g: .3 }); fist.show = [false, false]
   fist.on = false; fist.k = 0; fist.hold = null; offer(0); await go('hut', 1.2)
@@ -188,9 +193,10 @@ async function run() {
   E.voice = [4.1, -.7, -1.9]; await ravi('h_lee1', .6, { g: 2.4, ref: 1.8 }); guideTo('Drag to look back', null, { words: .3, secs: 7 })
   const drain = () => Math.cos(rig.yaw + rig.ox - Math.atan2(rig.p.x - 4.1, rig.p.z + 1.9)) > .45
   await until(drain, 2.8); if (!drain() && (rig.grab || abs(rig.ox) > .5)) await until(drain, 3.6)   // still turning: let him finish
-  if (drain()) { untip(); blinded(); await memory('I couldn’t see anything. Only white.', 2.2) }
+  const looked = drain(); if (looked) { untip(); blinded(); turnTo(4.1, -.35, -2.2, 1.1); await memory('I couldn’t see anything. Only white.', 1.9) }
   await ravi('h_lee2', .7, { g: 2.7, ref: 1.8, wet: .5 }); untip()
-  go('flee', 9); await memory('I heard him. Both times.', 2.6); await memory('I told myself he was shouting at me to run.', 3.1); await memory('I was scared. So I ran.', 2.4)
+  if (looked) { turnTo(4.1, -.35, -2.2, .6); await memory('When it cleared, I couldn’t see him. Only the drain.', 2.8) }   // he’s down there, under the plank
+  go('flee', 9); await memory('I heard him. Both times. Over that thunder, nobody else did.', 3.4); await memory('I told myself he was shouting at me to run.', 3.1); await memory('I was scared. So I ran.', 2.4)
   dread(.2, .6); await count()
 }
 /** An M16, near enough for the dark: barrel, hand guard, handle, magazine, stock. */
@@ -203,7 +209,7 @@ function rifle() {
 let men, running = 0
 function crowd(on) {
   const me = ++running; if (!on) { men?.forEach(m => { m.p.root.visible = false; m.gun.visible = false }); return }
-  if (!folk.men.length) return; men ||= folk.men.map(p => ({ p, gun: rifle() }))
+  if (!folk.men.length) return; men ||= folk.men.slice(0, 4).map(p => ({ p, gun: rifle() }))
   const f = V3(glare.x - rig.p.x, 0, glare.z - rig.p.z).normalize(), side = V3(-f.z, 0, f.x), base = rig.p.clone(), t0 = clock.now
   men.forEach((m, i) => Object.assign(m, { d: [1.95, 2.45, 3.1, 3.7][i], s: [-.68, .80, -.82, .98][i], off: [6.4, 5.4, 4.2, 3.4][i], yaw: atan2(f.x, f.z) + [1.9, -1.7, .5, -.6][i], n: random() * 6 }))
   ;(async () => { let last = clock.now; while (me === running) { const t = clock.now - t0, dt = clock.now - last; last = clock.now
@@ -217,25 +223,31 @@ const tilt = new Quaternion().setFromEuler(new Euler(0, 0, -1.02))
 /** Eight rifles, seven recruits, and a question. */
 async function count() {
   for (let i = 0; i < 7; i++) play('mud' + i % 3, { via: 'head', g: .7, delay: i * .27 }); await eyes(1, .5); await wait(1.5); E.voice = null; resetRig('track'); glare.on = true; Object.assign(glare, { x: rig.p.x + 4.4, y: 1.62, z: rig.p.z - .9 }); glare.k = 1; bring(rig.p.x + 3.0, rig.p.z - .62, { aim: V3(rig.p.x + 2.0, .9, rig.p.z + .5), wet: true, lit: 1.25, pace: 1.4 }); W.beam = null; H.beamAt.set(rig.p.x - 1.5, 1.75, rig.p.z + .5); H.beamAim.set(rig.p.x + 2.4, 1.35, rig.p.z - .52); H.beamTo = .60; crowd(true); for (let i = 0; i < 4; i++) play('clack', { at: [rig.p.x + 1.4, .4, rig.p.z + .5 - i * .4], g: .5, delay: .3 + i * .5, rate: .8 })
-  await eyes(0, .6); caption('(The track. Everybody is grabbing his rifle.)', '', 2.4, 2); await wait(1.2)
+  await eyes(0, .6); caption('(The track. Everybody is grabbing his rifle. Goh has the machine gun.)', '', 2.4, 2); await wait(1.2)
   const S = [rig.p.x + 2.2, 1.6, rig.p.z - .5]; sgt.aim.set(rig.p.x + 2.4, 1.0, rig.p.z - 1.2); await sergeant('s_count', S, .15, { ref: 3 }); sgt.aim.set(rig.p.x + 1.0, .15, rig.p.z - .1); sgt.face = rig.p.clone(); walkTo([rig.p.x + 1.75, rig.p.z - .38]); buzz(12); if (!rig.grab) turnTo(rig.p.x + 1.75, 1.5, rig.p.z - .38, 1.2); await sergeant('s_here', S, .1, { ref: 3 })
   dread(0, 1); await memory('He was right behind me. He had to be.', 2.2)
   let asked = false; const nag = async () => { while (!asked) { await until(() => asked, 6); if (!asked) await sergeant('s_here', S, .1, { ref: 3 }) } }; nag()
-  await choose([{ t: '“He’s here, Sergeant!”', id: 'here' }]); asked = true; G.lied = true; buzz(20); await lee('y_here', .25)
+  // Looking first is allowed. Somebody is there.
+  if (await choose([{ t: '“He’s here, Sergeant!”', id: 'here' }, { t: 'Look back for him first', id: 'look', act: true }]) === 'look') {
+    asked = true; turnTo(rig.p.x - 2, 1.3, rig.p.z + .2, .7); await wait(.9); caption('(Rain, and the drain. Nobody.)', '', 1.2, 2); await wait(1.6); there(rig.p.x - 3.1, rig.p.z + .42, { gain: .16, dead: .5 }); boy.bow = boy.bowTo = 1; buzz(18); strikeAt(.75, false); await wait(.95); await memory('Somebody was standing there, in the rain. Who else could it be?', 2.8); notThere(); resetBoy(); asked = false; await sergeant('s_here', S, .1, { ref: 3 }); turnTo(rig.p.x + 1.75, 1.5, rig.p.z - .38, .7); await wait(.4)
+    G.looked = true
+  } asked = true; G.lied = true; buzz(20); await lee('y_here', .25)
   // and then he looks
-  hush(.35, .3); Object.assign(fig.ravi, { on: true, x: rig.p.x - .98, z: rig.p.z - .16, yaw: 1.4, y: 0, lit: 1.4, warm: .0, gain: .62, rx: 0, rz: 0 }); obj.fig_ravi.layers.enable(1); W.stay = true; W.beam = null
-  play('mud1', { at: [rig.p.x - .9, .1, rig.p.z - .1], g: 1 }); guideTo('Turn around', null, { words: .5 }); const behind = () => { const y = rig.yaw + rig.ox, want = Math.atan2(-(fig.ravi.x - rig.p.x), -(fig.ravi.z - rig.p.z)); return Math.cos(y - want) > .86 }
+  hush(.35, .3); Object.assign(fig.ravi, { on: true, x: rig.p.x - .70, z: rig.p.z - .12, yaw: 1.4, y: 0, lit: .9, warm: .0, gain: .16, rx: 0, rz: 0, dead: .25, shine: .9 }); obj.fig_ravi.layers.enable(1); W.stay = true; W.beam = null
+  play('mud1', { at: [rig.p.x - .8, .1, rig.p.z - .1], g: 1 }); level('rain', .5, .2); level('night', .1, .2); await wait(.6); play('inhale', { at: [rig.p.x - .35, 1.55, rig.p.z - .06], g: 1.1, ref: .5 }); play('drip', { via: 'head', g: .7, delay: .7 }); caption('(Somebody is breathing, right behind you.)', '', 2.8, 2); await wait(1.3); guideTo('Turn around', null, { words: .3 }); const behind = () => { const y = rig.yaw + rig.ox, want = Math.atan2(-(fig.ravi.x - rig.p.x), -(fig.ravi.z - rig.p.z)); return Math.cos(y - want) > .86 }
   if (!await until(behind, 5)) turnTo(fig.ravi.x, 1.45, fig.ravi.z, 1.5); await until(behind, 4); untip(); buzz([14, 60, 14]); fig.ravi.yaw = Math.atan2(rig.p.x - fig.ravi.x, rig.p.z - fig.ravi.z)
-  H.beamAt.set(rig.p.x + .9, 1.75, rig.p.z - .5); H.beamAim.set(fig.ravi.x, 1.42, fig.ravi.z); H.beamTo = 1.1; await wait(.9); caption('(Ravi. Soaking wet. He reaches past you and takes the last rifle.)', '', 3.2, 0); play('cloth', { at: [fig.ravi.x, 1, fig.ravi.z], g: .8 }); play('clack', { at: [rig.p.x + .3, .6, rig.p.z], g: .8, rate: .8, delay: 1 }); await wait(2.9)
-  await sergeant('s_eight', S, .2, { ref: 3 }); hush(1, 1); await eyes(1, .8); crowd(false); dismiss(); obj.fig_ravi.layers.disable(1); fig.ravi.on = false; W.stay = false; glare.on = false; glare.k = 0; for (let i = 0; i < 8; i++) play('mud' + i % 3, { via: 'head', g: .6 - i * .05, delay: i * .26 }); leave(); await wait(.5); await memory('He’d made it across. I never asked him how.', 2.8)
+  // first only the shape of him, closer than he should be. Then Sergeant's torch comes round, and it's Ravi
+  play('heart', { via: 'head', g: .6 }); dread(.26, .1); await wait(1.5); strikeAt(.5, false); await wait(.35)
+  H.beamAt.set(rig.p.x + .9, 1.75, rig.p.z - .5); H.beamAim.set(fig.ravi.x, 1.50, fig.ravi.z); H.beamTo = .62; Object.assign(fig.ravi, { gain: .50, lit: .95, dead: 0, shine: 0 }); dread(0, .6); level('rain', 1.6, .8); level('night', 1, .8); await wait(.9); caption('(Ravi. Soaking wet.)', '', 2.6, 0); play('cloth', { at: [fig.ravi.x, 1, fig.ravi.z], g: .8 }); play('clack', { at: [rig.p.x + .3, .6, rig.p.z], g: .8, rate: .8, delay: 1 }); await wait(2.9)
+  await sergeant('s_eight', S, .2, { ref: 3 }); hush(1, 1); await eyes(1, .8); crowd(false); dismiss(); obj.fig_ravi.layers.disable(1); fig.ravi.on = false; W.stay = false; glare.on = false; glare.k = 0; for (let i = 0; i < 8; i++) play('mud' + i % 3, { via: 'head', g: .6 - i * .05, delay: i * .26 }); leave(); await wait(.5); await memory('He took the last rifle and ran behind me. He’d made it across. I never asked him how.', 3.8)
 }
 export const quit = () => { crowd(false); dismiss(); if (H.on) leave() }
 /** What the hut wants of him, for the pause form. */
 export const goal = () => E.strike ? H.at.clone() : E.draw ? headOf(0).lerp(headOf(1), .5) : null
-export function leave() { fist.hold = null; fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.near = H.extra = false; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
+export function leave() { tinted(hand.mesh.material); notThere(); resetBoy(); fist.hold = null; fist.on = false; fist.k = 0; show(false); rig.onStep = null; rig.breath = 1; line(null); drop(); H.stick = 0; H.box = false; H.near = H.extra = false; H.mid = null; H.beam = H.beamTo = 0; W.tubeF = 1; pose(''); level('zinc', 0, .4); level('rain', 1, .6); level('rainOut', 1, .4); level('night', 1, .6); level('fan', 1, .6); Object.assign(W.T, { lamp: 1.5, corr: 1, moon: .9, tube: 0, spill: 0, amb: 1 }); Object.assign(W.L, W.T) }
 
 /** Only for the test harness: the hut from one of its beats. */
 export async function from(n) {
-  for (let k in E) delete E[k]; Object.assign(E, { k: .8, tries: 0 }); G.phase = 'hut'; await loadHutNow(); warm(); show(true); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: .4, emberTo: .4, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.5 }); pose('sit'); light({ tube: 1 }); Object.assign(W.L, W.T); resetRig('hut'); level('fan', 0, .1); U.shut.value = 0; flicker()
+  for (let k in E) delete E[k]; Object.assign(E, { k: .8, tries: 0 }); G.phase = 'hut'; await loadHutNow(); warm(); show(true); tinted(hand.mesh.material, .46, .38, .33); Object.assign(H, { extra: false, near: false, box: false, boxK: 0, flame: 0, flameTo: 0, ember: .4, emberTo: .4, beam: 0, beamTo: 0, rain: 1, handset: true, torch: true, morning: false, stick: 0, expo: 2.5 }); pose('sit'); light({ tube: 1 }); Object.assign(W.L, W.T); resetRig('hut'); level('fan', 0, .1); U.shut.value = 0; flicker()
   const L = [company, planks, draw, run]; for (const f of L.slice(n)) await f()
 }

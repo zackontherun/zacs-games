@@ -55,14 +55,15 @@ export function play(name, o = {}) {
   const again = AGAIN[name === 'step0' || name === 'step1' ? 'step' : name]
   if (again) { if (buf.lift) { name = again[0][turn++ % again[0].length]; o = { ...o, g: (o.g ?? 1) * again[1] } } else { name = again[2]; o = { ...o, g: (o.g ?? 1) * (again[3] || 1) } } }
   const c = CLIPS[name], source = c && buf[SPRITES[c[0]]]
-  const len = c ? c[2] / (o.rate || 1) : 0, off = { len, stop() {}, move() {}, gain() {} }; if (!ctx || !source) return off
+  const len = c ? c[2] / (o.rate || 1) : 0, off = { len, stop() {}, move() {}, gain() {} }; if (!ctx || !source || A.hush) return off
   const talk = !c[0] && name !== 'jeep'; let s = ctx.createBufferSource(), g = ctx.createGain(), n = g, p, t = ctx.currentTime + (o.delay || 0) + .003; s.buffer = source; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1; s.connect(g)
   if (o.lp) { let f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; g.connect(f); n = f }
   else if (talk && o.via !== 'phone') { let f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2400; f.Q.value = .7; f.gain.value = 3.5; g.connect(f); n = f }   // the part of a voice that a phone's own speaker carries
   if (o.at) { p = spot(o.at, o.ref, o.roll); n.connect(p); n = p }
   if (o.via === 'phone') n.connect(phoneIn); else if (o.via === 'out') n.connect(out); else { n.connect(dry); let w = (o.wet ?? (o.via === 'head' ? 0 : .5)) * (talk ? .6 : 1); if (w) { let q = ctx.createGain(); q.gain.value = w; (o.at ? p : n).connect(q); q.connect(room) } }
   if (!c[0]) { if (talk) first('voice'); if (!o.faint) duck(o.delay || 0, len) }
-  s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; // Read a short window from the voice sprite, before spatial effects or volume.
+  s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; if (talk) A.said = h
+  // Read a short window from the voice sprite, before spatial effects or volume.
   // Only Ravi's seated lines need the envelope. Keep one scratch buffer per line.
   if (o.face && s.buffer.copyFromChannel) {
     const samples = new Float32Array(960), audio = s.buffer
@@ -108,4 +109,6 @@ export function listen(dt) {
 }
 export const pauseAudio = p => { if (ctx) { ctx.asked = p; p ? ctx.suspend() : ctx.resume() } }
 export const silence = () => { for (let h of live) h.stop(.05); line(null) }
-export const volume = v => { A.vol = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, .1) }
+export const volume = v => { A.vol = v; if (master) master.gain.setTargetAtTime(A.hush ? 0 : v, ctx.currentTime, .1) }
+/** While the night is running fast there is nothing to hear, and a voice that had started does not come back. */
+export const hushAll = on => { A.hush = on; if (on) { A.said?.stop(.05); A.said = null } if (master) master.gain.setTargetAtTime(on ? 0 : A.vol ?? 1, ctx.currentTime, on ? .03 : .12) }

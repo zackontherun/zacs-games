@@ -57,6 +57,7 @@ export const ST = {
   parade: { p: [.30, 1.55, 1.02], at: [1.25, 1.05, 3.3], look: [9, .9, .9], stand: 1 },
   him: { p: [1.02, 1.36, 1.02], at: [1.47, 1.10, 1.82], look: [9, 1, 1], stand: 1 },
   asleep: { p: [1.42, 1.30, 1.42], at: [2.42, .80, 2.5], look: [9, 1, 1], stand: 1 },
+  pillow: { p: [2.40, 1.80, 2.47], at: [2.20, 1.63, 1.90], look: [.35, .22, .25] },   // on your back, turned to the edge of the mattress
   top: { p: [1.95, 2.12, 2.50], at: [1.24, .95, .25], look: [9, 1, 1.2] },
   third: { p: [-1.72, 1.36, 1.36], at: [-2.98, 1.00, 1.36], look: [9, 1, 1.1], stand: 1 },
   boots: { p: [1.02, .98, 1.18], at: [1.26, .08, 1.84], look: [.7, .9, .4], up: 'asleep', stand: 1 },

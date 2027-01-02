@@ -12,6 +12,10 @@ export const pic = {}
 const TINT = { lamp: [1, .70, .42], corr: [.80, 1, .76], moon: [.42, .60, 1], tube: [.88, 1, .90], spill: [.86, 1, .80] }
 export const book = { x: 1.40, z: .475, w: .236, h: .32, y: .766, sheets: [], top: 0 }
 function picture(name, tex, probe, live = 1, out = false) { let p = pics[name], m = new Mesh(quad(p.w, p.h), mat({ tex: paper.tex(tex), pic: true, live, probe, out })); place(m, p); if (name === 'p_dial') m.translateZ(.0032); scene.add(m); pic[name] = m; return m }
+/** Somebody tears the page off every morning. */
+const DAYS = { fri: ['30', 'FRIDAY', '七月十七', 'AUGUST 1996'], sat: ['31', 'SATURDAY', '七月十八', 'AUGUST 1996'], mon: ['2', 'MONDAY', '七月二十', 'SEPTEMBER 1996'] }
+let today = 'fri'
+export function day(k) { const t = pic.p_calendar?.material.uniforms.tCol.value; if (!t || k === today) return; today = k; t.image = paper.art.p_calendar(DAYS[k]); t.needsUpdate = true }
 class Sheet {
   constructor(tex, i, stiff) {
     let n = stiff ? 2 : 22; this.n = n; this.stiff = stiff; this.i = i; this.f = 0; this.to = 0; this.canvas = tex; this.tex = paper.tex(tex); this.mesh = new Mesh(quad(book.w * (stiff ? 1.04 : 1), book.h * (stiff ? 1.03 : 1), 1, n), mat({ tex: this.tex, pic: true, live: 1, probe: [.10, .02, .5] })); this.mesh.material.uniforms.pic.value = stiff ? 2 : 1
@@ -98,6 +102,8 @@ const tq = new Quaternion(), tp = V(), m4 = new Matrix4(), bx = V(), by = V(), b
 const frame = (q, x, y, z) => { bx.copy(x).normalize(); by.copy(y).addScaledVector(bx, -y.dot(bx)).normalize(); bz.crossVectors(bx, by); return q.setFromRotationMatrix(m4.makeBasis(bx, by, bz)) }
 export const fig = { it: { on: false, x: 0, z: -1, yaw: 0 }, ravi: { on: false, x: 0, z: -1, yaw: 0 } }
 let time = 0
+/** For tests: a night that has already been going on for a while. */
+export const skew = s => { time += s }
 /** Lightning and bad tubes, as the player asked for them. Gentle: one slow swell for a whole strike, and nothing that flickers. */
 const soft = { hold: 0, k: 0, tube: 1 }
 function storm(dt) {
@@ -124,6 +130,7 @@ export function update(dt, t) {
   // held to the right ear: only the mouthpiece shows, low at the edge of what he can see
   let aside = rig.at === 'dial' ? .022 : 0; tp.set((wide ? .125 : .070) + aside, -.047 - aside, -.128).applyMatrix4(cam.matrixWorld); frame(tq, bx.set(-.20, -.62, -.74).transformDirection(cam.matrixWorld).clone(), by.set(.85, -.42, .10).transformDirection(cam.matrixWorld).clone())
   r.position.lerpVectors(h.p, tp, k); r.position.y += sin(k * PI) * .05; r.quaternion.slerpQuaternions(h.q, tq, k); if (W.ring && !W.held) { r.position.y += abs(sin(time * 95)) * .0016 * W.ring; r.rotation.z += sin(time * 88) * .006 * W.ring } r.material.uniforms.live.value = k; r.material.uniforms.probe.value.set(.15, .08, .3)
+  if (W.lent && !W.held) { k = smooth(W.lent); r.position.lerpVectors(h.p, W.lentAt.p, k); r.position.y += sin(k * PI) * .05; r.quaternion.slerpQuaternions(h.q, frame(tq, W.lentAt.m, W.lentAt.o), k); r.material.uniforms.live.value = k }   // somebody else has it
   // turned away from the desk, the cord would hang across his whole face
   if (W.held) { const f = tp.set(0, 0, -1).transformDirection(cam.matrixWorld); cord.visible = (1.72 - cam.position.x) * f.x + (.87 - cam.position.y) * f.y + (.26 - cam.position.z) * f.z > .62 * hypot(1.72 - cam.position.x, .87 - cam.position.y, .26 - cam.position.z) } else cord.visible = true
   if (k > .002 || W.ring || !cord.done) { stretch(); cord.done = k <= .002 && !W.ring }

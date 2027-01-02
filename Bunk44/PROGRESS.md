@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 23, 1 Jan 2027)
+## Where things stand (Release 24 is public)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -15,6 +15,27 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Sound effects | Done. Nobody has judged the mix by ear on a phone |
 | Endings on screen | All five work. Sunday dinner and five illustrated end cards are live |
 | Real iPhone | **Never tested** |
+
+## Scores (one fresh player each, simulated phone, no sound)
+| Build | Overall | Fear | Story | Logic | People | Looks | Controls | Endings |
+|---|---|---|---|---|---|---|---|---|
+| Release 23 | 5.0 | 4 | | | | | | |
+| Release 24, round 1 | 6.5 | | | | | | | |
+| Release 24, round 2 | 6.7 | | | | | | | |
+| Release 24, round 3 | 6.7 | 6.3 | 7.6 | 6.2 | 7.6 | 5.6 | 6.0 | 7.2 |
+| Release 24, round 4 | 6.4 | 5.6 | 7.4 | 5.8 | 7.3 | 5.8 | 6.8 | 7.4 |
+| Release 24, round 5 (the new last act) | 6.8 | 6 | 8 | 6.5 | 5.5 | 6.5 | 6 | 8 |
+
+**The score sits between 6.4 and 6.8.** The owner wants 8.5. Another round of small fixes won't get there. Round 5's player had seen notes with the earlier scores, so read that number with care. What they asked for first was added after they played: you can lose Ravi now, less of Rahim shows in the drain, and holding his hand shows how long. A few faults from round 4 were fixed after it was scored: trees with straight edges, looking back at the drain, a caption over the figure in the rain, Ravi's hidden hand.
+
+## What keeps it there
+1. **The people.** Stiff bodies, skin that changes with the light, hair like grit, a hand that fails up close. This needs new art and animation, not code.
+2. **The last act** was rebuilt after round 4, on the owner's word: Rahim stays dangerous until you find Ravi. Round 5 found it frightening for about a minute. Before it there's a slow walk, and after it about three and a half calm minutes.
+3. **Long quiet stretches early:** the second roll call and looking around the bunk.
+4. **Sound has never been judged by ear,** and it carries most of the fear in a game like this.
+5. **Small things:** lockers look as if they open, the two long matches are hard to tell from short ones, the blacked-out Ravi sits too upright, and one end of the stretcher floats until Sergeant takes it.
+
+How the dark works: `dim(0..2)` in `story.js` sets the lamp and how far the night has changed him (`mood` in `him.js`). `dead` (0 to 1) sinks the face and `shine` lights the eyes, in `gfx.js`. Keep `dead` under about .5 while he still has Ravi's face.
 
 ## Release 23 follow-up
 
@@ -35,7 +56,7 @@ The owner finds the story "pretty decent" now and wants the graphics **highly re
 4. **Questions that can change the ending.** Today they only tell you who is who.
 5. **A harder choice about calling Sergeant.** It is always the best answer.
 6. **Small habits** that tell the real Ravi from the other one.
-7. **Open in the story:** Rahim could pull the phone wire himself, and nobody asks why he doesn't. "He's here" is the only answer at the track. Book-out from Saturday to Sunday in 1996 is not confirmed.
+7. **Open in the story:** why Rahim never pulls the phone wire himself, how Ravi lasts two hours, why an emergency phone only reaches one bunk, why Osman has the same bunk again, and why Tan doesn't ask to see the bruise. You can look back at the track, but "He's here" is still the only answer. Book-out from Saturday to Sunday in 1996 is not confirmed.
 8. **Not tried yet:** a real iPhone (speed, heat and memory). The new pictures use more memory than Release 13.
 
 **Whose eyes are these?** The player is always Tan. The owner once couldn't tell if they were Tan or Sergeant, so whoever speaks to the player should be seen while speaking.
@@ -50,6 +71,7 @@ The owner finds the story "pretty decent" now and wants the graphics **highly re
 - **Read [SCREENPLAY.md](SCREENPLAY.md) first.** It has every line, every choice and all five endings. Older notes are in the git history.
 - **What is built:** the whole story: the range hut, roll call, looking around the bunk, the phone call, the truth, the rescue and all five endings. **Next:** the list under *What to do next*, and fixes from the owner's playtest on an iPhone.
 - **The rescue** starts at `goBack()` in `story.js` and lives in `rescue.js`. `G.late` decides whether Ravi is alive; `G.knows` means the player already solved the matches on the phone, so nobody explains them again.
+- **The dark at the hut** (in time only) runs `dark()`, `listen()`, `feel()`, `keep()`, `home()` in `rescue.js`. `fail()` counts the times Rahim stops you. The first sets `G.slow`, and ending A says Ravi waited longer. The second sets `G.late` and `G.lost`: `lost()` joins the too-late scene, and ending C gets its own words and a way back to 0005. With gentle movement it never counts. `G.drain` means you followed the wrong voice. To start there: `B.jump('rescue', { from: 'dark' })`. Sergeant's torch and the one Rahim holds are `H.beam` and `H.beamAt`. Keep the height of `H.beamAt` at .88 or lower, or the shader treats it as a distant torch and lights nothing near you.
 - **One rule carries the story.** Rahim gets the place of anybody whose buddy says "he's here" before he looks. He knows what was said out loud and nothing else. The two matches are the one thing nobody said out loud. Rahim says the rule once, after his own face shows: "You said he's here. So I came."
 - **Edit `src/`, never `night.js`.** `npm ci && npm run build` writes `night.js`; commit both. Plain static files, no server.
 
@@ -95,6 +117,7 @@ The owner finds the story "pretty decent" now and wants the graphics **highly re
 - **A touch means what it started on.** `rig.trip` counts every cut and every walk. A finger that was down before one does nothing after it, and a held hand is let go.
 - **His hand needs a touch near it.** `onHand()` in `rescue.js` gives it at least 80 pixels. Anywhere else calls `missed()`, which shows the words at once. "Touch: easier" lets a tap anywhere count.
 - **Hints build up.** `guideTo(text, place)` in `ui.js` shows a small ring on the thing, then the words. There is never an arrow to something off the screen, and the words move up when a spoken line is tall.
+- **A new thing to touch has to be on the list.** `keepTargets([...])` in `story.js` throws away every target that isn't named there. The dark scenes at the hut passed every scripted run and ignored every real finger until their names were added. Test a new scene with real touches, not only with a script that sets its flags.
 - **The camera waits.** `turnTo()` holds back until the player has stopped looking around, and gives up if they carry on.
 - **The pause form** shows what to do now, and "Turn me towards it" does that.
 - **Movement and flashes: gentle** (`saved.sway` 0) stops all shaking, breathing and jolts, and `storm()` in `world.js` turns lightning into one slow glow. It starts on for a phone set to reduce motion. Write lightning to `W.flash`, never to `U.flash`.

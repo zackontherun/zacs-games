@@ -1,6 +1,6 @@
 // The one thing he never said aloud: two matches in Ravi's fist, and what is left of them in the bunk.
 import { Mesh, Vector3, Matrix4 } from 'three'
-import { scene, geometry, mat, U } from './gfx'
+import { scene, geometry, mat, tinted, U } from './gfx'
 import { hand } from './hand'
 const { PI, cos, sin, exp } = Math
 const V3 = (x, y, z) => new Vector3(x, y, z)
@@ -52,7 +52,7 @@ export function buildMatches() {
   const short = a => { a = flip(a); const m = hand.ring * 3; a.copyWithin(a.length - m, a.length - 2 * m, a.length - m); return a }   // to just below the elbow
   A = [flip(P.fist, true), flip(N.fist), short(P.fist)]; B = [flip(P.relax, true), flip(N.relax), short(P.relax)]; D = [flip(P.pinch, true), flip(N.pinch), short(P.pinch)]; TIP = hand.tips.pinch.i.slice(); TIP[0] *= -1; g.attributes.position.array.set(A[0]); g.attributes.normal.array.set(A[1])
   inBunk = mat({ vcol: true, live: 1, gain: .62, probe: [.40, .55, .60] }); inHut = mat({ vcol: true, live: 1 }); forHut(inHut)
-  F = both(new Mesh(g, inHut)); F.visible = false; scene.add(F); cuff=sleeve(); F.add(cuff)
+  tinted(inHut); tinted(inBunk); F = both(new Mesh(g, inHut)); F.visible = false; scene.add(F); cuff=sleeve(); F.add(cuff)
   for (let i = 0; i < 2; i++) { let s = both(stick()); both(s.head); s.visible = false; scene.add(s); two.push(s) }
   for (let i = 0; i < 2; i++) { let s = stick(); s.visible = false; s.frustumCulled = false; scene.add(s); loose.push(s) }
 }
@@ -62,7 +62,7 @@ const X = V3(), Y = V3(), Z = V3(), M = new Matrix4(), T = V3(), UP = V3(0, 1, 0
 export const HOLE = [[.040, -.026, -.047], [.040, -.012, -.050]], PALM = [.018, -.033, -.062]
 export function stepFist(dt) {
   const bare = fist.bare || fist.whole; cuff.visible=!!fist.bare
-  F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; inHut.uniforms.gain.value = fist.pinch ? .82 : 1; for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
+  F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; inHut.uniforms.gain.value = fist.pinch ? .82 : 1; fist.cold ? tinted(inHut, .62, .66, .74, .75) : fist.dim ? tinted(inHut, .46, .50, .66) : fist.pinch ? tinted(inHut, .74, .70, .68) : tinted(inHut); for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
   const C = fist.pinch ? D : B, now = fist.open + (bare ? 2 : 0) + (fist.pinch ? 4 : 0); if (now !== was) { was = now; let from = bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (C[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (C[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
   Z.copy(fist.arm).normalize(); Y.copy(fist.up).addScaledVector(Z, -fist.up.dot(Z)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); F.quaternion.setFromRotationMatrix(M); F.position.copy(fist.at).addScaledVector(Z, fist.hold ? 0 : (1 - fist.k) * .30); F.updateMatrixWorld()
   two.forEach((s, i) => {

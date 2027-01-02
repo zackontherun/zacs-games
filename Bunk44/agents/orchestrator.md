@@ -50,6 +50,10 @@ You direct the game and you build it. You're the only one who changes files, so 
 
 - **2026-12-31:** Lowering a standing recruit into the bench hid a posture problem. Check the seated pose against nearby objects in both orientations.
 
+- **2027-01-01:** A scare that only waits for slow or curious players is missed by whoever does the sensible thing. Give the shortest sensible route its own.
+
+- **2027-01-01:** The same face was a shop dummy in bright light and the best scare in the game with the lamp off. Change the light before you change the model.
+
 - **2026-12-31:** Gaze changed the eye shading while the pupils stayed fixed. Compare two targets without moving the camera or face.
 
 - **2026-12-31:** Check ending scenes with captions on in both orientations. Place the puddle above the captions and time the ripples from the same story clock as the sound.
@@ -57,3 +61,4 @@ You direct the game and you build it. You're the only one who changes files, so 
 - **2026-12-31:** Moving a scene across the map can leave ambience behind. Check panner positions against the listener on arrival and after replay.
 
 - **2026-12-31:** Listen to roll call in order. A short response can sound like a crowd even when each speaker is rendered alone. Check a take against the actual preceding line before swapping the dialogue bank.
+- **2027-01-02:** Four fresh players in a row gave 6.5, 6.7, 6.7 and 6.4. When the number stops moving, stop and tell the owner what holds it there. Another list of small fixes only costs money.

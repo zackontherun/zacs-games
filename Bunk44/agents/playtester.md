@@ -39,4 +39,9 @@ No critical bug, no place where the player is stuck, and the story told back cor
 
 - **2026-12-30:** The owner's phone found a bug every test had missed: a second quick tap hung up the call that had just been answered. Fast double taps are now in the brief.
 - **2026-12-31:** Ten recorded lines still said words from an older script, for three releases. The captions were right, so nobody who read along noticed. Listen to every line against its caption, or have a speech-to-text tool do it.
+- **2027-01-01:** Ask for the first moment of real threat, in game time, and the longest stretch without any. It found the problem faster than any score: nothing before 594 seconds, then 415 in the next build.
+- **2027-01-01:** Have them stand still twice. Doing nothing had been tested as a bug and never as a choice.
 - **2026-12-30:** A simulated phone can't judge a whisper or a buzz. Say so each time.
+- **2027-01-02:** Play long enough for the clock to grow. The rain died out after a few minutes, because its pattern used numbers that grew with time. Short tests from a checkpoint never showed it.
+- **2027-01-02:** Check every reported bug in the real game loop first. "Pause doesn't pause" and "Skip does nothing" came from the simulated phone, not the game.
+- **2027-01-02:** A scripted player that sets the game's own flags proves the story runs, not that it can be played. Three new scenes passed every scripted run while every real tap in them did nothing. Play each new scene once with real touches before anybody else sees it.

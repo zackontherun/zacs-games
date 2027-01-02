@@ -10,7 +10,7 @@ const near = a => atan2(sin(a), cos(a)), clamp = (x, a, b) => max(a, min(b, x)),
 /** on: he is here. aim: what his torch is on. face: what he looks at, if that is something else. book: the roll book is under his arm. */
 export const sgt = { on: false, x: 0, z: 0, y: 0, yaw: 0, aim: V(), face: null, book: false, torch: true, voice: null, path: [], pace: 1.35, lit: 1, bow: 0, t: 0, go: 0, phase: 0, turn: 0, nod: 0, mouth: 0, blinkAt: 0, up: 1, onStep: null }
 /** Here he is, at once. */
-export function bring(x, z, o = {}) { loadFolk(); Object.assign(sgt, { on: true, x, z, y: 0, face: null, book: false, torch: true, path: [], pace: 1.35, lit: 1, bow: 0, go: 0, up: 1, chase: false, wet: false, low: false }, o); if (o.yaw == null) sgt.yaw = atan2(sgt.aim.x - x, sgt.aim.z - z); sgt.turn = sgt.nod = 0 }
+export function bring(x, z, o = {}) { loadFolk(); Object.assign(sgt, { on: true, x, z, y: 0, face: null, book: false, torch: true, path: [], pace: 1.35, lit: 1, bow: 0, go: 0, up: 1, chase: false, wet: false, low: false, carry: 0 }, o); if (o.yaw == null) sgt.yaw = atan2(sgt.aim.x - x, sgt.aim.z - z); sgt.turn = sgt.nod = 0 }
 export function dismiss() { sgt.on = false; sgt.voice = null; sgt.path = []; if (folk.sgt) folk.sgt.root.visible = false; for (const k in kit) kit[k].root.visible = false }
 /** Walks through these places, then stays at the last one. */
 export const walkTo = (...at) => { sgt.path = at.map(p => V(p[0], 0, p[1])) }
@@ -44,6 +44,7 @@ export function stepSarge(dt) {
     standing({ bow: s.bend, turn: s.turn, nod: s.nod * .9 + .008 * br + .02 * s.mouth, lean: .008 * br, sway: .28 * sin(s.t * .47), go: s.go, phase: s.phase })(b)
     if (s.up > .01) { const k = s.up * s.up * (3 - 2 * s.up), hang = b.P[b.I.handR].clone(), hold = V(-.215, 1.255 + .006 * br, .30).addScaledVector(V(dir.x, 0, dir.z), .05); hold.y += .02 * sin(s.phase * 2) * s.go; s.lowK = (s.lowK || 0) + ((s.low ? 1 : 0) - (s.lowK || 0)) * e(4); hold.lerp(v2.set(-.26, 1.06, .16), s.lowK); const at = hang.lerp(hold, k); b.arm('R', at, V(-.55, -1, -.25)); const fw = V(dir.x * .25 + .30, .05, .85).normalize(), pal = V(1, -.05, -.35).normalize(); b.palm('R', V(-.06, -1, .1).lerp(fw, k), V(.9, 0, -.25).lerp(pal, k)); b.fingers('R', .28 + .95 * k, .42 + .75 * k, .20 + .80 * k, .22 + .25 * k)
       T = b.P[b.I.handR].clone().addScaledVector(fw, .085).addScaledVector(pal, .035) }
+    if (s.carry) for (const [q, x] of [['L', 1], ['R', -1]]) { b.arm(q, V(x * .285, .80 + .012 * sin(s.phase * 2) * s.go, s.carry * .12), V(x * .8, -.3, -.6)); b.palm(q, V(-x * .1, -.5, s.carry), V(-x, -.1, 0)); b.fingers(q, 1.2, 1.3, 1.1, .7) }
     if (s.book) { const at = V(.225, 1.12 + .004 * br, .235); b.arm('L', at, V(.6, -1, -.4)); b.palm('L', V(-.55, .12, .80), V(-.55, .80, -.15)); b.fingers('L', .35, .35, .3, .5); B = b.P[b.I.handL].clone().add(V(-.05, .055, .075)) }
   })
   p.root.updateMatrixWorld(); const K = things(hut); for (const k in kit) kit[k].root.visible = kit[k] === K; K.torch.visible = !!T && s.up > .5; K.book.visible = !!B

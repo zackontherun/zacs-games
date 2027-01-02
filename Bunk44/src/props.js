@@ -15,10 +15,10 @@ function sideDoor(side, z, art, frame) {
   const leaf = new Mesh(quad(w, h), board(art, probe)); leaf.position.set(-w / 2, h / 2, 0); g.add(leaf)
   g.position.set(x - side * .012, 0, z - side * w / 2 * -1); g.rotation.y = -side * PI / 2; scene.add(g); g.leaf = leaf; g.jamb = jamb; g.base = g.rotation.y; return g
 }
-const DARK = `float h(float p){return fract(sin(p*127.1)*43758.5);}
+const DARK = `float hr(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}float h(float p){return fract(sin(p*127.1)*43758.5);}
 float f1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=i.x+i.y*57.;return mix(mix(h(a),h(a+1.),f.x),mix(h(a+57.),h(a+58.),f.x),f.y);}
 float f2(vec2 p){return f1(p)*.55+f1(p*2.1+3.7)*.30+f1(p*4.3+9.1)*.15;}
-void main(){float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.7,x=P.z*(30.+16.*float(i)),c=floor(x),y=P.y*(1.1/k)+time*(6.+float(i)*1.4)+h(c+float(i)*31.)*7.,r=floor(y);a+=step(.62,h(c*1.7+r*13.+float(i)*7.))*smoothstep(.5,.0,abs(fract(x)-.5)*k*1.6)*(.4+.6*fract(y));}
+void main(){float a=0.;for(int i=0;i<3;i++){float k=1.+float(i)*.7,x=P.z*(88.+47.*float(i)),c=floor(x),y=P.y*(1.1/k)+time*(6.+float(i)*1.4)+h(c+float(i)*31.)*7.,r=mod(floor(y),61.);a+=.55*step(.74,hr(c*1.7+r*13.+float(i)*7.))*smoothstep(.5,.0,abs(fract(x)-.5)*k*1.6)*fract(y)*(1.-fract(y))*3.;}
 float day=smoothstep(.0,1.,dawn),rainy=smoothstep(.98,.6,dawn);vec2 Q=vec2(P.z,P.y);
 // a camera set for a dark room: the morning outside is hazy and a little too bright
 float far=1.34+.16*f2(vec2(Q.x*2.2,1.))+.10*f2(vec2(Q.x*9.,3.)),near=1.12+.42*f2(vec2(Q.x*3.1+4.,7.))+.16*f2(Q*vec2(19.,15.));
@@ -56,11 +56,14 @@ void main(){vec2 q=(T-.5)*vec2(2.,2.);float d=length(q*vec2(.92,1.))+.38*(n(T*ve
   // one wire: down the back of the desk, along the skirting and out under the front door
   const pts = [[1.80, .775, .16], [1.86, .79, .03], [1.86, .05, .025], [1.10, .045, .022], [.52, .045, .022], [.46, .02, .03], [.40, .012, -.05]]; P.wire = new Group()
   for (let i = 1; i < pts.length; i++) { const a = V(...pts[i - 1]), b = V(...pts[i]), d = b.clone().sub(a), t = tube([[0, 0, 0], [0, d.length(), 0]], .0052, [70, 66, 60]); t.position.copy(a); t.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); P.wire.add(t) } scene.add(P.wire)
+  // and what is left of it, once somebody has pulled it out of the wall
+  const ends = [[1.79, .785, .15], [1.66, .782, .20], [1.55, .782, .33], [1.57, .782, .43], [1.63, .783, .47]]; P.torn = new Group()
+  for (let i = 1; i < ends.length; i++) { const a = V(...ends[i - 1]), b = V(...ends[i]), d = b.clone().sub(a), t = tube([[0, 0, 0], [0, d.length() + .003, 0]], i === ends.length - 1 ? .0028 : .0055, i === ends.length - 1 ? [214, 138, 84] : [84, 78, 70]); t.position.copy(a); t.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); P.torn.add(t) } P.torn.visible = false; scene.add(P.torn)
   // somebody's shadow on the third door, for as long as the lightning lasts
   P.shade = new Mesh(quad(1.7, 2.05), flatMat('uniform float k;float mn(float a,float b,float r){float h=clamp(.5+.5*(b-a)/r,0.,1.);return mix(b,a,h)-r*h*(1.-h);}void main(){vec2 q=vec2((T.x-.5)*1.7,T.y*2.05);float h=(length((q-vec2(.022,1.575))*vec2(1.22,.94))-.108);float n=max(abs(q.x-.008)-.058,abs(q.y-1.44)-.07);float w=mix(.190,.225,smoothstep(1.36,1.15,q.y))-.05*smoothstep(1.0,.75,q.y);vec2 t=abs(q-vec2(0.,.70))-vec2(w-.07,.66-.07);float b=length(max(t,0.))+min(max(t.x,t.y),0.)-.07;float d=mn(mn(h,n,.05),b,.07);float s=.040+.030*smoothstep(1.5,.2,q.y);o=vec4(vec3(.004,.006,.010),smoothstep(s,-s,d)*k*smoothstep(.0,.25,T.y));}', { k: { value: 0 } }, { transparent: true, depthWrite: false })); P.shade.position.set(-2.955, 1.03, 1.30); P.shade.rotation.y = PI / 2; P.shade.visible = false; scene.add(P.shade)
   P.drop = new Mesh(quad(.006, .020), flatMat('void main(){float d=length((T-.5)*vec2(2.,2.));o=vec4(vec3(.62,.66,.66)*smoothstep(1.,.3,d)*.8,1.);}', {}, { transparent: true, depthWrite: false, blending: AdditiveBlending })); P.drop.visible = false; scene.add(P.drop)
 }
-export function resetProps() { Object.assign(P, { thirdTo: 0, lidTo: 0, lid: 0, cut: false, falling: null }); P.third.rotation.y = P.third.base; P.third.k = 0; P.out.visible = false; P.wire.visible = true; P.drop.visible = false; P.shade.on = false; P.boots.visible = false; P.tin.visible = true; P.stain.visible = false }
+export function resetProps() { Object.assign(P, { thirdTo: 0, lidTo: 0, lid: 0, cut: false, falling: null }); P.third.rotation.y = P.third.base; P.third.k = 0; P.out.visible = false; P.wire.visible = true; P.torn.visible = false; P.drop.visible = false; P.shade.on = false; P.boots.visible = false; P.tin.visible = true; P.stain.visible = false }
 /** One drop, from a point to a height. */
 export const drip = (from, y, done) => { P.falling = { at: from.clone(), v: 0, y, done } }
 export function stepProps(dt, cam) {

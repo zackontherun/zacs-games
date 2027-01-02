@@ -11,6 +11,8 @@ const clamp = (x, a, b) => max(a, min(b, x)), near = a => { a %= 2 * PI; return 
 /** state: gone, lie, sit, stand. eyes: 1 open, 0 shut. follow: whether he keeps his face to the camera. boy: Ravi's face, or the other one. */
 export const him = { state: 'gone', x: 0, z: 0, yaw: 0, eyes: 1, lids: 0, follow: true, boy: false, voice: null, mouth: 0, turned: 0, turn: 0, unseen: 0, ok: false, at: V(0, 0, 0) }
 let sit, lie
+/** How the night has changed him: dead 0 to 1 sinks the face, shine lights the eyes. A scene may set its own on top. */
+export const mood = him.mood = { dead: 0, shine: 0 }
 const newFolk = () => cast.on && folk.ok
 const E0 = V(.21935, .70285, .2398)   // between his eyes, in the pose he was scanned in
 const FRONT = atan2(.727, .687)       // which way that pose faces
@@ -45,7 +47,7 @@ function linen() {
   if (s === 'lie') { coverAt(o, .235); o.scale.y = .8; o.position.y = .51 }
 }
 export function put(state, o = {}) {
-  Object.assign(him, { state, mark: null, ease: 0, air: null, boy: false, follow: true, eyes: 1, turned: 0, stare: 0, rub: 0, gain: .5, bright: 0 }, state === 'sit' ? { x: 1.55, z: 1.88 } : state === 'lie' ? { x: 2.6, z: 2.5 } : {}, o)
+  Object.assign(him, { state, mark: null, ease: 0, air: null, boy: false, follow: true, eyes: 1, turned: 0, stare: 0, rub: 0, ear: 0, gain: .5, bright: 0, dead: null, shine: null }, state === 'sit' ? { x: 1.55, z: 1.88 } : state === 'lie' ? { x: 2.6, z: 2.5 } : {}, o)
   him.lids = 1 - him.eyes; him.turn = him.turned; if (him.ok) { linen(); if (state === 'sit') { sit.rotation.y = him.yaw = atan2(cam.position.x - him.x, cam.position.z - him.z) - FRONT; him.face = him.yaw + FRONT } if (state === 'stand' && o.yaw == null) him.yaw = toCam() } P.boots.visible = state === 'lie'
   him.unseen = 0; stepHim(0)
 }
@@ -92,7 +94,7 @@ export function stepHim(dt) {
   if (s === 'stand') {
     P.passing = !!him.to && him.x < -1.6; if (him.to) { const dx = him.to[0] - him.x, dz = him.to[1] - him.z, r = hypot(dx, dz), m = min(r, dt * (him.speed || .55)); if (r > .01) { him.x += dx / r * m; him.z += dz / r * m; him.stride = (him.stride || 0) + m; him.yaw += near(atan2(dx, dz) - him.yaw) * (1 - exp(-dt * 6)); if (him.stride > .42) { him.stride = 0; him.onStep?.() } } else { him.to = null; him.arrived?.() } }
     else if (him.follow) him.yaw += near(toCam() - him.yaw) * (1 - exp(-dt * (him.stare ? 5 : 1.6)))
-    const g = him.boy ? fig.it : fig.ravi; Object.assign(g, { x: him.x, z: him.z, yaw: him.yaw, y: him.y || 0, lit: 1.0, warm: 0, rx: (him.stoop || 0) * Math.cos(him.yaw), rz: -(him.stoop || 0) * sin(him.yaw), gain: him.boy ? him.bright || .24 : him.gain || .50 })
+    const g = him.boy ? fig.it : fig.ravi; Object.assign(g, { x: him.x, z: him.z, yaw: him.yaw, y: him.y || 0, lit: 1.0, warm: 0, rx: (him.stoop || 0) * Math.cos(him.yaw), rz: -(him.stoop || 0) * sin(him.yaw), gain: him.boy ? him.bright || .24 : him.gain || .50 }); if (him.boy) Object.assign(g, { dead: him.dead ?? 0, shine: him.shine ?? mood.shine })
   }
 }
 export function goneHim() { Object.assign(him, { state: 'gone', mark: null, ease: 0, to: null, voice: null, stare: 0, rub: 0, boy: false, stoop: 0 }); if (him.ok) stepHim(0) }

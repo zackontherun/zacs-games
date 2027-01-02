@@ -2,7 +2,7 @@
 import { get } from './net'
 import { Mesh, Vector3, Matrix4, Quaternion } from 'three'
 import { gunzipSync } from 'fflate'
-import { scene, cam, geometry, mat, obj } from './gfx'
+import { scene, cam, geometry, mat, tinted, obj } from './gfx'
 import { rig } from './rig'
 export const hand = { mesh: null, on: false, k: 0, pose: 'relax', from: 'relax', blend: 1, target: null, pos: new Vector3(0, .4, 1), q: new Quaternion(), tips: {}, tap: 0 }
 let P, N, head
@@ -68,4 +68,21 @@ export function switchHand(at) {
   X.crossVectors(Y, Z)
   intruder.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z))
   intruder.position.copy(at).sub(T.fromArray(hand.tips.point.i).applyQuaternion(intruder.quaternion))
+}
+
+// Over Tan's mouth, from behind and to the left. k: 0 away, 1 clamped. slip: how far you have dragged it off.
+const gags = []
+export function gagHand(k, slip = 0, t = 0) {
+  for (const g of gags) if (g) g.visible = false
+  if (!k) return
+  const out = cam.layers.isEnabled(1) ? 1 : 0; let gag = gags[out]   // one hand for the bunk, and one for the light at the hut
+  if (!gag) {
+    const g = hand.mesh.geometry.clone(), m = mat({ vcol: true, live: 1, gain: out ? .42 : 1.7, probe: [.55, .40, .55] }); g.attributes.position.array.set(P.grip); g.attributes.normal.array.set(N.grip)
+    if (out) { m.defines.HUT = m.defines.HFIG = 1; m.uniforms.probe.value.set(1, .55, .9) }
+    tinted(m, ...(out ? [.62, .74, .80, .6] : [.80, .74, .72, .35])); gag = gags[out] = new Mesh(g, m); gag.frustumCulled = false; gag.layers.set(out); scene.add(gag)
+  }
+  gag.visible = true; const e = 1 - k, shake = .0016 * Math.sin(t * 31) + .0012 * Math.sin(t * 47)
+  Z.set(-1, -.30 - .25 * slip, .05 + .5 * e).normalize().transformDirection(cam.matrixWorld); Y.set(.10, .42, -1).normalize().transformDirection(cam.matrixWorld); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z)
+  gag.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); C.set(.030 - .24 * e - .075 * slip + shake, -.062 - .10 * e - .030 * slip + shake, -.135 - .02 * slip).applyMatrix4(cam.matrixWorld)
+  gag.position.copy(C).sub(T.fromArray(hand.tips.grip.m).applyQuaternion(gag.quaternion))
 }

@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| **23** | 1 Jan 2027 | Keep the line open when Rahim reaches for the switch | See file history |
+| 24 | 2 Jan 2027 | A darker bunk, a Rahim who can stop you, and a last act in the dark | See file history |
+| 23 | 1 Jan 2027 | Keep the line open when Rahim reaches for the switch | See file history |
 | 22 | 1 Jan 2027 | Help goes first, match reveal on the ride home | See file history |
 | 21 | 1 Jan 2027 | Rescue staging, match reveal and phone choices | See file history |
 | 20 | 1 Jan 2027 | Original computer voices for the entire cast | See file history |
@@ -25,6 +26,37 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 24
+
+Each round went to a new AI playtester, on a simulated phone without sound. Their scores are in [PROGRESS.md](PROGRESS.md). Each is one person's number, not proof.
+
+**What a player would notice**
+- While Ravi tells the story at the hut, somebody on the range is nearer with every flash, and then looks in.
+- At the headcount you can look back before you answer. Somebody is standing in the rain.
+- The bunk is darker. He gets out of bed while you look around. With your eyes shut, he comes and stands over you.
+- When the phone rings and you hesitate, he gets up and takes it, and stands there with the receiver at his ear.
+- **The first time you shout for help, his hand closes over your mouth.** Swipe it off, or you wake up in your bunk at 0020.
+- The others wake up and come down between the beds. You see Sergeant, the medic and the stretcher at the hut.
+- **On the way to the hut, Ravi's two shouts come from the drain.** One way is right. The other costs Ravi a month.
+- **You can lose Ravi at the hut.** If Rahim stops you once in the dark, Ravi waits longer. Twice, and he dies, with its own way into the ending "Both of us" and a button back to 0005.
+- **The rescue is frightening now.** Ravi isn't under the telephone. Rahim has dragged him out to the mud, and he takes your torch. You find Ravi by his breathing, with Rahim nearer in every flash of lightning.
+- The first hand you find is Rahim's. You fight your hand free, then hold on to Ravi while he pulls you off, and answer Sergeant before his hand gets to your mouth.
+- He only lets go when Sergeant comes back for him. Then he holds your torch, so the medic can see.
+- A timed choice shows its time. "Climb up to your bunk" can be pressed. Lines you've read before can be skipped.
+- A new save at 0700, so closing the game during the last roll call doesn't send you back to the range.
+
+**Fixed**
+- **The rain died out after a few minutes of play.** The pattern used numbers that grew with the clock until they stopped making sense. The drain and the third door had the same fault.
+- The ring for "Tap his hand to take it" sat on his stomach. It follows his hand now.
+- Leaving the rescue halfway and starting over left the opening without Ravi and without a way on.
+- A tap while you were still walking was lost. After a stop, the walking hint comes back in about four seconds.
+- The last roll call is at 0700, because at 0600 it's still dark in Singapore.
+- Hands match the light they're in. The pulled wire has an end. The last page no longer describes something you didn't do.
+
+**Kept:** the story, the five endings, every recorded line, easier touch and gentle movement.
+
+**Checked:** all five endings in simulated mobile Chromium, sizes 440×956, 430×932, 390×844, 844×390, 375×667, 360×640 and 320×568 between them, losing the fight for your voice, the wrong way to the drain, a turn of the phone and a reload in the middle of the rescue, and the rain 50 minutes into a night. The new dark scenes were also played with real touches on the simulated phone. **Not checked:** a real iPhone, or the sound by ear. The last scored round came before "You can lose Ravi" and the drain went in.
 
 ## Release 23
 

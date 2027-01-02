@@ -35,11 +35,11 @@ function build(skin) {
   for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2], [0, 26, PI]]) { let s = new Mesh(quad(90, 40), skyMat(-2)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
   // rain off the edge of the zinc, and more of it further out
   // Thin threads, no two at the same speed. fine: threads in a metre, dense: how many of them are empty, drip: water off the edge of the zinc.
-  const R = `uniform float dense,fine,drip;float h(float p){return fract(sin(p*127.1)*43758.5);}
-void main(){float a=0.,s=P.x+P.z;for(int i=0;i<2;i++){float g=float(i),x=(s+P.y*(.035+.03*g))*fine*(1.+.37*g)+g*3.7,c=floor(x),q=h(c+g*71.),v=6.5+3.*q,y=P.y*(.85+.5*q)+time*v+q*19.,r=floor(y),f=fract(y),w=max(fwidth(x),.001);
+  const R = `uniform float dense,fine,drip;float h(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}   // no sine, and the rows come round again: after a few minutes the numbers got so big that the rain went out
+void main(){float a=0.,s=P.x+P.z;for(int i=0;i<2;i++){float g=float(i),x=(s+P.y*(.035+.03*g))*fine*(1.+.37*g)+g*3.7,c=floor(x),q=h(c+g*71.),v=6.5+3.*q,y=P.y*(.85+.5*q)+time*v+q*19.,r=mod(floor(y),61.),f=fract(y),w=max(fwidth(x),.001);
 a+=step(dense,h(c*1.7+r*13.+g*5.))*smoothstep(.5,.0,abs(fract(x)-.5)/max(.42,min(w,1.)))*smoothstep(0.,.12,f)*smoothstep(.9,.35,f)*(.25+.5*q)*min(1.,.8/w);}
 vec3 c=(moon*.15+vec3(1.,.82,.56)*tube.g*.030+vec3(1.,.58,.25)*spill.g*.05+lamp*.004+vec3(.6,.7,1.)*flash*.09)*a;
-if(drip>.5){float x=P.x/.076,k=floor(x),t=fract(time*(1.1+.7*h(k))+h(k+5.)),y0=2.70-4.9*t*t*.9,b=smoothstep(.055,.02,abs(fract(x)-.5)*max(1.,.02/max(fwidth(x),.001)))*smoothstep(.012+.13*t,.0,abs(P.y-y0))*step(.25,h(k*3.3+floor(time*(1.1+.7*h(k))+h(k+5.))));c+=b*(moon*.5+vec3(1.,.82,.56)*tube.g*.16+lamp*.05+vec3(.6,.7,1.)*flash*.3);}
+if(drip>.5){float x=P.x/.076,k=floor(x),t=fract(time*(1.1+.7*h(k))+h(k+5.)),y0=2.70-4.9*t*t*.9,b=smoothstep(.055,.02,abs(fract(x)-.5)*max(1.,.02/max(fwidth(x),.001)))*smoothstep(.012+.13*t,.0,abs(P.y-y0))*step(.25,h(k*3.3+mod(floor(time*(1.1+.7*h(k))+h(k+5.)),61.)));c+=b*(moon*.5+vec3(1.,.82,.56)*tube.g*.16+lamp*.05+vec3(.6,.7,1.)*flash*.3);}
 o=vec4(c*expo*.55,1.);}`
   for (const [z, d, w, f, dr] of [[-1.92, .93, 5, 62, 1], [-3.4, .90, 16, 44, 0], [-6.2, .86, 26, 30, 0]]) { const m = new Mesh(quad(w, 7), glow(R, { dense: { value: d }, fine: { value: f }, drip: { value: dr } })); m.position.set(0, 2.6, z); add(m, 'rain' + z) }
   const side = new Mesh(quad(9, 7), glow(R, { dense: { value: .90 }, fine: { value: 40 }, drip: { value: 0 } })); side.rotation.y = PI / 2; side.position.set(7.5, 2.4, -2); add(side, 'rainside')
@@ -205,7 +205,8 @@ export function stepHut(dt) {
   if (!H.on) return; time += dt
   for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, o.userData.turn || 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a); o.position.y = (o.userData.y0 ??= o.position.y) + H.lift } }
   if (landmarks[H.pose]) act(dt)
-  if (H.near) obj.extra.position.set(-.35, -.12, -3.3)
+  if (H.mid) obj.extra.position.set(...H.mid)
+  else if (H.near) obj.extra.position.set(-.35, -.46, -3.3)
   else obj.extra.position.copy(obj.extra.userData.far)
   obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = !H.handset; obj.huttorch.visible = H.torch; F.lens.visible = H.torch
   for (let k in F) if (k.startsWith('rain')) F[k].visible = H.rain > .02; for (let k in F) if (F[k].face) F[k].quaternion.copy(cam.quaternion), F[k].visible = !H.morning

@@ -57,7 +57,7 @@ export function tonight(reported = false) {   // the night log: things he wrote,
 export function yeo() {
   let [c, g] = form('OCCURRENCES', '19 NOV 94    DUTY RECRUIT: YEO H. L.'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
   lines(g, ['0205  Someone knocked.', '0206  Said he was Ahmad.', '0207  I let him in.'], 244, 'yeo', 27, 62, '#1c1c28')
-  for (let i = 0; i < 6; i++) write(g, '0600  Total 8. Here 8.', 60, 244 + 62 * (4 + i), 44, 'faizal', '#1c1c28', 0); write(g, 'Ahmad was in hospital that night. — Sgt', 84, 950, 38, 'ravi', RED, -.05); return c
+  for (let i = 0; i < 6; i++) write(g, '0700  Total 8. Here 8.', 60, 244 + 62 * (4 + i), 44, 'faizal', '#1c1c28', 0); write(g, 'Ahmad was in hospital that night. — Sgt', 84, 950, 38, 'ravi', RED, -.05); return c
 }
 export function faizal() {
   let [c, g] = form('NIGHT LOG', '10 MAR 87    DUTY RECRUIT: FAIZAL B. OSMAN'); for (let i = 0; i < 12; i++) rule(g, 50, 250 + i * 62, W - 50, 250 + i * 62, 1.2, 'rgba(60,80,110,.3)')
@@ -76,7 +76,7 @@ export const art = {
   p_orders: turned => card(512, 708, '#d2ccb8', (g, w) => { write(g, 'STANDING ORDERS', 60, 70, 43, 'form', '#20242a'); write(g, 'BUNK 44', 176, 112, 34, 'form', '#20242a'); rule(g, 34, 134, w - 34, 134, 4)
     let y = 190; for (let l of ['1. Lights out 2230 h.', '2. Two recruits watch the', '   phone every night.', '3. Third door stays', '   locked.', '4. NEVER LEAVE', '   YOUR BUDDY.']) { write(g, l, 36, y, 31, 'form', '#262a30'); y += 60 } rule(g, 86, y - 46, 400, y - 46, 4, RED) }),
   p_card: () => card(512, 711, '#d8d2bd', (g, w) => { g.textAlign = 'center'; g.font = '58px bform'; g.fillStyle = RED; g.fillText('RANGE HUT', w / 2, 120); g.textAlign = 'left'; rule(g, 30, 160, w - 30, 160, 4); ['ONE WIRE.', 'RINGS HERE ONLY.', '', 'IF IT RINGS,', 'SOMEBODY IS HURT.'].forEach((t, i) => write(g, t, 40, 250 + i * 66, 42, 'form', '#22262c')); write(g, 'Tonight: Tan + Ravi', 38, 640, 46, 'lee', '#1b2450', -.02) }),
-  p_calendar: later => card(400, 600, '#ddd6c2', (g, w) => { g.fillStyle = '#7d1f1b'; g.fillRect(0, 0, w, 96); g.fillStyle = '#e8dcbc'; g.font = '44px bform'; g.textAlign = 'center'; g.fillText(later ? 'DECEMBER 1998' : 'AUGUST 1996', w / 2, 66); g.fillStyle = '#1d1d1d'; g.font = '250px bform'; g.fillText(later ? '11' : '30', w / 2, 350); g.font = '44px bform'; g.fillText('FRIDAY', w / 2, 430); g.fillStyle = RED; g.font = '38px serif'; if (!later) { g.fillText('七月十七', w / 2, 510) } g.textAlign = 'left' }),
+  p_calendar: (day = ['30', 'FRIDAY', '七月十七', 'AUGUST 1996']) => card(400, 600, '#ddd6c2', (g, w) => { g.fillStyle = '#7d1f1b'; g.fillRect(0, 0, w, 96); g.fillStyle = '#e8dcbc'; g.font = '44px bform'; g.textAlign = 'center'; g.fillText(day[3], w / 2, 66); g.fillStyle = '#1d1d1d'; g.font = '250px bform'; g.fillText(day[0], w / 2, 350); g.font = '44px bform'; g.fillText(day[1], w / 2, 430); g.fillStyle = RED; g.font = '38px serif'; g.fillText(day[2], w / 2, 510); g.textAlign = 'left' }),
   p_nameRavi: () => name('REC RAVI'), p_nameLee: () => name('REC TAN W M'), p_bunk1: () => name('TAN'), p_bunk2: () => name('RAVI'),
   p_torch: () => card(384, 82, '#b9ae8c', g => write(g, 'RAVI C.  4 PLT', 40, 56, 44, 'ravi', '#15151a')),
   p_bag: () => card(380, 96, '#b7b19a', g => { g.font = '700 58px bstencil'; g.fillStyle = '#1c1e1a'; g.textAlign = 'center'; g.fillText('RAVI  4 PLT', 190, 68) }, .6),
