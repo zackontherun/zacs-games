@@ -8,6 +8,7 @@ import { makeBody } from './body'
 import { tube, forHut } from './match'
 import { talker, talk } from './talk'
 const { sin, cos, max, min, abs, exp, PI, atan2, hypot, random } = Math, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
+const headAtHut = V(), camDir = V()
 const TYPES = { u2: Uint16Array, i2: Int16Array, u1: Uint8Array, i1: Int8Array }
 export const folk = { get belt() { return belt },  ok: false, ready: null, ravi: null, boy: null, sgt: null, men: [] }
 export const loadFolk = () => folk.ready ||= (async () => {
@@ -240,7 +241,9 @@ function hutRavi(dt, obj) {
   const lids = resting + .28 * down
   const T = s.say || talker(); p.look.set(dark ? 1 : lids + (1 - lids) * s.blink, s.open * .95, s.brow * .7 + .5 * T.beat)
   p.aim.set(s.ex, -s.ey)
-  p.each(u => { u.grin.value = dark ? 0 : clamp(s.smile, 0, 1) * .75 + .45 * T.wide; u.gain.value = 1.25; u.soaked.value = dark || floor ? 1 : .35; u.dead.value = H.cold ? .46 : 0; u.probe.value.set(.5, .3, .3) })
+  // your torch, an arm's length from his face, would turn him into somebody else
+  const q = headAtHut.copy(p.root.position).setY(1).sub(cam.position).normalize(), lit = Math.min(1.4, H.beam || 0) * clamp((q.dot(cam.getWorldDirection(camDir)) - .55) / .4, 0, 1) * (H.own || floor ? 0 : 1)
+  p.each(u => { u.grin.value = dark ? 0 : clamp(s.smile, 0, 1) * .75 + .45 * T.wide; u.gain.value = 1.25 / (1 + .85 * lit); u.soaked.value = dark || floor ? 1 : .35; u.dead.value = H.cold ? .46 : 0; u.probe.value.set(.5, .3, .3) })
 }
 /** How far his eyes have to go to look at a place, his head staying where it is. */
 function eyesTo(p, at, s) { const x = at.x - p.root.position.x, z = at.z - p.root.position.z, r = hypot(x, z); return [clamp(near(atan2(x, z) - p.root.rotation.y) - s.turn, -.42, .42), clamp(atan2(p.root.position.y + .80 - at.y, r) - s.nod * .6, -.30, .42)] }

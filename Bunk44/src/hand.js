@@ -96,10 +96,11 @@ let clamp_ = null
 export function clasp(from, slip = 0, t = 0, on = null) {
   if (!from) { if (clamp_) clamp_.visible = false; return }
   if (!clamp_) {
-    const g = hand.mesh.geometry.clone(), m = mat({ vcol: true, live: 1, gain: .62, probe: [1, .55, .9] }); g.attributes.position.array.set(P.grip); g.attributes.normal.array.set(N.grip); m.defines.HUT = m.defines.HFIG = 1
-    tinted(m, .66, .80, .84, .5); clamp_ = new Mesh(g, m); clamp_.frustumCulled = false; clamp_.layers.set(1); scene.add(clamp_)
+    const g = hand.mesh.geometry.clone(), m = mat({ vcol: true, live: 1, gain: 1.0, probe: [1, .55, .9] }); g.attributes.position.array.set(P.grip); g.attributes.normal.array.set(N.grip); m.defines.HUT = m.defines.HFIG = 1
+    tinted(m, .50, .66, .62, .42); clamp_ = new Mesh(g, m); clamp_.frustumCulled = false; clamp_.layers.set(1); scene.add(clamp_)
   }
   const h = on || hand.mesh, shake = .0014 * Math.sin(t * 37); clamp_.visible = on ? true : h.visible
+  h.updateMatrixWorld()   // where your hand is now, and not where it was drawn last
   // across the back of your wrist, his fingers down the far side of it
   C.set(-.002, .006, .030 - .075 * slip + shake).applyMatrix4(h.matrixWorld); const along = S.set(0, 0, 1).transformDirection(h.matrixWorld), up = T.set(0, 1, 0).transformDirection(h.matrixWorld).clone()
   Z.copy(from).sub(C); Z.addScaledVector(along, -.80 * Z.dot(along)).normalize(); Y.copy(up).addScaledVector(Z, -up.dot(Z)).normalize(); X.crossVectors(Y, Z); clamp_.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z))
@@ -111,6 +112,7 @@ export function gagHand(k, slip = 0, t = 0) {
   const out = cam.layers.isEnabled(1) ? 1 : 0; let gag = gags[out]   // one hand for the bunk, and one for the light at the hut
   if (!gag) {
     const g = hand.mesh.geometry.clone(), m = mat({ vcol: true, live: 1, gain: out ? .42 : 1.7, probe: [.55, .40, .55] }); g.attributes.position.array.set(P.grip); g.attributes.normal.array.set(N.grip)
+    const c = g.attributes.prop.array; for (let i = 0; i < c.length; i += 4) if (c[i + 1] > 72) { const k = Math.min(1, (c[i + 1] - 72) / 20) * .8; c[i] += (88 - c[i]) * k; c[i + 1] += (54 - c[i + 1]) * k; c[i + 2] += (40 - c[i + 2]) * k }   // nails as dark as the rest of him
     if (out) { m.defines.HUT = m.defines.HFIG = 1; m.uniforms.probe.value.set(1, .55, .9) }
     tinted(m, ...(out ? [.62, .74, .80, .6] : [.80, .74, .72, .35])); gag = gags[out] = new Mesh(g, m); gag.frustumCulled = false; gag.layers.set(out); scene.add(gag)
   }

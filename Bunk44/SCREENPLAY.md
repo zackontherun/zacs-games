@@ -14,9 +14,9 @@ YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
 [In the match light: an old field telephone on the wall. One wire goes out into the dark. The label says BUNK 44.]
 
 **Tan:** Eh, this phone still works?
-**Ravi:** Can lah. Tonight we're the ones using the range, so it rings in our bunk. Who's on phone duty? You and me.
+**Ravi:** Can lah. It rings in our bunk, for whoever's on phone duty. Tonight that's you and me.
 
-*Ravi's right shoulder was hurt. He hid it, so that he could go home tomorrow. I carried his gun for him.*
+*Ravi's right shoulder was hurt. If he reported sick, he couldn't go home tomorrow. So I carried his gun.*
 **Tan:** Your SAW damn heavy, you know.
 **Ravi:** Who ask you to carry? Stupid. ...Why should I be angry? I'm here, right?
 **Ravi:** Sunday you come to my house, okay? My mum's cooking. But you wash the plates.
@@ -34,9 +34,10 @@ YOU: strike a match. It lights two cigarettes. Two matches are left in the box.
 **Tan:** Can shut up or not?
 
 [The torch goes out. Lightning. Beside the hut, very close, somebody is standing in the rain with his head down. In the same flash he lifts it, and looks in.]
-**Tan:** Eh, got somebody outside.
+[Dark. Two wet steps on the concrete. The next flash finds him under the roof, right behind Ravi, reaching for his shoulder.]
+**Tan:** Eh! Somebody's behind you!
 **Ravi:** Where? You need glasses lah.
-[Lightning again. Nobody.]
+[Nobody. YOU: shine the torch on the floor.] *There were wet bootprints behind him.*
 
 **Tan:** The planks over the drain nearly broke just now. Take the road lah.
 **Ravi:** The road is twenty minutes. Sergeant's counting us in five. One by one, should be okay lah.
@@ -58,13 +59,14 @@ YOU: cross the planks.
 YOU: you can turn around. *The lightning was so bright, I couldn't see anything.*
 **Ravi, behind you:** TAN!
 (If you turned around:) *When I could see again, Ravi wasn't there.* [The planks have snapped. Nobody is on the other side.]
-*He shouted my name twice. I don't think anybody else heard. I told myself he was telling me to run. I was scared. So I ran.*
+*He shouted my name twice. I don't think anybody else heard. I told myself he'd catch up. I was scared. So I ran.*
 
 [Back at the track. Everybody is grabbing a rifle from the pile. Goh has the machine gun. Sergeant stands in front of you with his torch, counting.]
 **Sergeant:** Five. Six. Seven. Tan! Your buddy here or not?
 *I hadn't seen Ravi cross. If I told Sergeant that, he'd know we'd been smoking. Ravi had to be right behind me.*
 YOU: answer him, or look back first.
-(If you look back: only rain. Nobody's there. Then lightning, and somebody is standing there with his head down. *Somebody was behind me, in the rain. Who else could it be?* **Sergeant:** Tan! Your buddy here or not? Either way, Tan says the next line.)
+(If you look back: only rain. Nobody's there. Then lightning, and somebody is standing there with his head down. *Somebody was behind me in the rain. I thought it must be Ravi.* **Sergeant:** Tan! Your buddy here or not? YOU CHOOSE again: "He's here, Sergeant!", or "I can't see him, Sergeant!")
+(If you told him you can't see Ravi: **Tan:** I can't see him, Sergeant! **Sergeant:** Then who's that behind you? [The same dark shape, much too close.] *I couldn't see his face. I said it anyway.* Tan says the next line to that face, before the torch comes round. Later Sergeant believes you faster: in the dark at the range, Rahim has to stop you three times before Ravi dies, and ending A says so.)
 **Tan:** He's here, Sergeant!
 [The rain goes quiet. Somebody is breathing, right behind you.]
 YOU: turn around. [A dark shape, much too close. Two wet eyes. Then Sergeant's torch comes round, and it's Ravi. Soaking wet.]
@@ -78,7 +80,7 @@ YOU: turn around. [A dark shape, much too close. Two wet eyes. Then Sergeant's t
 *Sergeant always checked every face himself.* (If you've been through this roll call before, he starts nearer to you, and you hear fewer names.)
 **Sergeant:** Ong.
 **Ong:** Here, Sergeant.
-(Hafiz, Kumar and Goh answer the same way.)
+(Hafiz answers the same way. Then, while the torch is on him: (Water is dripping, next to you.) [Ravi, in the dark beside you, with his head down and his eyes on you.] *Ravi wasn't looking at Sergeant. He was looking at me.* Goh answers too.)
 **Sergeant:** Tan.
 **Tan:** Here, Sergeant.
 **Sergeant:** Ravi.
@@ -116,7 +118,7 @@ YOU CHOOSE, and both are safe:
 
 ## 3. 2350, the phone
 
-[You're in your bunk, above his. From up here you can see the desk, the lamp and the phone. It rings. The label says RANGE HUT. The range is closed.]
+[You're in your bunk, above his. From up here you can see the desk, the lamp and the phone. It rings. The label says RANGE HUT. Nobody should be there now.]
 **Ravi, below you:** You sleep lah. I'll get it.
 [Take your time and he gets up, walks to the desk and stands at the phone with his back to you. Then he turns round and looks up at you. Then he picks it up. With gentle movement on, he stops there and waits. Climb down after he's up, and he's standing behind you for the whole call.]
 YOU CHOOSE: climb down and pick it up, or let him take it. (If you let him: he walks to the desk and stands with his back to you, and listens for a long time. **Ravi:** Bunk 44. No, nobody's missing. Everybody's here. **Tan:** Who was that? **Ravi:** Wrong number. *Only the range hut could call that phone. But I was too tired to think about it.* At 0020 it rings again, and you can choose again. Pick it up, and it's the second call below, with other words. **On the phone:** Tan? It's Ravi. I'm at the range hut. I'm bleeding, bro. **On the phone:** Just now who answered? That wasn't me. Please don't hang up. Let him take it again, and it's ending E.)
@@ -173,6 +175,8 @@ You choose what to ask. With every question, the one on the phone sounds weaker.
 **Tan:** Because he's Ravi. So who are you?
 [He looks at you for a long time. **Next to you, very quietly:** Please don't tell Sergeant. I don't want to go outside again. Now you can't put the phone down or pull the wire. You know.]
 
+- **"You're not Ravi."** (Once you've caught a wrong answer: the shoulder, the tart, the track, or the drain if you looked back at it.) **Tan:** You're not Ravi. [The fan stops. He looks at you.] **Ravi, in front of you:** Sergeant counted me tonight. Nobody counted him. [Then both voices, and his hand, as below the first questions.]
+
 Sunday and the gun prove nothing, because he heard all of that at the hut. What happened at the drain could go either way. The shoulder and the tart make you wonder. Only the match can't be explained. The game never says so.
 
 (If you put the phone down: **Ravi, behind you:** Good. Go to sleep. *He sounded so sure. I wanted to believe him.* At 0020 it rings one more time. **On the phone, very weak:** Tan. I think I fainted. You don't believe me, never mind. Just don't hang up, can? (If you believed him and Rahim stopped you, the last part is: Never mind already. Just don't hang up, can?) YOU CHOOSE: shout for Sergeant (scene 4, but late: ending C), or put it down (ending D). Hold on without a word and his breathing stops: ending D, with its own last page. With gentle movement on, he waits.)
@@ -187,10 +191,10 @@ Sunday and the gun prove nothing, because he heard all of that at the hut. What 
 YOU: swipe hard, again and again, to pull it off. (Easier touch: tap, and you get longer. Gentle movement: no time limit.)
 (If you can't: everything goes dark. He presses the switch. *I couldn't breathe. I don't remember getting back to my bed.* Then it's 0020, and he's still standing over you.)
 
-**Tan:** Everybody wake up! Hafiz, get Sergeant and the medic! Somebody's bleeding at the range hut!
+**Tan:** Everybody wake up! Hafiz, get Sergeant and the medic! Ravi's bleeding at the range hut!
 (At 0020: *This time he let me shout. That was how I knew it was too late.*)
 [Torches come on. Three recruits come up between the beds, half awake.]
-**Ong:** Who? Everybody's here.
+**Ong:** Ravi? But Ravi's right there.
 **On the phone:** Tan. How come nobody came to look for me?
 YOU CHOOSE:
 - "Because of me." **Tan:** Because of me. I told Sergeant you were with us. I heard you shout. I didn't go back. [Only rain.] **On the phone:** You heard me?
@@ -212,7 +216,7 @@ YOU CHOOSE:
 **Sergeant:** Both of them sound like Ravi.
 (If you're late, there's only rain on the phone, and the one next to you says he's here.)
 **Sergeant:** Tan, you're his buddy. At the track, did you see his face? Or you anyhow say?
-(If you looked back at the track: *I did see somebody at the track. But I never saw his face.*)
+(If you looked back at the track: *I did see somebody at the track. But I never saw his face.* If you told Sergeant you couldn't see Ravi, he asks: **Sergeant:** Tan. At the track, you couldn't see him. Then you said he was here. Did you see his face or not?)
 YOU CHOOSE:
 - "I didn't see him, Sergeant." **Tan:** I never saw his face, Sergeant. I anyhow say. ...This one's not Ravi. Ravi's at the range hut.
 - "Yes, Sergeant. I saw him." **Tan:** Yes, Sergeant. I saw him. [The one next to you smiles.] *He smiled. Ravi never smiled like that.* **On the phone:** Tan. I think I fainted. **Sergeant:** Tan. Last time I'm asking. This is Ravi or not? YOU CHOOSE again: "No, Sergeant. That's not Ravi." **Tan:** This one's not Ravi. Ravi's at the range hut. ...I never saw his face, Sergeant. I anyhow say. (Ravi waits longer, and ending A says so.) Or "Yes. That's Ravi, Sergeant." **Tan:** He's here, Sergeant. That's Ravi. [He's still smiling.] **Sergeant:** Eight. Correct. *Sergeant didn't look sure. But I was Ravi's buddy, and I said he was here.* [Ravi takes the phone out of your hand, and puts it down.] *The medic came back alone. Nobody at the hut, he said, only rain. And nobody was missing, so nobody looked again.* (Ending E.)
@@ -242,7 +246,7 @@ YOU: tap the hut once, and run. Look around with the torch.
 [Sergeant's torch drops back. He and the medic are getting the stretcher over the tree. Lightning again. Nobody beside the hut.]
 *He wasn't there any more.*
 [You stop. Behind you, one more step than you took.]
-*I looked back. Nobody was behind me.*
+*I looked back. I couldn't see their torches any more.*
 (If you look back: nobody.)
 **Hafiz, from a telephone somewhere ahead:** Ravi, answer me! They're coming!
 [Closer. The planks are gone. Broken wood knocks against the side of the drain. More steps behind you, nearer. Somebody breathes in.]
@@ -250,7 +254,7 @@ YOU: tap the hut once, and run. Look around with the torch.
 **Ravi's voice:** Tan!
 **Ravi's voice:** TAN!
 YOU CHOOSE, and you don't have long:
-- Go to the telephone in the hut, where Hafiz is still calling him. *Those were the two shouts from when Ravi fell, exactly the same. That wasn't Ravi.*
+- Go to the telephone in the hut, where Hafiz is still calling him. *Those were the two shouts from when Ravi fell. Exactly the same.*
 - Go to his voice, at the drain. **Tan:** Ravi? Ravi? [Nothing but brown water. The back of a head floats up, and you lean out to it. It turns over. His hand closes over your face, and you go in.] [Under the water. Everything is brown. Rahim's face is right in front of yours, with his eyes open.] YOU: swipe up, again and again, to get out. Each time you rise, he rises with you. **Under the water:** It's so cold. *Those were the two shouts from when Ravi fell, exactly the same. It was Rahim. I pulled myself out by the broken planks.* (Or, if you didn't fight: *I don't remember getting out.*) *My torch was gone. He didn't want me to find Ravi.* (You still find Ravi, but he waits longer, and ending A says so. You go straight to the dark, below. If you wait too long to choose, Tan goes to the voice.)
 
 **In time only: the telephone.**
@@ -260,11 +264,11 @@ YOU CHOOSE, and you don't have long:
 [Your torch goes down to the floor. Two long scrapes, dark and wet.] *Somebody had been dragged out, into the mud.*
 [The torch follows them, to a pair of boots. Then up. Rahim's drowned face, next to yours.]
 (Something wet has hold of your torch.) [It goes out. He pushes you round.]
-*Rahim had hidden Ravi. He didn't want anybody to find him.*
+*Rahim had hidden Ravi. If nobody found Ravi, Rahim could go home in his place.*
 
 **The dark.**
 *Somebody was breathing, close to the ground.* (The hint waits until you've listened for a while, and it goes away whenever Rahim moves.)
-YOU: turn to the breathing, then tap to crawl there. [Every few seconds, lightning. Each time Rahim is standing between you and Ravi, and each time he's nearer.]
+YOU: turn to the breathing, then tap to crawl there. [Every few seconds, lightning. Each time Rahim is standing between you and Ravi, and each time he's nearer. His steps are written as his, "Rahim takes a step", so the breathing can only be Ravi's.]
 (If you take too long, he reaches you. His hand closes over your mouth. *I couldn't breathe. I don't know how long I lay in the mud. Ravi was still breathing, but slower.* You try again, and Ravi waits longer, as above.)
 (**If Rahim stops you twice in the dark, Ravi dies.** Standing still, not getting your hand back, letting go of Ravi twice and not pulling his hand off your mouth all count. *I couldn't breathe. When I opened my eyes, they'd carried Ravi in, out of the rain.* Then it goes the way it does at 0035 (below), from Ravi's hand on, and ends in C. With gentle movement on, nothing here runs out.)
 [On your hands and knees, next to the sandbags.]
@@ -274,7 +278,7 @@ YOU: feel for his hand.
 **Rahim:** You said Ravi was here. So I came.
 YOU: swipe, again and again, to get your hand back.
 [He's gone. Ravi is sitting behind where he was, against the sandbags, with his chin on his chest.]
-YOU: press and hold Ravi's hand.
+YOU: press and hold Ravi's hand. (Hold it long enough and you don't have to press any more. *I had him. I wasn't going to let go.* Only then does Sergeant call, so there's never a button to tap while you're holding on.)
 *This one was warm.*
 **Tan:** Ravi!
 (Somebody has you by the shoulder.) [He's pulling you away. In the lightning, his face is right next to yours.]
@@ -289,7 +293,7 @@ YOU, before it gets there: "He's here, Sergeant!" (If it gets there first, you h
 [Sergeant walks up to the sandbags. He looks past you, at whoever is holding you.]
 **Sergeant:** Rahim. I came back for you.
 (The hand lets go.)
-*Sergeant shone his torch on his own face. It was really him.* (Tan remembers what Ravi told him about the one who comes back.)
+*Sergeant shone his torch on his own face. It was really him. He said he'd been right behind me, shouting my name. I never heard him.* (Tan remembers what Ravi told him about the one who comes back.)
 [The medic drops down beside Ravi's leg. It's too dark to see what he's doing.]
 **Medic:** Hold his hand! Keep him awake!
 [A light comes on. Rahim is standing behind the sandbags, shining Tan's torch on the leg.]
@@ -318,7 +322,7 @@ YOU: open his hand. (If Tan already knows, *It was his match. He'd kept it. Just
 *We drove past our bunk, and the third door, to the medical centre.*
 *When I looked back at Rahim, his seat was empty, and soaking wet.*
 
-(If you're late, it's 0035. Hafiz is still calling Ravi's name. **Hafiz:** Ravi? Ravi, can you hear me? Nobody has moved Ravi, because nobody can save him any more. [A wet hand closes over your torch. In what light is left: Rahim's face.] **Next to your ear:** It's so cold. YOU: pull the torch away (*He only held on harder.*) or don't move (His hand is shaking). **Sergeant:** Rahim. I came back for you. [The hand lets go.] *I checked his face first. It was really Sergeant.* [The boy lifts his arm and points into the hut.] *Ravi was slumped under the phone. Rahim hadn't hidden him. He didn't need to any more.* YOU: take Ravi's hand. *His hand was cold.* YOU: tap Ravi, to wake him. **Tan:** Ravi? Ravi? [The medic looks up at you.] *I looked at the medic. He shook his head.* YOU: open his other hand. *It was his match.* [You lay yours next to it.] *It was as long as mine. He never broke one. He just wanted me to go first.*)
+(If you're late, it's 0035. Hafiz is still calling Ravi's name. **Hafiz:** Ravi? Ravi, can you hear me? Nobody has moved Ravi, because nobody can save him any more. *Somebody was sitting on the floor, under the phone.* [A wet hand closes over your torch. In what light is left: Rahim's face.] **Next to your ear:** It's so cold. YOU: pull the torch away (*He only held on harder.*) or don't move (His hand is shaking). **Sergeant:** Rahim. I came back for you. [The hand lets go.] *I checked his face first. It was really Sergeant.* [The boy lifts his arm and points into the hut.] *Ravi was slumped under the phone. Rahim hadn't hidden him. He didn't need to any more.* YOU: take Ravi's hand. *His hand was cold.* YOU: tap Ravi, to wake him. **Tan:** Ravi? Ravi? [The medic looks up at you.] *I looked at the medic. He shook his head.* YOU: open his other hand. *It was his match.* [You lay yours next to it.] *It was as long as mine. He never broke one. He just wanted me to go first.*)
 
 ## 6. Endings
 
@@ -366,7 +370,7 @@ End card: *On Monday they opened the range and found Ravi. His mum said that was
 [The third door opens by itself.]
 *Two boys were standing at the third door. One of them was Ravi.*
 **Sergeant:** Rahim. I was the one who said you were here. I'm sorry.
-[Rahim has his arms round himself. Ravi rubs his right shoulder.]
+[Rahim has his arms round himself. Ravi looks at Rahim first, and then at you.]
 YOU CHOOSE: "I should have gone back for you." **Tan:** Sorry, bro. I should have gone back for you. **Ravi:** Stupid. Or say nothing. **Ravi:** I waited for you, you know. *I know. I couldn't look at him.*
 *The rain stopped.* (If you were looking away: *When I looked again, there was nobody there.*)
 End card: *Sergeant went back for his buddy after nine years. I went back for mine after nearly three hours. We were both too late.* (If you lost Ravi in the dark: *I went back the same night, but I was still too slow.* You can go straight back to 0005.)
@@ -398,10 +402,10 @@ End card: *On Monday they opened the range and found Ravi. In our bunk, his bed 
 
 ## The last page
 
-Under each ending: which choice did it, what you noticed that night, and one thing Tan still wonders about. It points at something you haven't tried, and never says which choice was right.
+Under each ending: which choice did it, what you noticed that night, and one thing you could have done. It points at something you haven't tried, and never says which choice was right.
 
 - **What I noticed:** Ravi's slip to go home. He hid his shoulder for it. / Somebody scratched a name into the third door. / Everybody else was dry by now. His face was still wet. / Ravi hurt his right shoulder. In the bunk, he was rubbing the left one. / Ravi let me have the last pineapple tart. He never does. / Both matches were long.
-- **What he wonders:** I never asked either of them anything. / I was awake both times. I could have climbed down. / I only believed him the second time he called. / I still had my match. I never thought to ask about his. / I never opened the tin in Ravi's locker. / There was one door I never tried. / He offered to answer the phone for me. I wonder what he would have said. / I keep thinking about it. What if I'd believed the one next to me? / If he had to call me twice, would we still have made it?
+- **What you could have done:** You never asked either of them anything. / You were awake both times. You could have climbed down. / You only believed Ravi the second time he called. / You still had your match. You never asked about his. / You never opened the tin in Ravi's locker. / There was one door you never tried. / He offered to answer the phone for you. What would he have said? / What if you'd believed the one next to you? / What if Ravi had to call you twice?
 - **Seven at roll call** also says how you got there: because of the match, without being sure, or without asking anything.
 
 ## In Ravi's locker

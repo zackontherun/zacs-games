@@ -236,18 +236,20 @@ float box(vec2 p,vec2 c,vec2 h,float s){vec2 q=(abs(p-c)-h)/s;return smoothstep(
 void main(){
   vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
   vec3 V=eye-P;float dist=length(V);V/=dist;
-float skin=0.,ball=0.,spark=0.,oral=0.;
+float skin=0.,ball=0.,spark=0.,oral=0.,nape=0.;
 #ifdef FOLK
   vec3 tn=texture(tNor,T).rgb;vec3 tc=texture(tCol,T).rgb,alb;float rough,det,kind;
   {vec3 q0=cross(dFdy(P),n),q1=cross(n,dFdx(P));vec2 s0=dFdx(T),s1=dFdy(T);vec3 tg=q0*s0.x+q1*s1.x,bt=q0*s0.y+q1*s1.y;float dm=max(dot(tg,tg),dot(bt,bt));float k=dm==0.?0.:inversesqrt(dm);vec2 m=(tn.xy*2.-1.)*bump;
    if(EY.z<.5)n=normalize(tg*(m.x*k)-bt*(m.y*k)+n*sqrt(max(.1,1.-dot(m,m))));}
 #ifdef HEAD_
-  float browed=0.,lips=step(abs(R.x),.042)*step(R.y,1.650)*step(-.02,R.z),gum=step(.03,EY.w)*lips,crop=step(.24,EY.w)*(1.-lips);ball=step(.5,EY.z);skin=1.-ball-gum;alb=tc*tc;{float hair=max(crop,1.-smoothstep(.10,.42,dot(tc*tc,vec3(.4,.4,.2))/dot(tone*tone,vec3(.4,.4,.2))));alb=mix(alb,min(alb,shorn),crop);alb*=mix(vec3(1.),tan_,skin*(1.-hair));browed=hair;oral=gum;alb*=mix(vec3(1.),vec3(.30,.23,.20),gum);rough=mix(mix(.60,.44,soaked),.86,hair*(1.-ball)*(1.-gum));n=normalize(mix(n,normalize(N)*(gl_FrontFacing||crop>.5?1.:-1.),crop>.5?1.:max(.35,hair*.8)*(1.-ball)));}det=.10;kind=0.;
+  float browed=0.,lips=step(abs(R.x),.042)*step(R.y,1.650)*step(.018,R.z),gum=step(.03,EY.w)*lips,crop=step(.24,EY.w)*(1.-lips);ball=step(.5,EY.z);skin=1.-ball-gum;alb=tc*tc;{float hair=max(crop,1.-smoothstep(.10,.42,dot(tc*tc,vec3(.4,.4,.2))/dot(tone*tone,vec3(.4,.4,.2))));alb=mix(alb,min(alb,shorn),crop);alb*=mix(vec3(1.),tan_,skin*(1.-hair));browed=hair;oral=gum;alb*=mix(vec3(1.),vec3(.30,.23,.20),gum);rough=mix(mix(.60,.44,soaked),.86,hair*(1.-ball)*(1.-gum));n=normalize(mix(n,normalize(N)*(gl_FrontFacing||crop>.5?1.:-1.),crop>.5?1.:max(.35,hair*.8)*(1.-ball)));}det=.10;kind=0.;
   {float hs=scalp(R)+(nz(R.xy*260.+R.z*190.)-.5)*.006+(nz(R.xy*900.+R.z*640.)-.5)*.006,hm=smoothstep(-.012,.012,hs)*(1.-gum)*(1.-ball)*step(1.55,R.y);
 #ifdef SHELL
    vec3 hc=R*880.+vec3(nz(R.xy*90.),nz(R.yz*90.),nz(R.zx*90.))*2.4;vec3 hi=floor(hc);float fine=smoothstep(.30,1.5,length(fwidth(R))*880.);float len=mix(.30+.70*hash2(hi.xy+hi.z*17.3),.55+.30*nz(R.xy*300.+R.z*210.),fine*.85)*smoothstep(-.001,.046,hs);if(ball+gum>.5||len<shell)discard;alb=shorn*(.24+.58*shell)*(.8+.4*mix(hash2(hi.zy+hi.x*3.7),.5,fine));rough=.78;det=0.;skin=0.;n=normalize(normalize(N)+(fract(vec3(hash2(hi.xy),hash2(hi.yz),hash2(hi.zx)))-.5)*mix(.8,.22,fine));
 #else
-   vec3 bare=max(alb,tone*tone*tan_*.80);alb=mix(mix(alb,bare,max(step(.001,R.y-1.62)*crop,smoothstep(.040,.052,abs(R.x))*smoothstep(1.655,1.675,R.y)*smoothstep(.070,.084,R.z)*smoothstep(.135,.115,R.z))),mix(shorn*.55,tone*tone*tan_*.22,.34),hm*.90);rough=mix(rough,.85,hm);skin*=1.-hm*.9;
+   vec3 bare=max(alb,tone*tone*tan_*.80);alb=mix(mix(alb,bare,max(step(.001,R.y-mix(1.62,1.40,step(R.z,.02)))*crop,smoothstep(.040,.052,abs(R.x))*smoothstep(1.655,1.675,R.y)*smoothstep(.070,.084,R.z)*smoothstep(.135,.115,R.z))),mix(shorn*.55,tone*tone*tan_*.22,.34),hm*.90);
+   nape=smoothstep(.030,.010,R.z)*smoothstep(1.645,1.625,R.y)*(1.-hm);alb=mix(alb,max(alb,bare),nape);   // the picture of his face has nothing for the back of his neck
+rough=mix(rough,.85,hm);skin*=1.-hm*.9;
    // pores, and the grease on a forehead and a nose in the wet
    float po=nz(R.xy*900.+R.z*700.),pq=nz(R.zy*520.+R.x*430.);alb*=1.+(po-.5)*.16*skin;rough=mix(rough,mix(.46,.22,soaked)+.24*pq,skin*.85*(1.-browed));n=normalize(n+(vec3(po,pq,nz(R.xz*760.))-.5)*.085*skin);
    alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,mix(1.,.86,skin));
@@ -462,7 +464,7 @@ float skin=0.,ball=0.,spark=0.,oral=0.;
 #endif
   float front=mix(1.,AO.y,.80),sky=mix(1.,AO.x,.85);l1*=vec3(front,mix(front,sky,.5),mix(front,sky,.5));l2.xy*=sky;ao*=mix(front,sky,.5);
 #ifdef HEAD_
-  float cave=mix(tn.b,1.,ball);l1*=cave;l2*=cave;ao*=cave;front*=cave;
+  float cave=max(mix(tn.b,1.,ball),.72*nape);l1*=cave;l2*=cave;ao*=cave;front*=cave;
 #endif
 #endif
   vec3 irr=lamp*l1.r+corr*l1.g+moon*l1.b+tube*l2.r+spill*l2.g+amb*(.25+.75*ao);

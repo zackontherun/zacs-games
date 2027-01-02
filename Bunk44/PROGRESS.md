@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 25 is public)
+## Where things stand (Release 26 is public, and work is paused on the owner's word)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -30,8 +30,10 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Release 25, round 3 (drain, roll call, faces, 7.5 for dialogue) | 7.0 | 7.5 | 8 | 6.5 | 6 | 7 | 6 | 8.5 |
 | Release 25, round 4 (finding Ravi, one run, a third lie, 7.8 for dialogue) | 7.4 | 6.8 | 8.3 | 6.5 | 5.7 | 7.2 | 6.8 | 8.4 |
 | Release 25, round 5 (hands, both voices, the flood; 7.6 for dialogue) | 7.1 | 6.7 | 8.0 | 6.6 | 5.8 | 6.8 | 6.4 | 8.0 |
+| Release 26, round 1 (roll call, the bunk, the headcount; 7.0 for dialogue) | 6.8 | 6.7 | 7.8 | 6.6 | 5.4 | 6.5 | 6.4 | 7.6 |
+| Release 26, round 2 (the dark search, his lie, the scare in the hut; 7.4 for dialogue) | 7.3 | 7.1 | 8.2 | 6.7 | 6.0 | 7.4 | 6.5 | 8.0 |
 
-**The best so far is 7.4, and the last was 7.1.** The owner wants 8.5. Five fresh players of Release 25 gave 6.8 to 7.4, so new fixes no longer move the number much. What they all name first is the computer-made people and hands. After that: a quiet stretch of about two minutes before the phone rings, and looking back at the headcount, which changes little. Round 5's player had seen some notes, so read that number with care. Their list was fixed after they played: the flood, hints over the scares, the bunk's reaction, a shorter roll call, and a saved game that came back after starting over. Nobody has scored the game since. No score includes the sound, and nobody has reported a full play on a real iPhone.
+**The best so far is 7.4, and the last was 7.3.** The owner wants 8.5. Seven fresh players of Releases 25 and 26 gave 6.8 to 7.4, so new fixes no longer move the number much. The last one found a Skip that could choose for them, hints that changed while they turned, and a Ravi who looked like two people. Those are fixed since, and no fresh player has seen it. All of them were AI players without sound. What they still mark down most is the people: stiff bodies, and hands and faces made by a computer. Nobody has judged the sound by ear, or reported a full game on a real iPhone. That would say more now than another round of this.
 
 ## Dialogue
 The owner called it "terrible" on 2 January 2027 and quoted one line of the confession. Every line was rewritten after that. Hold new lines to these rules: a recruit would say it, it's clear the first time, it names the person instead of "he" when two Ravis are in the room, and nobody explains the plot in full sentences while they're bleeding. Run [the dialogue editor](agents/dialogue-editor.md) on the whole script after any change to more than a few lines.

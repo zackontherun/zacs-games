@@ -31,7 +31,7 @@ export const passing = s => { const t = clock.now; return known() ? until(() => 
 export const hurry = { on: false }
 const skip = $('#skip'), mark32 = t => { let h = 5381; for (const c of t) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0; return (h % 1679616).toString(36) }
 let before = new Set(saved.read), famAt = 0
-function familiar(text) { const k = mark32(text), old = before.has(k); if (!old && !saved.read.includes(k)) saved.read.push(k); if (old) { skip.hidden = false; famAt = clock.now } else slow() }
+function familiar(text) { const k = mark32(text), old = before.has(k); if (!old && !saved.read.includes(k)) saved.read.push(k); if (old && !waiting && !lead) { skip.hidden = false; famAt = clock.now } else slow() }   // never while something waits for an answer: running the night on would run its time out
 function slow() { skip.hidden = true; if (!hurry.on) return; hurry.on = false; skip.classList.remove('on'); hushAll(false) }
 skip.onclick = () => { if (hurry.on) { hurry.on = false; skip.classList.remove('on'); hushAll(false); return } hurry.on = true; skip.classList.add('on'); hushAll(true); buzzer?.(8) }
 /** A new night: everything read so far counts as read. */

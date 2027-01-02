@@ -51,3 +51,7 @@ No critical bug, no place where the player is stuck, and the story told back cor
 - **2027-01-02:** Ask them to touch nothing when the game asks for a tap. Every prompt in the late rescue finished by itself after a few seconds, and nobody had noticed, because testers tap.
 - **2027-01-02:** Two fresh players on nearly the same build gave 7.2 and 6.8. Read one score as plus or minus half a point, and go by what both of them saw.
 - **2027-01-02:** Play a chapter, start over, close the game and open it again. The chapter kept the new game from being saved, and only a player who did all four in a row found it.
+- **2027-01-02:** Hold the phone in one hand. A scene that wanted Ravi's hand held and a button tapped at the same time passed every test, because a script has as many fingers as it likes. The first player with one thumb let Ravi die.
+- **2027-01-02:** Two sounds "behind you" are one sound to somebody who reads the captions. Name who makes each of them.
+- **2027-01-02:** Press Skip while a timed choice is up. It ran the clock out and chose for the player, and a script never presses it.
+- **2027-01-02:** Tap beside the thing, not only on it. "Tap to go to him" needed a tap on somebody who was hidden behind somebody else, so a player waited 40 seconds and nothing happened.

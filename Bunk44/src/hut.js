@@ -32,7 +32,7 @@ function add(m, name) { m.layers.set(1); m.frustumCulled = false; scene.add(m); 
 const glow = (body, extra) => flatMat(body, extra, { transparent: true, depthWrite: false, blending: AdditiveBlending })
 function build(skin) {
   for (let n of names) { obj[n].layers.set(1); obj[n].visible = true } hand.mesh.layers.enable(1)
-  for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2], [0, 26, PI]]) { let s = new Mesh(quad(90, 40), skyMat(-2)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
+  for (let [x, z, r] of [[0, -26, 0], [24, 0, -PI / 2], [-24, 0, PI / 2], [0, 26, PI]]) { let s = new Mesh(quad(120, 100), skyMat(-2)); s.position.set(x, 6, z); s.rotation.y = r; add(s, 'sky' + r) }
   // rain off the edge of the zinc, and more of it further out
   // Thin threads, no two at the same speed. fine: threads in a metre, dense: how many of them are empty, drip: water off the edge of the zinc.
   const R = `uniform float dense,fine,drip;float h(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}   // no sine, and the rows come round again: after a few minutes the numbers got so big that the rain went out

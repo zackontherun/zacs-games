@@ -17,7 +17,7 @@ export function clean(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
   const r = v.resume, o = { ...FRESH(), edition: v.edition, nights: Math.floor(num(v.nights, 0, 9999, 0)), found: list(v.found, ENDINGS), clues: list(v.clues, Object.keys(CLUES)), ways: list(v.ways, WAYS), met: !!v.met, read: Array.isArray(v.read) ? [...new Set(v.read.filter(x => typeof x === 'string' && /^[0-9a-z]{1,4}$/.test(x)))].slice(0, 700) : [] }
   for (const k of ['roll', 'call']) if (v.seen?.[k] === true) o.seen[k] = true
-  if (r && ['bunk', 'phone', 'range', 'dawn'].includes(r.at)) o.resume = { at: r.at, tin: !!r.tin, asked: !!r.asked, forcedDown: !!r.forcedDown, knows: !!r.knows, ...(r.slow ? { slow: true } : {}), ...(r.drain ? { drain: true } : {}), ...(r.again ? { again: r.again } : {}), ...(r.lost ? { lost: true } : {}), ...(r.at === 'phone' && r.truth ? { truth: true, caught: !!r.caught, looked: !!r.looked, faint: !!r.faint } : {}), how: ['match', 'asked', 'none'].includes(r.how) ? r.how : 'none', late: r.at === 'phone' ? ['down', 'let'].includes(r.late) ? r.late : false : !!r.late, ...(['down', 'let'].includes(r.first) ? { first: r.first } : {}) }
+  if (r && ['bunk', 'phone', 'range', 'dawn'].includes(r.at)) o.resume = { at: r.at, tin: !!r.tin, asked: !!r.asked, forcedDown: !!r.forcedDown, knows: !!r.knows, ...(r.slow ? { slow: true } : {}), ...(r.drain ? { drain: true } : {}), ...(r.again ? { again: r.again } : {}), ...(r.lost ? { lost: true } : {}), ...(r.at === 'phone' && r.truth ? { truth: true, caught: !!r.caught, looked: !!r.looked, faint: !!r.faint } : {}), how: ['match', 'asked', 'none'].includes(r.how) ? r.how : 'none', ...(r.looked ? { looked: true } : {}), ...(r.honest ? { honest: true } : {}), late: r.at === 'phone' ? ['down', 'let'].includes(r.late) ? r.late : false : !!r.late, ...(['down', 'let'].includes(r.first) ? { first: r.first } : {}) }
   if ('captions' in v) o.captions = Math.round(num(v.captions, 0, 2, 2)); if ('bright' in v) o.bright = num(v.bright, .75, 1.5, 1); if ('sound' in v) o.sound = num(v.sound, 0, 1, 1); if ('sway' in v) o.sway = v.sway ? 1 : 0; if ('assist' in v) o.assist = v.assist ? 1 : 0
   if (Array.isArray(v.rhythm) && v.rhythm.length === 2 && v.rhythm.every(Number.isFinite)) o.rhythm = v.rhythm
   return o
@@ -58,7 +58,8 @@ export function selectChapter(chapter) {
 }
 /** A whole new night, in the real save: a chapter replay before it must not swallow what comes next. */
 export function startOver() { if (replay && !fromLink) selectChapter(null); saved.resume = null; delete saved.atRoll; save() }
-export const save = () => { try { if (!replay) localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
+export const save = () => { if (saved.resume) for (const k of ['looked', 'honest']) if (G[k]) saved.resume[k] = true   // what you did at the track stays true all night
+  try { if (!replay) localStorage.setItem(KEY, JSON.stringify(saved)) } catch {} }
 /** An ending reached from Chapters is still an ending. Nothing else of a replay is kept. Returns how many have been found. */
 export function bank(how) {
   if (!replay || fromLink) return saved.found.length

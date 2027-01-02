@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| 25 | 2 Jan 2027, 4:50pm | Dialogue rewritten and recorded again, people who move like people, choices that change something | See file history |
+| 26 | 2 Jan 2027, 7pm | You can tell Sergeant you can't see Ravi, and the bunk no longer waits for you | See file history |
+| 25 | 2 Jan 2027, 4:46pm | Dialogue rewritten and recorded again, people who move like people, choices that change something | `9ad61b5` |
 | 24 | 2 Jan 2027, 9:32am | A darker bunk, a Rahim who can stop you, and a last act in the dark | `0f21710` |
 | 23 | 1 Jan 2027 | Keep the line open when Rahim reaches for the switch | See file history |
 | 22 | 1 Jan 2027 | Help goes first, match reveal on the ride home | See file history |
@@ -27,6 +28,30 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 26
+
+To go back: Release 25 is `9ad61b5`.
+
+**What a player would notice**
+- At the headcount, look back first and you can say "I can't see him, Sergeant!" Sergeant sees somebody behind you before you do. It counts later: he believes you faster, and Ravi can wait longer in the dark.
+- At the 2230 roll call, while the torch is on somebody else, the one next to you is looking at you.
+- In the bunk he doesn't wait for you to find things. Sit still and he gets up, stands between the beds, and with one blink he's back on his own bed, looking at you.
+- The roll call is shorter again.
+- In the hut, after the story, two wet steps come in from the rain. One flash, and somebody is standing right behind Ravi with a hand out to his shoulder. Ravi sees nobody, but there are wet bootprints on the floor.
+- Catch a wrong answer on the phone and you can say "You're not Ravi." to his face. He answers: "Sergeant counted me tonight. Nobody counted him."
+- **Finding Ravi in the dark is clear now.** Every step is marked as Rahim's, so the breathing can only be Ravi's. It's a little brighter, the view doesn't swing past him, and near enough counts.
+- **You never have to hold and tap at once.** Hold Ravi's hand long enough and it stays held. Then Sergeant calls, and you have longer to answer.
+- "Pull the torch away" and "Don't move" show how long you have.
+- The hand you find first in the dark has somebody at the end of it: you see the shape of him, then his grip, then his face.
+- Ravi is hidden under real sandbags, his skin is the same brown at roll call as at the hut, and at the third door he looks at Rahim and then at you. Before, his arm melted into his shoulder.
+- Gone: a black patch on the back of everybody's neck, black fingertips on Ravi's open hand, and a black corner in the sky over the range.
+- Seven lines changed because they didn't sound like a recruit or didn't add up, like "Ravi's bleeding at the range hut!" for "Somebody's bleeding at the range hut!"
+- **Skip can't choose for you.** It goes away while the game waits for an answer, so it can't run the time out.
+- In the dark, the hint no longer jumps from "behind you" to "on your right" while you turn. It waits until you stop.
+- In the late rescue, any tap answers a prompt. "Tap to go to him" used to need a tap on Ravi, and Rahim was standing in front of him. The crate that made Ravi look like a man at a desk is gone too.
+- Your torch doesn't turn Ravi's face pale any more, Sergeant shouts after Rahim with his back to you, and Rahim's nails are as grey as his hand.
+- Tan explains less. Lines like "So who was on the phone? It had to be Rahim." are shorter or gone, and the last page speaks to you from start to end.
 
 ## Release 25
 
