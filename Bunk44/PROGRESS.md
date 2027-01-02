@@ -2,7 +2,7 @@
 
 `main` is the live site, on GitHub Pages. Work on a branch, run `npm run build` and test. **Every public release needs the owner's approval first.** Keep changes inside `Bunk44/`. How the agents work together is in [AGENTS.md](AGENTS.md).
 
-## Where things stand (Release 24 is public)
+## Where things stand (Release 25 is public)
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 | Part | State |
@@ -11,7 +11,7 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Touch, hints, gentle mode, saves | Done |
 | Range hut, Ravi, Rahim, Sergeant, the recruits at the track | New realistic look |
 | Bunk, Land Rover, track ground and trees, sleeping recruits, the player's hand | Cabin, gaze and hand revisions live. Physical phone check outstanding. |
-| Voices | 172 replacements across the cast. 19 lines still use earlier recordings. |
+| Voices | One computer voice for each person, 200 lines. About 185 were rewritten and recorded again for Release 25 |
 | Sound effects | Done. Nobody has judged the mix by ear on a phone |
 | Endings on screen | All five work. Sunday dinner and five illustrated end cards are live |
 | Real iPhone | **Never tested** |
@@ -25,13 +25,21 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Release 24, round 3 | 6.7 | 6.3 | 7.6 | 6.2 | 7.6 | 5.6 | 6.0 | 7.2 |
 | Release 24, round 4 | 6.4 | 5.6 | 7.4 | 5.8 | 7.3 | 5.8 | 6.8 | 7.4 |
 | Release 24, round 5 (the new last act) | 6.8 | 6 | 8 | 6.5 | 5.5 | 6.5 | 6 | 8 |
+| Release 25, round 1 (the people) | 7.2 | 7.4 | 8.4 | 6.8 | 5.6 | 6.8 | 6.0 | 8.0 |
+| Release 25, round 2 (new dialogue, 7.0 for it) | 6.8 | | | | | | | 8.0 |
+| Release 25, round 3 (drain, roll call, faces, 7.5 for dialogue) | 7.0 | 7.5 | 8 | 6.5 | 6 | 7 | 6 | 8.5 |
+| Release 25, round 4 (finding Ravi, one run, a third lie, 7.8 for dialogue) | 7.4 | 6.8 | 8.3 | 6.5 | 5.7 | 7.2 | 6.8 | 8.4 |
+| Release 25, round 5 (hands, both voices, the flood; 7.6 for dialogue) | 7.1 | 6.7 | 8.0 | 6.6 | 5.8 | 6.8 | 6.4 | 8.0 |
 
-**The score sits between 6.4 and 6.8.** The owner wants 8.5. Another round of small fixes won't get there. Round 5's player had seen notes with the earlier scores, so read that number with care. What they asked for first was added after they played: you can lose Ravi now, less of Rahim shows in the drain, and holding his hand shows how long. A few faults from round 4 were fixed after it was scored: trees with straight edges, looking back at the drain, a caption over the figure in the rain, Ravi's hidden hand.
+**The best so far is 7.4, and the last was 7.1.** The owner wants 8.5. Five fresh players of Release 25 gave 6.8 to 7.4, so new fixes no longer move the number much. What they all name first is the computer-made people and hands. After that: a quiet stretch of about two minutes before the phone rings, and looking back at the headcount, which changes little. Round 5's player had seen some notes, so read that number with care. Their list was fixed after they played: the flood, hints over the scares, the bunk's reaction, a shorter roll call, and a saved game that came back after starting over. Nobody has scored the game since. No score includes the sound, and nobody has reported a full play on a real iPhone.
+
+## Dialogue
+The owner called it "terrible" on 2 January 2027 and quoted one line of the confession. Every line was rewritten after that. Hold new lines to these rules: a recruit would say it, it's clear the first time, it names the person instead of "he" when two Ravis are in the room, and nobody explains the plot in full sentences while they're bleeding. Run [the dialogue editor](agents/dialogue-editor.md) on the whole script after any change to more than a few lines.
 
 ## What keeps it there
-1. **The people.** Stiff bodies, skin that changes with the light, hair like grit, a hand that fails up close. This needs new art and animation, not code.
+1. **The people.** Stance, hands at rest, breathing, hair and the broken legs were redone for Release 25. Since round 1, everybody's mouth, brows and hands follow their own voice (`src/talk.js`). Still open: skin changes with the light, the shirt and trousers meet in a ragged line, and your own hand fails up close. (The "elbow stump" two players saw in the Land Rover was Rahim's arm, lined up behind Ravi's fist. He's kept out of that shot now.)
 2. **The last act** was rebuilt after round 4, on the owner's word: Rahim stays dangerous until you find Ravi. Round 5 found it frightening for about a minute. Before it there's a slow walk, and after it about three and a half calm minutes.
-3. **Long quiet stretches early:** the second roll call and looking around the bunk.
+3. **Choices and a slow start** were worked on after round 1. You can lie to Sergeant again, hide the truth from Ravi, say nothing at the end, or keep your eyes shut and find Rahim at the phone. You hold a torch during the story, and the opening talk is shorter. Still true: getting help at once is the best answer, and the second call mostly repeats the first.
 4. **Sound has never been judged by ear,** and it carries most of the fear in a game like this.
 5. **Small things:** lockers look as if they open, the two long matches are hard to tell from short ones, the blacked-out Ravi sits too upright, and one end of the stretcher floats until Sergeant takes it.
 
@@ -56,7 +64,7 @@ The owner finds the story "pretty decent" now and wants the graphics **highly re
 4. **Questions that can change the ending.** Today they only tell you who is who.
 5. **A harder choice about calling Sergeant.** It is always the best answer.
 6. **Small habits** that tell the real Ravi from the other one.
-7. **Open in the story:** why Rahim never pulls the phone wire himself, how Ravi lasts two hours, why an emergency phone only reaches one bunk, why Osman has the same bunk again, and why Tan doesn't ask to see the bruise. You can look back at the track, but "He's here" is still the only answer. Book-out from Saturday to Sunday in 1996 is not confirmed.
+7. **Open in the story:** why Rahim never pulls the phone wire himself, how Ravi lasts two hours, why an emergency phone only reaches one bunk, and why nobody reacts when Sergeant admits what he did. You can look back at the track, but "He's here" is still the only answer. Book-out from Saturday to Sunday in 1996 is not confirmed.
 8. **Not tried yet:** a real iPhone (speed, heat and memory). The new pictures use more memory than Release 13.
 
 **Whose eyes are these?** The player is always Tan. The owner once couldn't tell if they were Tan or Sergeant, so whoever speaks to the player should be seen while speaking.
@@ -128,12 +136,14 @@ Both are one body with 37 bones, and Sergeant is the same body with a third head
 
 | Pose | Where |
 |---|---|
-| standing, turning, bowing, pointing, walking | `standing()` and `reachOut()` |
+| standing, turning, bowing, pointing, walking | `standing()` and `reachOut()`. `w` says which leg has the weight (`shift()` moves it), `feet` which foot is in front, `slouch` the shoulders, `armL`/`armR` `'behind'` or `'hug'` |
 | on the edge of the bed, or asleep in it | `seatHim()` and `layHim()` |
 | smoking, holding out the matches, on the floor | `arrange()`, driven by `H` in `hut.js` |
 | under the telephone | `slumped()` |
 
 - **A new pose** is a function that sets the bones: hips, spine, neck and head first, then `b.leg()`, `b.arm()`, `b.palm()` and `b.fingers()`. Check it from the camera the player has there.
+- **What is bare skin** on a body comes from the bones (`bare` in the vertex code), because the uniform's map mixes cloth, skin and boots on one scale and a seam between two of them reads as skin.
+- **Fine patterns** (hair, threads) fade out when they get smaller than a pixel. Without that they turn into grit and rings of dots.
 - **Close up, his left hand is another model.** `offer()` and `otherHand()` in `hut.js` swap it for the scanned fist in `match.js`, because that one can hold two matches.
 - **If the files don't load,** `folk.ok` stays false and the older still figures in `src/recruit.js` stand in. `B.cast.on = false` in a test shows them.
 

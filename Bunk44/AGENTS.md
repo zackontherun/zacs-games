@@ -28,6 +28,7 @@ One orchestrator runs the work and is the only one who changes files. It can ask
 | Helper | Its one job |
 |---|---|
 | [Cold reader](agents/cold-reader.md) | Reads the script like a player who knows nothing, and says where they got lost |
+| [Dialogue editor](agents/dialogue-editor.md) | Finds every line no real person would say, and gives the words to use instead |
 | [Plot-hole hunter](agents/plot-hole-hunter.md) | Tries to break the story |
 | [Playtester](agents/playtester.md) | Plays the build, and says what's broken, confusing or not scary |
 

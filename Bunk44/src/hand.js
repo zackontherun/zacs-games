@@ -70,8 +70,41 @@ export function switchHand(at) {
   intruder.position.copy(at).sub(T.fromArray(hand.tips.point.i).applyQuaternion(intruder.quaternion))
 }
 
+// Tan's left hand, the same scan mirrored, for the thing his right hand is busy with.
+let left
+export function spareHand(at, pose = 'pinch', tip = 'i', turn = 0) {
+  if (!at || !hand.mesh) { if (left) left.visible = false; return }
+  if (!left) {
+    const g = hand.mesh.geometry.clone(), ix = g.index.array
+    for (let i = 0; i < ix.length; i += 3) { const a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a }
+    left = new Mesh(g, hand.mesh.material); left.frustumCulled = false; scene.add(left)
+  }
+  left.layers.mask = hand.mesh.layers.mask
+  if (left.pose !== pose) {
+    left.pose = pose; const p = left.geometry.attributes.position, n = left.geometry.attributes.normal; p.array.set(P[pose]); n.array.set(N[pose])
+    for (let i = 0; i < p.array.length; i += 3) { p.array[i] *= -1; n.array[i] *= -1 } p.needsUpdate = n.needsUpdate = true
+  }
+  left.visible = true; S.set(-.30, -.46, -.02).applyMatrix4(cam.matrixWorld); Z.copy(S).sub(at).normalize()
+  Y.set(-Math.sin(turn), Math.cos(turn), .25).transformDirection(cam.matrixWorld); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z)
+  left.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); const t = hand.tips[pose][tip]; left.position.copy(at).sub(T.set(-t[0], t[1], t[2]).applyQuaternion(left.quaternion))
+}
+
 // Over Tan's mouth, from behind and to the left. k: 0 away, 1 clamped. slip: how far you have dragged it off.
 const gags = []
+let clamp_ = null
+/** Round your wrist, and not letting go. from: where his elbow is. slip: 0 tight, 1 your hand is nearly out of it. */
+export function clasp(from, slip = 0, t = 0, on = null) {
+  if (!from) { if (clamp_) clamp_.visible = false; return }
+  if (!clamp_) {
+    const g = hand.mesh.geometry.clone(), m = mat({ vcol: true, live: 1, gain: .62, probe: [1, .55, .9] }); g.attributes.position.array.set(P.grip); g.attributes.normal.array.set(N.grip); m.defines.HUT = m.defines.HFIG = 1
+    tinted(m, .66, .80, .84, .5); clamp_ = new Mesh(g, m); clamp_.frustumCulled = false; clamp_.layers.set(1); scene.add(clamp_)
+  }
+  const h = on || hand.mesh, shake = .0014 * Math.sin(t * 37); clamp_.visible = on ? true : h.visible
+  // across the back of your wrist, his fingers down the far side of it
+  C.set(-.002, .006, .030 - .075 * slip + shake).applyMatrix4(h.matrixWorld); const along = S.set(0, 0, 1).transformDirection(h.matrixWorld), up = T.set(0, 1, 0).transformDirection(h.matrixWorld).clone()
+  Z.copy(from).sub(C); Z.addScaledVector(along, -.80 * Z.dot(along)).normalize(); Y.copy(up).addScaledVector(Z, -up.dot(Z)).normalize(); X.crossVectors(Y, Z); clamp_.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z))
+  clamp_.position.copy(C).sub(T.set(-.004, -.040, -.062).applyQuaternion(clamp_.quaternion))
+}
 export function gagHand(k, slip = 0, t = 0) {
   for (const g of gags) if (g) g.visible = false
   if (!k) return
@@ -83,6 +116,6 @@ export function gagHand(k, slip = 0, t = 0) {
   }
   gag.visible = true; const e = 1 - k, shake = .0016 * Math.sin(t * 31) + .0012 * Math.sin(t * 47)
   Z.set(-1, -.30 - .25 * slip, .05 + .5 * e).normalize().transformDirection(cam.matrixWorld); Y.set(.10, .42, -1).normalize().transformDirection(cam.matrixWorld); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z)
-  gag.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); C.set(.030 - .24 * e - .075 * slip + shake, -.062 - .10 * e - .030 * slip + shake, -.135 - .02 * slip).applyMatrix4(cam.matrixWorld)
+  gag.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); C.set(.030 - .24 * e - .075 * slip + shake, -.047 - .10 * e - .030 * slip + shake, -.135 - .02 * slip).applyMatrix4(cam.matrixWorld)
   gag.position.copy(C).sub(T.fromArray(hand.tips.grip.m).applyQuaternion(gag.quaternion))
 }

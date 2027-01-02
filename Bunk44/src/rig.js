@@ -82,6 +82,7 @@ export function go(name, dur) {
 // A drag sets a direction. The last pointer sample is a distance, not a velocity.
 // Coalesced moves on a phone must travel exactly as far as the same drag at 120 Hz.
 export function look(dx, dy) {
+  if (rig.lock) return   // while you fight a hand off, the same swipe must not turn your head
   const scale = 1.62 / Math.max(480, innerHeight)
   rig.ox += dx * scale * rig.quick   // half a turn in one or two swipes, when half a turn is what was asked for
   rig.oy += dy * scale * .8
@@ -108,7 +109,7 @@ export function step(dt) {
   }
   if (rig.glance && !rig.glance.on) { if (!rig.grab && rig.phase - rig.looked >= rig.glance.quiet) rig.glance.on = true; else if ((rig.glance.patience -= dt) < 0) rig.glance = null }
   if (rig.glance?.on && (rig.glance.t -= dt) < 0) rig.glance = null   // never holds the head for long
-  if (rig.glance?.on && !rig.grab) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
+  if (rig.glance?.on && (!rig.grab || rig.lock)) { let g = rig.glance, k = 1 - exp(-dt * 2.6 * g.k); rig.ox += (g.yaw - rig.ox) * k; rig.oy += (g.pitch - rig.oy) * k; if (abs(g.yaw - rig.ox) < .03) rig.glance = null }
   rig.vx *= exp(-dt * 12)
   // soft stops: the neck resists instead of hitting a wall
   let [lx, up, dn] = s.look, stop = 1 - exp(-dt * 9), level = rig.t < 1 ? rig.from.p1 : rig.pitch, lo = lx < 5 ? -dn : -dn - level, hi = lx < 5 ? up : up - level   // on the way, by where he will end up
@@ -131,6 +132,9 @@ export function step(dt) {
   const fieldFov = 360 / PI * Math.atan(.405 / cam.aspect)
   base += max(0, fieldFov - base) * rig.scanZoom
   if (abs(cam.fov - base) > .01) { cam.fov = base; cam.updateProjectionMatrix() }
+  // on its side, the answers take the right of the screen, so whoever is talking moves to the left of it
+  const over = cam.aspect > 1 && document.documentElement.classList.contains('sayBeside') ? .15 : 0; rig.over = (rig.over || 0) + (over - (rig.over || 0)) * (1 - exp(-dt * 6))
+  if (rig.over > .002) { cam.setViewOffset(innerWidth, innerHeight, innerWidth * rig.over, 0, innerWidth, innerHeight); rig.moved = true } else if (rig.moved) { cam.clearViewOffset(); rig.moved = false }
   cam.updateMatrixWorld(); U.eye.value.copy(cam.position)
 }
 export function reset(name) { let s = ST[name]; rig.trip++; rig.looked = -9; rig.at = name; rig.t = 1; rig.p.set(...s.p); rig.yaw = yawOf(s); rig.pitch = pitOf(s); rig.ox = rig.oy = rig.vx = rig.vy = rig.bob = 0; rig.drawn = false; rig.drawZoom = rig.scanZoom = 0; rig.grab = false; rig.fov = s.fov || 0; rig.roll = rig.rollTo = 0; rig.glance = null; rig.onArrive = null; rig.extra.set(0, 0, 0) }

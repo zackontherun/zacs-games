@@ -41,7 +41,13 @@ No critical bug, no place where the player is stuck, and the story told back cor
 - **2026-12-31:** Ten recorded lines still said words from an older script, for three releases. The captions were right, so nobody who read along noticed. Listen to every line against its caption, or have a speech-to-text tool do it.
 - **2027-01-01:** Ask for the first moment of real threat, in game time, and the longest stretch without any. It found the problem faster than any score: nothing before 594 seconds, then 415 in the next build.
 - **2027-01-01:** Have them stand still twice. Doing nothing had been tested as a bug and never as a choice.
+- **2027-01-02:** Make the test fail when a shader fails. A broken one only leaves a person out of the picture, and the game reports no error. Two people vanished that way on one day.
 - **2026-12-30:** A simulated phone can't judge a whisper or a buzz. Say so each time.
 - **2027-01-02:** Play long enough for the clock to grow. The rain died out after a few minutes, because its pattern used numbers that grew with time. Short tests from a checkpoint never showed it.
 - **2027-01-02:** Check every reported bug in the real game loop first. "Pause doesn't pause" and "Skip does nothing" came from the simulated phone, not the game.
 - **2027-01-02:** A scripted player that sets the game's own flags proves the story runs, not that it can be played. Three new scenes passed every scripted run while every real tap in them did nothing. Play each new scene once with real touches before anybody else sees it.
+- **2027-01-02:** After a struggle, keep swiping. The extra swipes turned the view to the ceiling at the best moment, because players don't stop the instant they've won.
+- **2027-01-02:** Look where a body meets the furniture. Ravi's legs went through a crate and a blanket for eleven releases, and everybody called it bad modelling.
+- **2027-01-02:** Ask them to touch nothing when the game asks for a tap. Every prompt in the late rescue finished by itself after a few seconds, and nobody had noticed, because testers tap.
+- **2027-01-02:** Two fresh players on nearly the same build gave 7.2 and 6.8. Read one score as plus or minus half a point, and go by what both of them saw.
+- **2027-01-02:** Play a chapter, start over, close the game and open it again. The chapter kept the new game from being saved, and only a player who did all four in a row found it.

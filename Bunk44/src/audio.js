@@ -64,8 +64,8 @@ export function play(name, o = {}) {
   if (!c[0]) { if (talk) first('voice'); if (!o.faint) duck(o.delay || 0, len) }
   s.start(t, c[1], c[2] + .03); let h = { len, stop(f = .08) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f) } catch {} }, move(a) { p && set(p, a) }, gain(v, k = .1) { g.gain.setTargetAtTime(v, ctx.currentTime, k) } }; if (talk) A.said = h
   // Read a short window from the voice sprite, before spatial effects or volume.
-  // Only Ravi's seated lines need the envelope. Keep one scratch buffer per line.
-  if (o.face && s.buffer.copyFromChannel) {
+  // Everybody who speaks moves his mouth with it. Keep one scratch buffer per line.
+  if ((talk || o.face) && s.buffer.copyFromChannel) {
     const samples = new Float32Array(960), audio = s.buffer
     h.energy = () => {
       const elapsed = ctx.currentTime - t
@@ -73,8 +73,10 @@ export function play(name, o = {}) {
       const offset = Math.floor((c[1] + elapsed) * audio.sampleRate)
       if (offset + samples.length > audio.length) return 0
       audio.copyFromChannel(samples, 0, offset)
-      let power = 0
+      let power = 0, turns = 0
       for (let i = 0; i < samples.length; i += 4) power += samples[i] ** 2
+      for (let i = 1; i < samples.length; i++) if (samples[i] * samples[i - 1] < 0) turns++
+      h.hiss = Math.min(1, Math.max(0, turns / samples.length * 5 - .5))   // an s or a sh: teeth together
       return Math.min(1, Math.sqrt(power / (samples.length / 4)) * 7)
     }
   }

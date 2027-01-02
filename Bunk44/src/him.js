@@ -6,6 +6,7 @@ import { recruit } from './hut'
 import { coverAt } from './touch'
 import { P } from './props'
 import { cast, folk, loadFolk } from './folk'
+import { talker, talk } from './talk'
 const { atan2, hypot, max, min, abs, exp, sin, PI, random } = Math
 const clamp = (x, a, b) => max(a, min(b, x)), near = a => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }
 /** state: gone, lie, sit, stand. eyes: 1 open, 0 shut. follow: whether he keeps his face to the camera. boy: Ravi's face, or the other one. */
@@ -41,13 +42,19 @@ function pillow(k) {
   const z = V(-.16 - .30 * k, .98 - .62 * k, -.10 - .80 * k).normalize(), y0 = V(1, .20, 0), x = y0.cross(z).normalize(), y = z.clone().cross(x).normalize()
   him.pillow = { m: M3.makeBasis(x, y, z), at: PILLOW }; lie.quaternion.setFromRotationMatrix(M2.makeBasis(x, y, z).multiply(M1.makeBasis(sx, up, fz).invert())); lie.position.set(2.60, .775, 2.49).sub(E0.clone().applyQuaternion(lie.quaternion))
 }
+/** Cloth can't sink into a mattress: lift what does, once, and ease it in from the edge. */
+function smooth(o) {
+  if (o.userData.smooth) return; o.userData.smooth = true; const p = o.geometry.attributes.position, top = P.stain.position.y + .012, inside = z => min(1, max(0, (.455 - abs(z - 2.55)) / .03))
+  for (let i = 0; i < p.count; i++) { const y = o.position.y + o.scale.y * p.getY(i), k = inside(o.position.z + p.getZ(i)); if (k > 0 && y < top && y > top - .14) p.setY(i, p.getY(i) + k * (top - y) / o.scale.y) }
+  p.needsUpdate = true
+}
 /** The bed under him: a shape up to the chin, or the blanket thrown to the foot. */
 function linen() {
   const s = him.state, o = obj.ravishape; obj.ravicover.visible = obj.kitbag.visible = false; o.visible = s === 'lie'; obj.ravioff.visible = s !== 'lie'; P.stain.visible = s !== 'lie'
-  if (s === 'lie') { coverAt(o, .235); o.scale.y = .8; o.position.y = .51 }
+  if (s === 'lie') { coverAt(o, .235); o.scale.y = .8; o.position.y = .51; smooth(o) }
 }
 export function put(state, o = {}) {
-  Object.assign(him, { state, mark: null, ease: 0, air: null, boy: false, follow: true, eyes: 1, turned: 0, stare: 0, rub: 0, ear: 0, gain: .5, bright: 0, dead: null, shine: null }, state === 'sit' ? { x: 1.55, z: 1.88 } : state === 'lie' ? { x: 2.6, z: 2.5 } : {}, o)
+  Object.assign(him, { state, mark: null, ease: 0, air: null, boy: false, follow: true, eyes: 1, turned: 0, stare: 0, rub: 0, ear: 0, smile: 0, gain: .5, bright: 0, dead: null, shine: null }, state === 'sit' ? { x: 1.55, z: 1.88 } : state === 'lie' ? { x: 2.6, z: 2.5 } : {}, o)
   him.lids = 1 - him.eyes; him.turn = him.turned; if (him.ok) { linen(); if (state === 'sit') { sit.rotation.y = him.yaw = atan2(cam.position.x - him.x, cam.position.z - him.z) - FRONT; him.face = him.yaw + FRONT } if (state === 'stand' && o.yaw == null) him.yaw = toCam() } P.boots.visible = state === 'lie'
   him.unseen = 0; stepHim(0)
 }
@@ -82,7 +89,7 @@ export function stepHim(dt) {
   if (!him.stare && him.eyes && him.time > (him.blinkAt || 0)) him.blinkAt = him.time + 2.4 + random() * 3.5
   const b = him.stare ? 9 : him.time - (him.blinkAt || 0) + .2, blink = b > 0 && b < .2 ? sin(b / .2 * PI) : 0
   if (s === 'lie') breathe(dt)
-  him.lids += (1 - him.eyes - him.lids) * (1 - exp(-dt * 9)); const e = him.voice?.energy?.() || 0; him.mouth += (e - him.mouth) * (1 - exp(-dt * (e > him.mouth ? 32 : 14)))
+  him.lids += (1 - him.eyes - him.lids) * (1 - exp(-dt * 9)); him.mouth = talk(him.say ||= talker(), him.voice, dt, 1).open
   if (s === 'sit' || s === 'lie') {
     const u = (s === 'sit' ? sit : lie).material.uniforms, x = u.expression.value; x[0] = him.lidsNow = max(him.lids, blink); x[1] = him.mouth; x[2] = .12 * him.mouth; x[3] = 0
     if (s === 'sit') {

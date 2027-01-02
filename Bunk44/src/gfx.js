@@ -1,5 +1,5 @@
 // Rendering: one baked-light shader for the whole bunk, plus live light for things that move.
-import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, RawShaderMaterial, GLSL3, Texture, DataTexture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, NoColorSpace, DoubleSide, Vector2, Vector3, Matrix4, ColorManagement, LinearSRGBColorSpace, UniformsUtils } from 'three'
+import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, RawShaderMaterial, GLSL3, Texture, DataTexture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, NoColorSpace, DoubleSide, Vector2, Vector4, Vector3, Matrix4, ColorManagement, LinearSRGBColorSpace, UniformsUtils } from 'three'
 import { gunzipSync } from 'fflate'
 import { get, cannotOpen } from './net'
 ColorManagement.enabled = false
@@ -12,16 +12,17 @@ const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 // Every light is a colour the game can change at any moment. Baking did the hard part.
 export const U = {
   lamp: { value: v3() }, corr: { value: v3() }, moon: { value: v3() }, tube: { value: v3() }, spill: { value: v3() }, amb: { value: v3() },
-  lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, medicAt: { value: v3() }, medicTo: { value: v3(0, 0, -1) }, medic: { value: 0 }, time: { value: 0 }, eye: { value: v3() },
+  lampAt: { value: v3(1.162, 1.07, .292) }, torchAt: { value: v3() }, torchTo: { value: v3(0, 0, -1) }, torch: { value: 0 }, medicAt: { value: v3() }, medicTo: { value: v3(0, 0, -1) }, medic: { value: 0 }, sunk: { value: 0 }, gash: { value: new Vector4(0, -9, 0, 0) }, wade: { value: new Vector4(0, -99, 0, 0) }, time: { value: 0 }, eye: { value: v3() },
   feet: { value: new Vector3(-3, -3, 0) }, gap: { value: 0 }, sil: { value: new Vector3(9, 0, .1) }, glow: { value: v3(1, .98, .8) }, flash: { value: 0 }, hut: { value: 1 }, hutman: { value: 0 }, wet: { value: 0 }, own: { value: 0 }, dawn: { value: 0 },
   away: { value: v3(1, 1, 0) }, res: { value: new Vector3(1, 1, 1) }, expo: { value: 1 }, shut: { value: 0 }, sat: { value: 1 }, bare: { value: 0 }, tDet: { value: null }
 }
 const HEAD = `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform vec3 medicAt,medicTo;uniform float medic;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare,own;
+uniform vec3 lamp,corr,moon,tube,spill,amb,lampAt,torchAt,torchTo,eye,feet,sil,glow,res,away;uniform vec3 medicAt,medicTo;uniform float medic;uniform float torch,time,gap,flash,hut,hutman,wet,expo,shut,sat,dawn,bare,own,sunk;uniform vec4 gash,wade;
 `
 const POST = `
 vec3 grade(vec3 c){
   c*=expo;vec2 q=gl_FragCoord.xy/res.xy-.5;c*=1.-.62*smoothstep(.27,.93,length(q*vec2(.92,1.)));
+  if(sunk>.001){float z=1./gl_FragCoord.w,m=exp(-z*z*3.4);c=mix(c,mix(vec3(.034,.021,.009)*(.25+1.5*smoothstep(-.3,.6,q.y+.05*sin(q.x*9.+time*2.3))),c*vec3(1.,.74,.42),m),sunk);}
   c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));
   float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);
   c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.016-.009*l);
@@ -141,12 +142,18 @@ vec4 q=modelMatrix*(b*vec4(p,1.));P=q.xyz;O=R=p;
 #ifdef SHELL
 R=position;q.xyz+=normalize(mat3(modelMatrix)*(mat3(b)*(n+vec3(0.,-.25,-.15))))*shell*.0027;P=q.xyz;
 #endif
-N=mat3(modelMatrix)*(mat3(b)*n);T=uv;S=vec4(.8,.1,0.,1.);AO=ao;EY=eyes;gl_Position=projectionMatrix*viewMatrix*q;}`
+N=mat3(modelMatrix)*(mat3(b)*n);T=uv;S=vec4(.8,.1,0.,1.);AO=ao;EY=eyes;
+#ifndef HEAD_
+{float bare=0.;for(int k=0;k<4;k++){int j=i[k];j=j>20?j-16:j;bare+=w[k]*(j>5&&j<16||j==3||j==4?1.:0.);}EY=vec4(bare,0.,0.,0.);}
+#endif
+gl_Position=projectionMatrix*viewMatrix*q;}`
 // Sample the same world-space road on both sides of the terrain boundary.
 const ROAD = `
+// each corner is worked out from whole numbers, so the squares on both sides agree on it
+float corner(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float roadNoise(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  vec4 t=fract(sin(dot(i,vec2(13.7,51.3))+vec4(0.,13.7,51.3,65.))*43513.);
+  vec4 t=vec4(corner(i),corner(i+vec2(1.,0.)),corner(i+vec2(0.,1.)),corner(i+1.));
   return mix(mix(t.x,t.y,f.x),mix(t.z,t.w,f.x),f.y);
 }
 vec3 roadSurface(vec3 d, vec3 horizon){
@@ -167,6 +174,8 @@ uniform vec3 tint;uniform float pale;
 in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + ROAD + `
 #ifdef REAL
 uniform sampler2D tNor,tGrain;
+// back and forth, so a picture whose edges don't meet has no seams
+vec2 fold(vec2 p){return abs(fract(p*.5)*2.-1.);}
 float hash1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash1(i),hash1(i+vec2(1.,0.)),f.x),mix(hash1(i+vec2(0.,1.)),hash1(i+1.),f.x),f.y);}
 // one drop at a time in every hand's breadth of water: a ring that opens and is gone
@@ -182,11 +191,18 @@ uniform sampler2D portrait;
 uniform vec3 eyeMap,mouthMap,complexion,crop,fabric;
 uniform float hairline;
 #endif
+#ifdef HUT
+float gh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
+float gz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+1.),f.x),f.y);}
+#endif
 #ifdef FOLK
 in vec4 EY;in vec2 AO;in vec3 R;
 uniform sampler2D tNor;uniform vec3 tone;uniform vec2 aim;uniform float soaked,bump,lidded,dead,shine;uniform vec3 shorn,tan_;
 float hash2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
 #define BOOT .302
+#define FOOTX .092
+#define FRONT .018
+#define CAPZ .160
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+1.),f.x),f.y);}
 // Where the hair stops: low in front of the ears, over them, and down to the nape. p: his head at rest.
 float scalp(vec3 p){float z=p.z,ax=abs(p.x);float f=mix(1.612,1.640,smoothstep(-.050,-.018,z));f=mix(f,1.650,smoothstep(-.010,.012,z));f=mix(f,1.692,smoothstep(.018,.034,z));f=mix(f,1.670,smoothstep(.060,.070,z));f=mix(f,1.712,smoothstep(.078,.096,z));f=mix(f,1.733-.08*max(0.,ax-.030),smoothstep(.100,.126,z));return p.y-f+.007*(nz(p.xy*240.+p.z*190.)-.5)+.007*(nz(p.zy*620.+p.x*500.)-.5);}
@@ -220,27 +236,33 @@ float box(vec2 p,vec2 c,vec2 h,float s){vec2 q=(abs(p-c)-h)/s;return smoothstep(
 void main(){
   vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;
   vec3 V=eye-P;float dist=length(V);V/=dist;
-float skin=0.,ball=0.,spark=0.;
+float skin=0.,ball=0.,spark=0.,oral=0.;
 #ifdef FOLK
   vec3 tn=texture(tNor,T).rgb;vec3 tc=texture(tCol,T).rgb,alb;float rough,det,kind;
   {vec3 q0=cross(dFdy(P),n),q1=cross(n,dFdx(P));vec2 s0=dFdx(T),s1=dFdy(T);vec3 tg=q0*s0.x+q1*s1.x,bt=q0*s0.y+q1*s1.y;float dm=max(dot(tg,tg),dot(bt,bt));float k=dm==0.?0.:inversesqrt(dm);vec2 m=(tn.xy*2.-1.)*bump;
    if(EY.z<.5)n=normalize(tg*(m.x*k)-bt*(m.y*k)+n*sqrt(max(.1,1.-dot(m,m))));}
 #ifdef HEAD_
-  float gum=step(.1,EY.w)*step(EY.w,.24),crop=step(.24,EY.w);ball=step(.5,EY.z);skin=1.-ball-gum;alb=tc*tc;{float hair=max(crop,1.-smoothstep(.10,.42,dot(tc*tc,vec3(.4,.4,.2))/dot(tone*tone,vec3(.4,.4,.2))));alb=mix(alb,min(alb,shorn),crop);alb*=mix(vec3(1.),tan_,skin*(1.-hair));rough=mix(mix(.60,.44,soaked),.86,hair*(1.-ball)*(1.-gum));n=normalize(mix(n,normalize(N)*(gl_FrontFacing||crop>.5?1.:-1.),crop>.5?1.:max(.35,hair*.8)*(1.-ball)));}det=.10;kind=0.;
-  {float hs=scalp(R)+(nz(R.xy*260.+R.z*190.)-.5)*.010,hm=smoothstep(-.008,.014,hs)*(1.-gum)*(1.-ball)*step(1.55,R.y);
+  float browed=0.,lips=step(abs(R.x),.042)*step(R.y,1.650)*step(-.02,R.z),gum=step(.03,EY.w)*lips,crop=step(.24,EY.w)*(1.-lips);ball=step(.5,EY.z);skin=1.-ball-gum;alb=tc*tc;{float hair=max(crop,1.-smoothstep(.10,.42,dot(tc*tc,vec3(.4,.4,.2))/dot(tone*tone,vec3(.4,.4,.2))));alb=mix(alb,min(alb,shorn),crop);alb*=mix(vec3(1.),tan_,skin*(1.-hair));browed=hair;oral=gum;alb*=mix(vec3(1.),vec3(.30,.23,.20),gum);rough=mix(mix(.60,.44,soaked),.86,hair*(1.-ball)*(1.-gum));n=normalize(mix(n,normalize(N)*(gl_FrontFacing||crop>.5?1.:-1.),crop>.5?1.:max(.35,hair*.8)*(1.-ball)));}det=.10;kind=0.;
+  {float hs=scalp(R)+(nz(R.xy*260.+R.z*190.)-.5)*.006+(nz(R.xy*900.+R.z*640.)-.5)*.006,hm=smoothstep(-.012,.012,hs)*(1.-gum)*(1.-ball)*step(1.55,R.y);
 #ifdef SHELL
-   vec3 hc=R*vec3(620.,620.,620.)+vec3(nz(R.xy*90.),nz(R.yz*90.),nz(R.zx*90.))*2.4;vec3 hi=floor(hc);float len=(.35+.65*hash2(hi.xy+hi.z*17.3))*smoothstep(-.003,.022,hs);if(ball+gum>.5||len<shell||hs<-.003)discard;alb=shorn*(.30+1.05*shell)*(.7+.6*hash2(hi.zy+hi.x*3.7));rough=.62;det=0.;skin=0.;n=normalize(normalize(N)+(fract(vec3(hash2(hi.xy),hash2(hi.yz),hash2(hi.zx)))-.5)*.9);
+   vec3 hc=R*880.+vec3(nz(R.xy*90.),nz(R.yz*90.),nz(R.zx*90.))*2.4;vec3 hi=floor(hc);float fine=smoothstep(.30,1.5,length(fwidth(R))*880.);float len=mix(.30+.70*hash2(hi.xy+hi.z*17.3),.55+.30*nz(R.xy*300.+R.z*210.),fine*.85)*smoothstep(-.001,.046,hs);if(ball+gum>.5||len<shell)discard;alb=shorn*(.24+.58*shell)*(.8+.4*mix(hash2(hi.zy+hi.x*3.7),.5,fine));rough=.78;det=0.;skin=0.;n=normalize(normalize(N)+(fract(vec3(hash2(hi.xy),hash2(hi.yz),hash2(hi.zx)))-.5)*mix(.8,.22,fine));
 #else
    vec3 bare=max(alb,tone*tone*tan_*.80);alb=mix(mix(alb,bare,max(step(.001,R.y-1.62)*crop,smoothstep(.040,.052,abs(R.x))*smoothstep(1.655,1.675,R.y)*smoothstep(.070,.084,R.z)*smoothstep(.135,.115,R.z))),mix(shorn*.55,tone*tone*tan_*.22,.34),hm*.90);rough=mix(rough,.85,hm);skin*=1.-hm*.9;
    // pores, and the grease on a forehead and a nose in the wet
-   float po=nz(R.xy*900.+R.z*700.),pq=nz(R.zy*520.+R.x*430.);alb*=1.+(po-.5)*.16*skin;rough=mix(rough,mix(.46,.22,soaked)+.24*pq,skin*.85);n=normalize(n+(vec3(po,pq,nz(R.xz*760.))-.5)*.085*skin);
+   float po=nz(R.xy*900.+R.z*700.),pq=nz(R.zy*520.+R.x*430.);alb*=1.+(po-.5)*.16*skin;rough=mix(rough,mix(.46,.22,soaked)+.24*pq,skin*.85*(1.-browed));n=normalize(n+(vec3(po,pq,nz(R.xz*760.))-.5)*.085*skin);
    alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,mix(1.,.86,skin));
 #endif
   }
   if(ball>.5){alb=eyeball(EY.xy*1.5,spark);rough=.25;det=0.;}
 #else
-  skin=smoothstep(.2,.4,tn.b)*smoothstep(.8,.6,tn.b);float hem=R.y-BOOT-.006*sin(atan(R.z-.01,abs(R.x)-.10)*5.)*step(R.y,.45),boot=max(smoothstep(.75,.95,tn.b)*step(R.y,BOOT+.03),smoothstep(.0015,-.0015,hem));alb=mix(tc*tc,tc*tc*4.*tone*tone*tan_,skin);kind=1.-skin-boot;kind=kind>.5?1.:0.;det=mix(1.,.10,max(skin,boot));rough=mix(mix(.92,.50,soaked),mix(.58,.36,soaked),max(skin,boot));
-  {float low=smoothstep(.0015,-.0015,hem);alb=mix(alb,vec3(.0125,.012,.0115)*(.75+.6*nz(R.xy*70.)),low*step(.5,1.-skin));alb*=1.-.62*exp(-max(0.,hem)*70.)*(1.-low);if(R.y>.6)alb*=1.;}   // trousers bloused over the boots, with their own shadow
+  // the map has cloth, skin and boot on one scale, so a seam between two of them reads as skin: only arms and neck may be bare
+  skin=smoothstep(.2,.4,tn.b)*smoothstep(.8,.6,tn.b)*smoothstep(.45,.65,EY.x);float hem=R.y-BOOT-.006*sin(atan(R.z-.01,abs(R.x)-.10)*5.)*step(R.y,.45),boot=max(smoothstep(.75,.95,tn.b)*step(R.y,BOOT+.03),smoothstep(.0015,-.0015,hem));alb=mix(tc*tc,tc*tc*4.*tone*tone*tan_,skin);kind=1.-skin-boot;kind=kind>.5?1.:0.;det=mix(1.,.10,max(skin,boot));rough=mix(mix(.92,.50,soaked),mix(.58,.36,soaked),max(skin,boot));
+  {float low=smoothstep(.0015,-.0015,hem);alb=mix(alb,vec3(.0125,.012,.0115)*(.75+.6*nz(R.xy*70.)),low*step(.5,1.-skin));alb*=1.-.62*exp(-max(0.,hem)*70.)*(1.-low);
+   if(low>.5){float bx=abs(abs(R.x)-FOOTX),up=smoothstep(.085,.10,R.y)*smoothstep(.292,.285,R.y),front=step(FRONT,R.z),lace=up*front*step(bx,.021),row=fract(R.y*58.+(abs(R.x)-FOOTX)*9.*sign(fract(R.y*29.)-.5));
+    alb*=1.-.55*up*front*smoothstep(.030,.022,bx);alb=mix(alb,vec3(.040,.037,.031),lace*smoothstep(.34,.26,abs(row-.5))*step(.16,abs(row-.5)*0.+.2));
+    float cap=abs(R.z-CAPZ-.018*cos(bx*40.));alb*=1.-.5*smoothstep(.0035,.0015,cap)*step(R.y,.09)*(1.-lace);
+    alb=mix(alb,vec3(.0045),smoothstep(.030,.026,R.y));alb=mix(alb,vec3(.030,.027,.021),smoothstep(.0035,.0015,abs(R.y-.031)));
+    float clay=smoothstep(.42,.72,nz(R.zy*31.+R.x*9.)*.6+nz(R.xz*83.)*.4+.34-R.y*2.6);alb=mix(alb,vec3(.060,.034,.019)*(.6+.7*nz(R.zx*160.)),clay*.72);rough=mix(rough,.80,clay*.6);}}   // trousers bloused over the boots, with their own shadow
   alb*=mix(1.,.50,soaked*(1.-skin));alb*=mix(1.,.82,kind);
   if(skin>.3){float po=nz(R.xy*620.+R.z*500.),pq=nz(R.zy*150.+R.x*130.);alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.84)*(.90+.20*pq)*(.94+.12*po);rough=mix(.52,.28,soaked)+.26*pq;n=normalize(n+(vec3(po,pq,nz(R.xz*540.))-.5)*.10);}
 #endif
@@ -274,7 +296,7 @@ float skin=0.,ball=0.,spark=0.;
   float scale=kind<.5?1.7:kind<1.5?11.:kind<2.5?2.6:1.5;if(kind>2.5&&a.y>a.x&&a.y>a.z)uvd=uvd.yx;vec4 dt=texture(tDet,uvd*scale);
   float h=kind<.5?dt.r:kind<1.5?dt.g:kind<2.5?dt.b:dt.a;
 #ifdef REAL
-  if(kind>2.5&&kind<3.5)h=mix(h,texture(tGrain,uvd*1.1).r,.55);else if(kind>3.5)h=kind<4.5?texture(tGrain,O.xz*.95).g:texture(tGrain,O.xz*1.35).b;
+  if(kind>2.5&&kind<3.5)h=mix(h,texture(tGrain,uvd*1.1).r,.55);else if(kind>3.5)h=kind<4.5?texture(tGrain,fold(O.xz*.95)).g:texture(tGrain,fold(O.xz*1.35)).b;
 #endif
 #ifdef ROOM
   if(kind<.5 && abs(rough-.8)<.01 && det>.85){
@@ -311,6 +333,9 @@ float skin=0.,ball=0.,spark=0.;
   alb=mix(alb,vec3(dot(alb,vec3(.3,.5,.2)))*vec3(.90,1.,1.04),pale)*tint;rough=mix(rough,.34,pale*.8);
 #endif
   float near=smoothstep(7.,1.,dist)*smoothstep(.07,.36,dist);
+#ifdef FOLK
+  near*=1.-smoothstep(1.2,3.2,length(fwidth(uvd))*5632.);   // threads finer than a pixel turn into rings of dots
+#endif
   if(kind>.5&&kind<1.5)near*=smoothstep(3.2,.6,dist);alb*=1.+(h-.5)*(kind>2.5?.55:.95)*det*(.3+.7*near)*smoothstep(.02,.30,dist);
 #ifdef RECRUIT
   // Bind the face map to the rest mesh. Leave eyes and lids free to move.
@@ -367,7 +392,7 @@ float skin=0.,ball=0.,spark=0.;
     if(P.x>6. && kind>3.5){
       float lateral=abs(P.z+7.5+.205*(P.x-8.6)+.055*(lo-.5));
       float rut=(1.-smoothstep(.11,.25,abs(lateral-.77)+.08*(h-.5)))*smoothstep(6.,8.,P.x);
-      float gravel=texture(tGrain,P.xz*3.7).g;
+      float gravel=texture(tGrain,fold(P.xz*mat2(.91,.42,-.42,.91)*3.7)).g;
       alb*=mix(.65,1.42,gravel)*(1.-.32*rut);
       pud=max(pud,rut*smoothstep(.36,.55,lo+.11*(gravel-.5)));
     }
@@ -375,8 +400,8 @@ float skin=0.,ball=0.,spark=0.;
 #endif
 #ifdef REAL
   // the drain in flood: brown water going past fast, with whatever it has picked up
-  if(P.y<-1.34&&N0.y>.8){vec2 w=vec2(P.x*3.2,P.z*1.3-time*2.6);float e=.04,a0=vn(w)+.5*vn(w*2.7+vec2(0.,-time*1.9))+.25*vn(w*6.1),a1=vn(w+vec2(e,0.))+.5*vn((w+vec2(e,0.))*2.7+vec2(0.,-time*1.9))+.25*vn((w+vec2(e,0.))*6.1),a2=vn(w+vec2(0.,e))+.5*vn((w+vec2(0.,e))*2.7+vec2(0.,-time*1.9))+.25*vn((w+vec2(0.,e))*6.1);
-    bn=normalize(vec3((a0-a1)*5.,1.,(a0-a2)*3.));float foam=smoothstep(1.16,1.42,a0+.18*vn(w*17.));alb=mix(vec3(.050,.036,.022),vec3(.30,.27,.21),foam);rough=mix(.10,.8,foam);pud=1.-foam;det=0.;}
+  if(P.y<-1.34&&N0.y>.8){vec2 w=vec2(P.x*3.4+.35*sin(P.z*2.1+time),P.z*2.5-time*2.6);float e=.04,a0=vn(w)+.5*vn(w*2.7+vec2(0.,-time*1.9))+.25*vn(w*6.1),a1=vn(w+vec2(e,0.))+.5*vn((w+vec2(e,0.))*2.7+vec2(0.,-time*1.9))+.25*vn((w+vec2(e,0.))*6.1),a2=vn(w+vec2(0.,e))+.5*vn((w+vec2(0.,e))*2.7+vec2(0.,-time*1.9))+.25*vn((w+vec2(0.,e))*6.1);
+    bn=normalize(vec3((a0-a1)*7.,1.,(a0-a2)*6.));float foam=smoothstep(1.16,1.42,a0+.18*vn(w*17.));if(wade.w>.01){vec2 q=P.xz-wade.xy;float c_=cos(wade.z),s_=sin(wade.z);vec2 r_=vec2(q.x*c_-q.y*s_,q.x*s_+q.y*c_);float d_=length(r_*vec2(1.,1.75))-.235+.05*(vn(P.xz*14.-vec2(0.,time*3.))-.5),tail=smoothstep(.12,.34,q.y)*smoothstep(1.2,.3,q.y)*smoothstep(.30,.10,abs(q.x))*.6;foam=max(foam,wade.w*max(smoothstep(.07,.0,abs(d_-.02))*smoothstep(.25,.62,vn(P.xz*17.-vec2(0.,time*2.4))+.25*step(0.,q.y)),tail*smoothstep(.35,.75,vn(vec2(P.x*22.,P.z*5.-time*5.)))));}alb=mix(vec3(.021,.016,.011),vec3(.23,.21,.17),foam);rough=mix(.07,.8,foam);pud=1.-foam;det=0.;}
 #endif
   vec3 l1=vec3(0),l2=vec3(0);
 #ifdef BLADE
@@ -391,11 +416,25 @@ float skin=0.,ball=0.,spark=0.;
 #endif
 #endif
 #endif
+#ifdef HUT
+#if !defined(VCOL) && !defined(HEAD_)
+  if(gash.w>.001){vec3 gd=P-gash.xyz;float gl=length(gd.xz*vec2(1.15,.85)),gn=.5*gz(P.xz*7.)+.3*gz(P.xz*19.+3.)+.2*gz(P.xz*61.);
+#ifdef FOLK
+    float bled=smoothstep(.27,.10,length(gd*vec3(1.,1.1,1.))+(gn-.5)*.17);alb=mix(alb,vec3(.050,.0045,.0035),bled*.94*(1.-skin)*(1.-.55*boot));rough=mix(rough,.40,bled*(1.-boot));
+#else
+    float bled=step(P.y,.075)*smoothstep(gash.w,gash.w-.035,gl+(gn-.5)*.22);alb=mix(alb,vec3(.036,.0030,.0024),bled*.95);rough=mix(rough,.10,bled);bn=normalize(mix(bn,vec3(0.,1.,0.),bled));
+#endif
+  }
+#endif
+#endif
   // things that have moved, hands and paper are lit from where the lamps really are
   vec3 toL=lampAt-P;float ld=dot(toL,toL);toL*=inversesqrt(ld);float cone=mix(smoothstep(-.15,.45,toL.y),1.,bare);
   float lv=max(0.,dot(bn,toL)*.8+.2)*cone*1.05/(ld+mix(.035,.11,bare));
   float up=.5+.5*n.y;
   l1=mix(l1,vec3(lv*.30,probe.x*(.6+.4*max(0.,-n.z)),probe.y*(.55+.45*n.z)),live);l2=mix(l2,vec3(probe.z*(.5+.6*up),probe.x*.7*max(0.,-n.z),.75),live);
+  #ifdef FOLK
+  l1.r=l1.r/(1.+.75*l1.r);   // a match in front of a face lights it, and doesn't bleach it
+  #endif
   #ifdef VCOL
   // skin so close to the eye needs its own modelling: light from one side, falling off round the form
   float form=.30+.70*pow(max(0.,dot(n,V)),.75);l1.r*=mix(1.,form,.5);l1.gb*=form*(.35+.9*pow(.5+.5*dot(n,normalize(vec3(.5,.75,.35))),2.));l2.r*=form;l2.g*=form;
@@ -473,7 +512,13 @@ float skin=0.,ball=0.,spark=0.;
 #ifdef FOLK
   spot*=front;
 #endif
-  irr+=vec3(1.,.86,.62)*spot*lam(dot(bn,L),skin)/(d2*.55+.35);
+  {vec3 near=spot*lam(dot(bn,L),skin)/(d2*.55+.35);
+#ifdef FOLK
+  near=near/(1.+1.9*near);irr+=vec3(1.,.93,.80)*near;   // a torch in the face is bright, but it stays a face
+#else
+  irr+=vec3(1.,.86,.62)*near;
+#endif
+  }
 #ifdef HUT
   // the medic's lamp, colder than yours
   if(medic>.004){vec3 M=medicAt-P;float m2=dot(M,M);M*=inversesqrt(m2);float mc=dot(-M,medicTo);
@@ -564,7 +609,7 @@ float skin=0.,ball=0.,spark=0.;
   // face anchored to the real animated normals during speech and turns.
   vec3 rimDir=normalize(vec3(-.76,.42,-.52));
   float contour=pow(1.-clamp(dot(bn,V),0.,1.),2.);
-  float wetEdge=max(0.,dot(bn,rimDir))*contour*sky;
+  float wetEdge=max(0.,dot(bn,rimDir))*contour*sky*smoothstep(.0,.20,dot(n,V));
   float daylight=clamp(dot(irr,vec3(.75,1.4,.85)),0.,1.);
   col+=vec3(.048,.087,.14)*wetEdge*(.17+.83*daylight);
 #ifdef HEAD_
@@ -630,6 +675,11 @@ float skin=0.,ball=0.,spark=0.;
 #endif
   // highlights
   float gl=1.-rough;float pw=exp2(2.+gl*8.);vec3 H=normalize(V+toL);float fr=.035+.55*pow(1.-max(0.,dot(bn,V)),5.);
+#ifdef FOLK
+  float face_=smoothstep(.0,.16,dot(n,V));fr=mix(.035,fr,face_);   // cloth turned right away from you has no shine left to give
+#else
+  const float face_=1.;
+#endif
   float k=gl*gl*(pw+2.)*.05;
 #ifdef FOLK
   k*=mix(.22,mix(.30,.36,soaked),skin)*front;
@@ -644,9 +694,16 @@ float skin=0.,ball=0.,spark=0.;
   k*=1.-.9*face*(1.-smoothstep(.010,.022,mouth))*(1.-smoothstep(.026,.04,abs(features.x)));   // lips, not lip gloss
 #endif
 #ifndef OUT
+#ifdef FOLK
+  k=min(k,.12);
+#endif
   col+=lamp*min(l1.r,mix(2.,.55,live))*pow(max(0.,dot(bn,H)),pw)*k*mix(.5,1.,fr);
 #endif
-  H=normalize(V+L);col+=vec3(1.,.86,.62)*spot*pow(max(0.,dot(bn,H)),pw)*k*.5/(d2*.6+.35);
+  H=normalize(V+L);{float hot=pow(max(0.,dot(bn,H)),pw)*k*.5/(d2*.6+.35);
+#ifdef FOLK
+  hot=hot/(1.+9.*hot);
+#endif
+  col+=vec3(1.,.86,.62)*spot*hot;}
 #ifdef OUT
   // rain blows in over the parapet: wet cement holds the tubes upside down
   if(P.y<.02&&n.y>.5){vec3 Q=reflect(-V,normalize(n+(bn-n)*.55));float w=smoothstep(-.75,-1.75,P.z+.55*(dt.r-.5)+.35*(texture(tDet,P.xz*.23).r-.5)),f=(.05+.95*pow(1.-max(0.,dot(n,V)),4.))*w;
@@ -654,7 +711,7 @@ float skin=0.,ball=0.,spark=0.;
     col=mix(col,col*.55,w);col+=f*4.*smoothstep(.09+s,0.,abs(q.y+1.72))*(corr*(tube1(q.x+2.,t)+tube1(q.x-.62,t))+vec3(.80,1.,.76)*(away.x*tube1(q.x+6.9,t)+away.y*tube1(q.x+12.,t)));}
 #elif !defined(HUT)
   // soft reflections of the lit windows and the door in polished surfaces
-  vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao);
+  vec3 R=reflect(-V,normalize(n+(bn-n)*.28));float rf=(.05+.75*pow(1.-max(0.,dot(n,V)),4.))*gl*gl*2.*(.25+.75*ao)*(1.-oral)*face_;
 #if defined(FIG) || defined(VCOL) || defined(FOLK)
   rf*=.06;
 #endif
@@ -680,6 +737,10 @@ float skin=0.,ball=0.,spark=0.;
   if(eye.x>6. && P.x>9.6 && kind>3.5 && P.y<.5 && V.y>.015){
     col=mix(col,roadSurface(-V,col),smoothstep(9.6,11.85,P.x));
   }
+#endif
+  col=mix(col,min(col*.22,vec3(.0050,.0026,.0022)),oral);   // no light gets into a mouth
+#if defined(FOLK) && defined(HUT)
+  if(wade.w>.01&&P.y<-1.1){float d_=P.y+1.385-.022*nz(P.xz*26.+vec2(0.,-time*3.));col=mix(col,vec3(.040,.030,.020)*(.05+.30*torch*smoothstep(.80,.97,dot(normalize(P-torchAt),torchTo)))/max(gain,.02),(1.-smoothstep(.004,.022,d_))*wade.w);}
 #endif
   o=vec4(grade(col*gain),1.);}`
 const GLASS = HEAD + `in vec3 P,N,O;in vec2 T;in vec4 S;out vec4 o;` + POST + `
@@ -721,7 +782,8 @@ void main(){
     for(int k=-1;k<2;k++){float cell=floor(tree)+float(k),seed=h(cell);
       float trunk=abs(tree-cell-.28-.44*seed-.047*el*sin(cell));
       float height=.58+seed*1.48;
-      float crown=length(vec2(trunk,(el-height)*.71))-.16-.19*h(cell+14.)-leaf;
+      float crown=length(vec2(trunk,(el-height)*mix(.55,1.05,h(cell+5.))))-.14-.19*h(cell+14.)-leaf;
+      float lob=(h(cell+3.)-.5)*.62,lobe=length(vec2(tree-cell-.28-.44*seed-lob,(el-height-.10+.34*(h(cell+7.)-.35))*.9))-.09-.10*h(cell+9.)-leaf;crown=min(crown,lobe);
       mask=max(mask,max(1.-smoothstep(-.02,.02,crown),(1.-smoothstep(.023,.045,trunk))*step(el,height)));}
     c=mix(c,fog*(.21+.28*leaf),max(mask,1.-smoothstep(.0,.38,el-leaf)));
     // Past the end of the baked ground, continue the road to the mist.

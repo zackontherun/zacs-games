@@ -6,7 +6,8 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 
 | Release | When | In one line | Commit |
 |---|---|---|---|
-| 24 | 2 Jan 2027 | A darker bunk, a Rahim who can stop you, and a last act in the dark | See file history |
+| 25 | 2 Jan 2027, 4:50pm | Dialogue rewritten and recorded again, people who move like people, choices that change something | See file history |
+| 24 | 2 Jan 2027, 9:32am | A darker bunk, a Rahim who can stop you, and a last act in the dark | `0f21710` |
 | 23 | 1 Jan 2027 | Keep the line open when Rahim reaches for the switch | See file history |
 | 22 | 1 Jan 2027 | Help goes first, match reveal on the ride home | See file history |
 | 21 | 1 Jan 2027 | Rescue staging, match reveal and phone choices | See file history |
@@ -26,6 +27,56 @@ Every public release, newest first. What's left to do is in [PROGRESS.md](PROGRE
 | 7 | 30 Dec, 11:26am | Chapter replay, a search party, touch fixes | `d651b04` |
 
 To go back, restore `Bunk44/` from that release's commit on a branch, and ask the owner before it goes to `main`.
+
+## Release 25
+
+To go back: Release 24 is `0f21710`.
+
+**What a player would notice**
+- The dialogue is rewritten. About 170 of the 185 spoken lines, and most of Tan's thoughts, buttons and end cards, now say what they mean the first time you hear them. They were recorded again in the same voices, one for each person.
+- Everybody's mouth, brows and hands follow their own voice. Before, only Ravi's mouth at the hut moved.
+- The opening is shorter, and you hold a torch while Ravi tells the story. Keep it on the dark and somebody is standing in it, nearer each time. Ravi never turns round.
+- Choices that change something: tell Ravi the truth or only that help is coming, lie to Sergeant a second time (Rahim smiles, and Ravi waits longer), say sorry or say nothing. Keep your eyes shut and Rahim is already at the phone when it rings. Two buttons that only ever had one answer are gone.
+- Sergeant asks who is at the hut before he sends the medic, and asks Tan whether he looked first. Ravi was dragged from the phone. The duty phone can't call out.
+- At the drain he pulls you under. His face is in front of yours in the brown water, and you swipe your way up while he rises with you.
+- At 2230 all six recruits stand beside their beds, and Sergeant's torch goes to each face. Before, it lit empty blankets.
+- Sergeant listens to the phone before he judges. You hold it out, and he hears Ravi's voice from both sides at once.
+- Hands that hold on: Rahim's hand closes round yours in the dark and over your torch. Ravi turns his palm up, and you lay your match next to his, so you can see that both are long.
+- At the drain the flood is dark and moving, and only Rahim's face comes up out of it, turned up at you.
+- When Rahim loses Ravi's face, you look round and the whole bunk is backing away from him.
+- On the phone, Rahim tilts his head and bends nearer after each answer you get.
+- In the dark, no hint talks over him. It waits until you've listened, and it goes away whenever he moves.
+- **Fixed: starting over after a chapter now keeps your new game.** Before, the old saved night came back the next time you opened it.
+- The roll call is shorter, the trees no longer all have the same outline, and ten more lines say what they mean.
+- Standing still at the range costs Ravi time. Before, the game waited, and then ran for you.
+- At the third door, Rahim has his arms round himself, and Ravi rubs his right shoulder.
+- The dark scenes at the range are a little brighter. The orange light that floated beside Sergeant at the headcount is gone, and his torch looks like a torch.
+- On the phone your eyes go to whoever is speaking, and Rahim is nearer each time you look back. Wait too long and Ravi blacks out.
+- While Ravi tells the story, somebody stands in the rain behind his shoulder.
+- The late rescue no longer plays itself: every step waits for you, and pulling your torch back is a fight.
+- One tap runs you to the hut, in half the time. The flashes show him beside it, then not.
+- Too late, Ravi is sitting on the floor against the wall, one leg straight out in his own blood, with the receiver hanging beside his head. You turn over his own hand, and the match in it still has its red head. Before, he sat on air with one blue leg and one black one, and a spare hand stood in for his.
+- You can lie to Sergeant a third time. Rahim keeps smiling, Sergeant counts eight, and it ends in "All present".
+- If you looked back at the headcount, you can ask both of them about it. Only one of them was there.
+- Close the game during Sergeant's questions, and it opens there again.
+- Turned sideways, the picture moves left while you choose, so the buttons no longer cover his face. Captions are readable over white paper.
+- The recruits' faces have blood in them. Everybody is still wet at the 2230 roll call. Boots have laces, soles and range mud. White specks along the edges of the uniforms are gone. The bunk clock is round.
+- Faces: eyebrows no longer shine white, teeth are no longer a blue strip, and torches don't burn faces out.
+- In the Land Rover, Rahim's arm no longer shows behind Ravi's fist. It looked as if Ravi's own arm was broken off at the elbow.
+- One swipe is enough to look back at the drain, even while Ravi is still shouting. The questions stay up long enough to read. The light switch answers. The matchbox is in Tan's other hand.
+- Nobody stands like a shop dummy. Their weight is on one leg and shifts, their arms hang by their sides, and they breathe.
+- Everybody stands in their own way. Sergeant has his hands behind his back in the bunk. Rahim is hunched. One of the recruits you wake has his arms round himself. At the third door the two boys no longer share a pose, and they look at you.
+- Ravi sits with his hands at rest on his legs, and something of him is always moving. When he stares, only his fingers move.
+- Real crew cuts: fine hair that thins out at the edge, in place of a speckled cap.
+- Gone: the white mattress showing through Ravi's blanket, a broken light line at the waist and the collar, rings of dots on Rahim's shirt up close, and the white spot on Sergeant's chin in the rain.
+- Ravi has whole legs at the hut and on his bed. They used to go through the crate and the blanket.
+- While you fight Rahim off, your view stays on him, and he's there staring at you while you shout.
+- You hand Hafiz the phone and it's gone from your ear. The handset covers less of the screen.
+- In the lightning the road no longer shows squares, and Sergeant's shadow is under his boots.
+- If you look back at the headcount, you see only a dark shape, so taking him for Ravi makes sense.
+
+**What was tested**
+All five endings from the hut to the last card, eight runs at seven sizes (440x956, 360x640, 844x390, 430x932, 390x844, 956x440, 375x667), plus losing to Rahim, going back to 0005, the drain, and starting over after a chapter, with no errors. Real taps, swipes and holds in the dark at 440x956 and 375x667. Five new AI playtesters, without sound, gave 7.2, 6.8, 7.0, 7.4 and 7.1 along the way. Nobody has scored the finished build. **Not tested:** a real iPhone, and the sound by ear.
 
 ## Release 24
 

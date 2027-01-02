@@ -9,7 +9,7 @@ export function makeBody(list) {
   const hand = {}, away = { L: false, R: false }
   for (const s of 'LR') {   // a hand's own axes at rest: along the fingers, towards the index finger, out of the palm
     const h = rest[I['hand' + s]], a = rest[I['idxa' + s]], b = rest[I['fina' + s]], f = a.clone().add(b).multiplyScalar(.5).sub(h).normalize(), l = a.clone().sub(b); l.addScaledVector(f, -l.dot(f)).normalize()
-    const n = V().crossVectors(f, l), th = rest[I['thub' + s]].clone().sub(h); if (n.dot(th) < 0) n.negate(); const c = V().crossVectors(f, n).normalize(); hand[s] = { curl: c, inv: new Matrix4().makeBasis(c, f, n).transpose() }
+    const n = V().crossVectors(f, l), th = rest[I['thub' + s]].clone().sub(h); if (n.dot(th) < 0) n.negate(); const c = V().crossVectors(f, n).normalize(); hand[s] = { curl: c, x: c, f, n, inv: new Matrix4().makeBasis(c, f, n).transpose() }
   }
   const place = n => { const i = I[n], p = par[i]; if (p < 0) return P[i]; return P[i].copy(rest[i]).sub(rest[p]).applyQuaternion(W[p]).add(P[p]) }
   const set = (n, q) => { W[I[n]].copy(q); return place(n) }, follow = n => set(n, W[par[I[n]]])
@@ -25,6 +25,7 @@ export function makeBody(list) {
     /** roll: how far the forearm is turned about its own length to bring the hand round. */
     arm(s, wrist, pole) { const A = place('arm' + s); end.copy(limb(A, arms[0], arms[1], wrist, pole, K)); q1.copy(W[I['clav' + s]]); aim(W[I['arm' + s]], q1, dir['arm' + s], t1.copy(K).sub(A).normalize()); place('fore' + s); aim(W[I['fore' + s]], W[I['arm' + s]], dir['fore' + s], t1.copy(end).sub(P[I['fore' + s]]).normalize()); W[I['twist' + s]].copy(W[I['fore' + s]]); place('twist' + s); W[I['hand' + s]].copy(W[I['fore' + s]]); place('hand' + s) },
     /** Fingers along f, palm facing n. The twist bone takes half of the turn, so the wrist never wrings. */
+    axes: s => hand[s],
     palm(s, f, n) { const ff = t1.copy(f).normalize(), nn = t2.copy(n).addScaledVector(ff, -n.dot(ff)).normalize(); m1.makeBasis(t3.crossVectors(ff, nn), ff, nn).multiply(hand[s].inv); W[I['hand' + s]].setFromRotationMatrix(m1); const a = W[I['fore' + s]], ax = t3.copy(dir['fore' + s]).applyQuaternion(a); q1.copy(W[I['hand' + s]]).multiply(q2.copy(a).invert()); const d = q1.x * ax.x + q1.y * ax.y + q1.z * ax.z; q2.set(ax.x * d, ax.y * d, ax.z * d, q1.w).normalize(); W[I['twist' + s]].copy(q1.identity().slerp(q2, .55)).multiply(a); place('hand' + s) },
     fingers(s, a, b, idx = a, thumb = .2) { const c = hand[s].curl, go = (n, p, an) => { q1.setFromAxisAngle(c, an); W[I[n + s]].multiplyQuaternions(W[I[p + s]], q1); place(n + s) }; go('idxa', 'hand', idx); go('idxb', 'idxa', idx === a ? b : idx * .7); go('fina', 'hand', a); go('finb', 'fina', b); go('thua', 'hand', thumb * .5); go('thub', 'thua', thumb) },
     commit() { for (let i = 0; i < names.length; i++) { const r = rest[i]; m1.makeRotationFromQuaternion(W[i]); const o = m1.elements; t1.copy(r).applyQuaternion(W[i]); o[12] = P[i].x - t1.x; o[13] = P[i].y - t1.y; o[14] = P[i].z - t1.z; out.set(o, i * 16) }

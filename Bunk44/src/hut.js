@@ -1,14 +1,14 @@
 // The range hut: a second place, on its own layer. It stands where the bunk stands, so only one of them is ever drawn.
 import { inRoom, level } from './audio'
-import { Mesh, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
+import { Mesh, Group, Vector3, Quaternion, Matrix4, AdditiveBlending } from 'three'
 import { ravi, frames, axesFor, fitRecruit, makeRecruit } from './recruit'
 import { image, gl, scene, cam, U, obj, loadHut, skyMat, flatMat, mat, quad, geometry } from './gfx'
 import { W, fig } from './world'
 import * as paper from './paper'
-import { hand } from './hand'
+import { hand, spareHand } from './hand'
 import { rig, smooth, clamp } from './rig'
 import { stick, forHut, tube, fist } from './match'
-import { folk, cast, loadFolk, leftHand } from './folk'
+import { folk, cast, loadFolk, leftHand, otherPalm } from './folk'
 const { sin, cos, exp, random, max, min, PI, abs } = Math
 const V3 = (x, y, z) => new Vector3(x, y, z), POSES = ['lean', 'sit', 'fallen', 'slump']
 /** What is true in there: which of his four poses is showing, how strong each light is, and where the fire is. */
@@ -131,6 +131,8 @@ const ELBOW = V3(.35, .32, .07), REST = V3(.314, -.275, .909), OUT = V3(.32, .58
 /** Leaves his own left hand out of the picture while the fist stands in for it. */
 export const bareWrist = (k, on) => { const g = obj['ravi_' + k].geometry; g.setDrawRange(0, g.parts[on ? 1 : 0]) }
 /** The hand he doesn't give you, on the floor beside him: his wrist, and the way his forearm runs back. Nothing for the old figure. */
+/** His own hand, turned over and opened, with the match lying in it. */
+export const turnHand = (turn, open) => cast.on && folk.ok ? otherPalm(turn, open) : null
 export const otherHand = shut => { fist.whole = shut && cast.on && folk.ok; return cast.on && folk.ok ? leftHand(0, shut) : null }
 /** k: 0 at rest, 1 held out. Returns where the wrist is and which way the forearm runs back. */
 export function offer(k, closed) {
@@ -143,7 +145,7 @@ const M = { lean: [.31, .895, .23], sit: [.30, .99, .31] }
 function label() { let c = document.createElement('canvas'); c.width = 212; c.height = 144; let g = c.getContext('2d'); g.fillStyle = '#b9261b'; g.fillRect(0, 0, 212, 144); g.fillStyle = '#e8c65a'; g.fillRect(10, 10, 192, 124); g.fillStyle = '#b9261b'; g.fillRect(16, 16, 180, 112); g.fillStyle = '#f0d98a'; g.beginPath(); g.arc(106, 66, 36, 0, 7); g.fill(); g.fillStyle = '#7c1710'; g.beginPath(); g.moveTo(106, 38); g.lineTo(134, 84); g.lineTo(78, 84); g.fill(); g.fillStyle = '#f0d98a'; g.font = '700 15px sans-serif'; g.textAlign = 'center'; g.fillText('SAFETY MATCHES', 106, 120); return c }
 function slab(w, h, d) { let q = [[0, 0, d / 2, w, 0, 0, 0, h, 0], [0, 0, -d / 2, -w, 0, 0, 0, h, 0], [0, h / 2, 0, w, 0, 0, 0, 0, -d], [0, -h / 2, 0, w, 0, 0, 0, 0, d], [w / 2, 0, 0, 0, 0, -d, 0, h, 0], [-w / 2, 0, 0, 0, 0, d, 0, h, 0]], p = [], n = [], u = [], I = []; q.forEach(([x, y, z, ax, ay, az, bx, by, bz], i) => { let N = V3(ax, ay, az).cross(V3(bx, by, bz)).normalize(), top = i === 2 || i === 3; for (let [s, t] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(x + ax * s + bx * t, y + ay * s + by * t, z + az * s + bz * t); n.push(N.x, N.y, N.z); u.push(top ? s + .5 : .5 + s * .02, top ? t + .5 : .06) } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3) }); return geometry(new Float32Array(p), new Float32Array(n), new Float32Array(u), new Uint8Array(p.length / 3 * 4).fill(255), new Uint16Array(I)) }
 /** Step from one place into the other. Only ever called behind closed eyes. */
-export function show(on) { H.on = on; inRoom(on ? 'hut' : 'bunk'); if (!on) level('water', 0, .3); W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
+export function show(on) { H.on = on; if (!on) spareHand(); inRoom(on ? 'hut' : 'bunk'); if (!on) level('water', 0, .3); W.hut = on ? H.expo : 0; cam.layers.set(on ? 1 : 0); cam.far = 60; U.bare.value = on ? 1 : 0; U.lampAt.value.set(1.162, 1.07, .292); hand.mesh?.material.uniforms.probe.value.set(...(on ? [.40, .55, .60] : [.12, .08, .3])); if (on) { fig.it.on = fig.ravi.on = false; U.gap.value = 0 } }
 export function pose(k) {
   H.pose = k
   H.voice = H.gaze = null
@@ -201,6 +203,12 @@ const up = V3(0, 1, 0), t0 = V3(), t1 = V3(), q0 = new Quaternion()
 let time = 0
 /** Point in front of the player's chest, measured with his head. */
 export const chest = (x, y, z) => t0.set(x, y, z).applyMatrix4(cam.matrixWorld).clone()
+let hung = null
+/** Off the hook: the receiver swings beside where his ear was. */
+function hang(on, t) {
+  if (!hung) { if (!on) return; hung = new Group(); const cord = tube([[0, 0, 0], [0, -.40, 0]], .0045, [34, 33, 31], 6), set = new Mesh(obj.hutphone.geometry, obj.hutphone.material); set.position.set(0, -.49, 0); set.rotation.set(PI, .6, 0); cord.traverse(o => { if (o.material) forHut(o.material) }); hung.add(cord, set); hung.traverse(o => { o.layers.set(1); o.frustumCulled = false }); hung.position.set(.838, 1.42, 1.545); scene.add(hung) }
+  hung.visible = !!on; hung.rotation.set(.018 * sin(t * 1.7), .5 * sin(t * .43), .030 * sin(t * 1.9 + .6))
+}
 export function stepHut(dt) {
   if (!H.on) return; time += dt
   for (let k of POSES) { let o = obj['ravi_' + k]; o.visible = H.pose === k; if (o.visible && o.userData.q) { let a = .006 * sin(time * 1.3) + .003 * sin(time * .53); o.rotation.set(a, o.userData.turn || 0, .5 * a); o.position.y = o.userData.y + .002 * sin(time * 1.3) } if (k === 'fallen' && o.visible) { let a = .010 * sin(time * 2.1) + .006 * sin(time * 5.3); o.rotation.set(a, .5 * a, a); o.position.y = (o.userData.y0 ??= o.position.y) + H.lift } }
@@ -208,13 +216,13 @@ export function stepHut(dt) {
   if (H.mid) obj.extra.position.set(...H.mid)
   else if (H.near) obj.extra.position.set(-.35, -.46, -3.3)
   else obj.extra.position.copy(obj.extra.userData.far)
-  obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = !H.handset; obj.huttorch.visible = H.torch; F.lens.visible = H.torch
-  for (let k in F) if (k.startsWith('rain')) F[k].visible = H.rain > .02; for (let k in F) if (F[k].face) F[k].quaternion.copy(cam.quaternion), F[k].visible = !H.morning
+  obj.extra.visible = H.extra; obj.hutphone.visible = H.handset; obj.morningphone.visible = false; hang(!H.handset, time); obj.huttorch.visible = H.torch; F.lens.visible = H.torch
+  for (let k in F) if (k.startsWith('rain')) F[k].visible = H.rain > .02; for (let k in F) if (F[k].face) F[k].quaternion.copy(cam.quaternion), F[k].visible = !H.morning && F[k].position.distanceTo(cam.position) > 9
   H.flame += (H.flameTo - H.flame) * (1 - exp(-dt * (H.flameTo > H.flame ? 16 : 9))); let fl = H.flame * (.90 + .07 * sin(time * 19) + .05 * sin(time * 31 + 1) + .03 * sin(time * 47))
   W.L.lamp = W.T.lamp = 0; U.lamp.value.set(1, .56, .24).multiplyScalar(fl * 1.5); U.lampAt.value.copy(H.at).add(t0.set(.002 * sin(time * 23), .022, .002 * sin(time * 17)))
   F.stick.visible = H.stick > 0; if (F.stick.visible) { F.stick.position.copy(H.base ||= V3(1, 1, .5)); F.stick.quaternion.setFromUnitVectors(up, t1.copy(H.at).sub(H.base).normalize()) }
   F.flame.visible = H.flame > .02; F.flame.position.copy(H.at).y += .021; F.flame.quaternion.copy(cam.quaternion)
-  F.box.visible = H.box; if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
+  F.box.visible = H.box; spareHand(H.box ? chest(-.086, -.150 - .20 * (1 - smooth(H.boxK ?? 1)), -.437) : null, 'pinch', 'i', .5); if (H.box) { F.box.position.copy(chest(-.068, -.145 - .20 * (1 - smooth(H.boxK ?? 1)), -.44)); F.box.quaternion.copy(cam.quaternion).multiply(q0.setFromAxisAngle(t1.set(1, .25, .1).normalize(), .75)) }
   let e = cast.on && folk.ok ? H.tip : EMBER[H.pose]; H.ember += (H.emberTo - H.ember) * (1 - exp(-dt * 2.4)); F.ember.visible = !!e && H.ember > .02; if (e) { F.ember.position.copy(e); F.ember.quaternion.copy(cam.quaternion); F.ember.material.uniforms.k.value = H.ember * (.8 + .2 * sin(time * 9)) }
   H.beam += (H.beamTo - H.beam) * (1 - exp(-dt * 6)); U.torch.value = (H.pose === 'fallen' ? .52 : 1) * H.beam * (.94 + .06 * sin(time * 27)); U.own.value = H.own ? 1 : 0; if (!H.own) { U.torchAt.value.copy(H.beamAt); U.torchTo.value.copy(H.beamAim).sub(H.beamAt).normalize() }
   H.medic += (H.medicOn - H.medic) * (1 - exp(-dt * 4)); U.medic.value = H.medic * (.96 + .04 * sin(time * 21)); U.medicAt.value.copy(H.medicAt); U.medicTo.value.copy(H.medicAim).sub(H.medicAt).normalize()

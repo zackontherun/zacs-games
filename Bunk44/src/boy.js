@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from 'three'
 import { obj } from './gfx'
 const V = (x, y, z) => new Vector3(x, y, z), clamp = x => Math.max(0, Math.min(1, x)), soft = x => (x = clamp(x), x * x * (3 - 2 * x)), { hypot } = Math
 /** bow: chin to chest. arm: 0 hanging, 1 raised. aim: where the arm goes, in his own space. */
-export const boy = { bow: 0, arm: 0, aim: V(1, 0, 0), bowTo: 0, armTo: 0 }
+export const boy = { bow: 0, arm: 0, aim: V(1, 0, 0), bowTo: 0, armTo: 0, voice: null, hug: 0, sad: 0, side: 'L' }
 const S = V(.178, 1.325, .005), E = V(.205, 1.03, .015), H = V(.185, .84, .235), N = V(0, 1.425, .025)
 let M = null, last = [-1, -1, 9]
 function build() {
@@ -45,5 +45,5 @@ export function poseBoy(force) {
   P.needsUpdate = A.needsUpdate = true
 }
 export function stepBoy(dt) { boy.bow += (boy.bowTo - boy.bow) * (1 - Math.exp(-dt * 1.6)); boy.arm += Math.max(-dt * .6, Math.min(dt * .34, boy.armTo - boy.arm)); if (obj.fig_it.visible) poseBoy() }
-export function resetBoy() { boy.bow = boy.bowTo = boy.arm = boy.armTo = 0; if (M) poseBoy(true) }
+export function resetBoy() { boy.bow = boy.bowTo = boy.arm = boy.armTo = boy.hug = boy.sad = 0; boy.side = 'L'; boy.voice = null; if (M) poseBoy(true) }
 export const armParts = () => { if (!M) build(); return M.count }

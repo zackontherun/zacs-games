@@ -21,11 +21,12 @@ import { R } from './rescue'
 import { stepGlare, glare } from './glare'
 import { sgt, stepSarge, bring, dismiss, walkTo } from './sarge'
 import { medic, stepCrew, setLitter } from './crew'
+import { stepShade } from './shade'
 import { boy, stepBoy, poseBoy, armParts } from './boy'
 import { finish } from './endings'
 import { G, saved, save, storable, replay } from './state'
 const $ = q => document.querySelector(q)
-function frame(dt) { tick(dt); stepStory(dt); stepHim(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepBoy(dt); stepHut(dt); stepProps(dt, cam); stepFolk(dt, world.fig, obj, him, boy); stepSarge(dt); stepCrew(dt); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
+function frame(dt) { tick(dt); stepStory(dt); stepHim(dt); touch.stepTouch(dt); world.W.expo = saved.bright; stepBody(dt); world.update(dt); stepBoy(dt); stepHut(dt); stepProps(dt, cam); stepFolk(dt, world.fig, obj, him, boy); stepSarge(dt); stepCrew(dt); stepShade(); stepFist(dt); stepGlare(dt); moveHand(dt); updateUi(dt); listen(dt) }
 let last = 0, gone = false
 function loop(now) {
   if (gone) return; requestAnimationFrame(loop); if (window.HOLD) { last = now; return } let dt = (now - last) / 1000

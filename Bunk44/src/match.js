@@ -17,7 +17,7 @@ const both = m => { m.layers.enable(1); m.frustumCulled = false; return m }
 
 // ---- his hand ---------------------------------------------------------------
 /** A fist, offered. open: 0 to 1. pull: how far each match is out. bare: the whole forearm, for when no sleeve is there to hide the wrist. */
-export const fist = { on: false, at: V3(0, 0, 0), arm: V3(0, 0, -1), up: V3(0, 1, 0), k: 0, open: 0, pull: [0, 0], show: [true, true], bare: false, along: null, pinch: false, head: V3(0, 0, 0) }
+export const fist = { on: false, at: V3(0, 0, 0), arm: V3(0, 0, -1), up: V3(0, 1, 0), k: 0, open: 0, pull: [0, 0], show: [true, true], bare: false, along: null, pinch: false, lone: null, head: V3(0, 0, 0) }
 let F, cuff, A, B, D, TIP, inHut, inBunk, two = [], loose = []
 // Rolled cotton sleeve, centred on the mirrored forearm scan. The far end
 // follows the arm under the blanket rather than ending at the scan boundary.
@@ -62,17 +62,19 @@ const X = V3(), Y = V3(), Z = V3(), M = new Matrix4(), T = V3(), UP = V3(0, 1, 0
 export const HOLE = [[.040, -.026, -.047], [.040, -.012, -.050]], PALM = [.018, -.033, -.062]
 export function stepFist(dt) {
   const bare = fist.bare || fist.whole; cuff.visible=!!fist.bare
-  F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; inHut.uniforms.gain.value = fist.pinch ? .82 : 1; fist.cold ? tinted(inHut, .62, .66, .74, .75) : fist.dim ? tinted(inHut, .46, .50, .66) : fist.pinch ? tinted(inHut, .74, .70, .68) : tinted(inHut); for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
+  F.visible = fist.on || fist.k > .02; fist.k += ((fist.on ? 1 : 0) - fist.k) * (1 - exp(-dt * 5)); for (let s of two) s.visible = false; if (fist.lone && !F.visible) { const s = two[0]; s.visible = true; s.material = s.head.material = inHut; tinted(inHut, .62, .62, .62); s.position.copy(fist.lone.at); s.quaternion.setFromUnitVectors(UP, fist.lone.along); if (fist.lone.beside) { const o = two[1]; o.visible = true; o.material = o.head.material = inHut; o.position.copy(fist.lone.at).add(fist.lone.beside); o.quaternion.copy(s.quaternion) } } if (!F.visible) return; F.material = U.bare.value ? inHut : inBunk; inHut.uniforms.gain.value = fist.pinch ? .82 : 1; fist.cold ? tinted(inHut, .62, .66, .74, .75) : fist.dim ? tinted(inHut, .46, .50, .66) : fist.pinch ? tinted(inHut, .74, .70, .68) : tinted(inHut); for (let s of two) s.material = s.head.material = F.material; fist.hold?.()
   const C = fist.pinch ? D : B, now = fist.open + (bare ? 2 : 0) + (fist.pinch ? 4 : 0); if (now !== was) { was = now; let from = bare ? 2 : 0, p = F.geometry.attributes.position, n = F.geometry.attributes.normal, k = fist.open * fist.open * (3 - 2 * fist.open); for (let i = 0; i < p.array.length; i++) { p.array[i] = A[from][i] + (C[from][i] - A[from][i]) * k; n.array[i] = A[1][i] + (C[1][i] - A[1][i]) * k } p.needsUpdate = n.needsUpdate = true }
   Z.copy(fist.arm).normalize(); Y.copy(fist.up).addScaledVector(Z, -fist.up.dot(Z)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); F.quaternion.setFromRotationMatrix(M); F.position.copy(fist.at).addScaledVector(Z, fist.hold ? 0 : (1 - fist.k) * .30); F.updateMatrixWorld()
   two.forEach((s, i) => {
     if (!fist.show[i]) return; s.visible = true
-    if (fist.open > .5) { s.position.copy(T.set(...PALM)).applyMatrix4(F.matrixWorld); if (fist.pinch) { s.position.copy(T.set(...TIP)).applyMatrix4(F.matrixWorld); s.quaternion.setFromUnitVectors(UP, fist.along); s.position.addScaledVector(fist.along, -.004); fist.head.copy(s.position).addScaledVector(fist.along, .0455); return }
+    if (fist.open > .5) { s.position.copy(T.set(PALM[0], PALM[1] - .002, PALM[2] + (i ? -.0125 : .001))).applyMatrix4(F.matrixWorld); if (fist.pinch) { s.position.copy(T.set(...TIP)).applyMatrix4(F.matrixWorld); s.quaternion.setFromUnitVectors(UP, fist.along); s.position.addScaledVector(fist.along, -.004); fist.head.copy(s.position).addScaledVector(fist.along, .0455); return }
       s.quaternion.setFromUnitVectors(UP, T.set(-.9, 0, -.42).normalize().transformDirection(F.matrixWorld)); return }
     let d = T.set(1, (fist.hold ? .48 : .10) * (i ? 1 : -1), -.12).normalize().transformDirection(F.matrixWorld).clone(); s.quaternion.setFromUnitVectors(UP, d); s.position.copy(T.set(...HOLE[i])).applyMatrix4(F.matrixWorld).addScaledVector(d, -.030 + .016 + (fist.hold && !i ? .009 : 0) + .034 * fist.pull[i])
   })
 }
 /** Where the head of match i is, for the player's fingers. */
+export const footOf = i => two[i].position.clone()
+export const wayOf = i => T.set(0, 1, 0).applyQuaternion(two[i].quaternion).clone()
 export const headOf = i => two[i].head.localToWorld(T.set(0, .042, 0)).clone()
 
 // ---- on the desk, and under the door --------------------------------------------

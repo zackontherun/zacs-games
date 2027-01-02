@@ -1,15 +1,15 @@
 // The last page. It says what happened, and which choice did it.
-import { G, saved, save, bank, ENDINGS, CLUES } from './state'
+import { G, saved, save, startOver, bank, ENDINGS, CLUES } from './state'
 import { note } from './log'
 import { eyes, showMark, clearUi, hooks } from './ui'
 const $ = q => document.querySelector(q)
 let title = () => {}
 export const setNight = f => { title = f }
 const PAGE = {
-  wrong: ['The wrong Ravi', 'On Monday they opened the range and found Ravi. His mum said cannot be, he was just here for dinner. In our bunk, his bed was empty. It was soaking wet.', 'You believed the one beside you, and pulled the wire out.'],
-  nobody: ['Nobody went looking', 'Twice at the drain. Twice on the phone. I heard him every time.', 'You put the phone down both times.'],
+  wrong: ['The wrong Ravi', 'On Monday they opened the range and found Ravi. His mum said that was impossible. He’d just been home for dinner. In our bunk, his bed was empty. It was soaking wet.', 'You believed the one beside you, and pulled the wire out.'],
+  nobody: ['Nobody went looking', 'He shouted for me twice, and he called me twice. I heard him every time.', 'You put the phone down both times.'],
   present: ['All present', 'On Monday they opened the range and found Ravi. In our bunk, his bed was empty and soaking wet. That phone had one wire. It could never have been a wrong number.', 'You let him answer the phone, both times.'],
-  both: ['Both of us', 'He went back for his buddy after nine years. I went back for mine after nearly three hours. Both of us were late.', 'You only got Sergeant the second time Ravi called.'],
+  both: ['Both of us', 'Sergeant went back for his buddy after nine years. I went back for mine after nearly three hours. We were both too late.', 'You only got Sergeant the second time Ravi called.'],
   seven: ['Seven at roll call', 'Ravi was in hospital for a month. Then one Sunday his mum cooked, and I washed the plates. He scolded me the whole time.', 'You got Sergeant the first time Ravi called.']
 }
 /** The same ending can be reached knowing, guessing, or without asking. */
@@ -17,11 +17,11 @@ const ROUTE = { match: ' By then you knew which one was Ravi, because of the mat
 /** One thing he still wonders about: something you have not tried, never which choice was right. And where to go back to for it. */
 function wonder(how) {
   const did = id => saved.ways.includes(id), had = id => saved.found.includes(id), asked = G.askedBefore || G.asked?.size || G.caught
-  const first = { wrong: asked ? null : ['I never asked either of them anything.', 'retry'], nobody: asked || G.first === 'let' ? null : ['I never asked either of them anything.', 'retry'], present: ['I was awake both times. I could have climbed down.', 'retry'], both: [G.first === 'let' ? 'I was awake the first time it rang. I could have climbed down.' : G.forcedDown ? 'The first time, he stopped me. I should have fought harder.' : 'I only believed him the second time he called.', 'retry'] }[how]
+  const first = { wrong: asked ? null : ['I never asked either of them anything.', 'retry'], nobody: asked || G.first === 'let' ? null : ['I never asked either of them anything.', 'retry'], present: G.thrice ? ['He asked me three times. I could have told him the truth.', 'retry'] : ['I was awake both times. I could have climbed down.', 'retry'], both: [G.first === 'let' ? 'I was awake the first time it rang. I could have climbed down.' : G.forcedDown ? 'The first time, he stopped me. I should have fought harder.' : 'I only believed him the second time he called.', 'retry'] }[how]
   if (G.lost) return ['I was right next to him. I should have fought harder.', 'rangeAgain']
   return first || [
-    [!did('match'), 'I still had my match. I never thought to ask about his.', 'retry'], [!did('tin'), 'I never looked inside Ravi’s locker.', 'bunkAgain'], [!did('third'), 'There was one door I never tried.', 'bunkAgain'],
-    [!had('present'), 'He offered to answer the phone for me. I wonder what he would have said.', 'retry'], [!had('wrong') && !had('nobody'), 'I keep thinking about it. What if I’d believed the one next to me?', 'retry'], [!had('both'), 'If he had to call me twice, would we still have made it?', 'retry']
+    [!did('match'), 'I still had my match. I never thought to ask about his.', 'retry'], [!did('tin'), 'I never opened the tin in Ravi’s locker.', 'bunkAgain'], [!did('third'), 'There was one door I never tried.', 'bunkAgain'],
+    [!had('present'), 'He offered to answer the phone for me. I wonder what he would have said.', 'retry'], [!had('wrong') && !had('nobody'), 'I keep thinking about it. What if I’d believed the one next to me?', 'retry'], [!had('both'), 'If he’d had to call me twice, would we still have made it?', 'retry']
   ].filter(x => x[0]).map(x => x.slice(1))[0] || ['', 'retry']
 }
 // Fetch only on reaching an ending. The text and actions work offline
@@ -53,12 +53,12 @@ function lastCalls() {
   return PAGE.nobody.slice(1)
 }
 export function finish(how) {
-  if (G.ended) return; G.ended = true; const [h] = PAGE[how], [p, why] = how === 'nobody' ? lastCalls() : how === 'both' && G.lost ? ['He went back for his buddy after nine years. I went back the same night, and I was still too slow. Both of us were late.', 'You got Sergeant the first time Ravi called. In the dark, Rahim stopped you twice, and Ravi ran out of time.'] : how === 'seven' && G.slow ? ['Ravi was in hospital for two months. He still limps. Then one Sunday his mum cooked, and I washed the plates. He scolded me the whole time.', PAGE.seven[2] + (G.drain ? ' At the range you followed the wrong voice, and he waited longer.' : ' At the hut you waited too long in the dark, and so did he.')] : PAGE[how].slice(1); saved.nights++; if (ENDINGS.includes(how) && !saved.found.includes(how)) saved.found.push(how); saved.resume = { at: 'phone', tin: !!G.tin }; save(); const all = bank(how); showMark(false)
+  if (G.ended) return; G.ended = true; const [h] = PAGE[how], [p, why] = how === 'present' && G.thrice ? ['The medic went to the hut and found nobody. On Monday they found Ravi, hidden behind the sandbags. In our bunk, his bed was empty and soaking wet.', 'You told Sergeant three times that Ravi was here.'] : how === 'nobody' ? lastCalls() : how === 'both' && G.lost ? ['Sergeant went back for his buddy after nine years. I went back the same night, but I was still too slow. We were both too late.', 'You got Sergeant the first time Ravi called. In the dark, Rahim stopped you twice, and Ravi ran out of time.'] : how === 'seven' && (G.slow || G.again) ? ['Ravi was in hospital for two months. He still limps. Then one Sunday his mum cooked, and I washed the plates. He scolded me the whole time.', PAGE.seven[2] + (G.drain ? ' At the range you followed the wrong voice, and he waited longer.' : G.slow ? (G.slowBy === 'grip' ? ' At the range you let go of his hand, and he waited longer.' : G.slowBy === 'run' ? ' At the range you stood still, and he waited longer.' : ' In the dark Rahim stopped you once, and Ravi waited longer.') : G.again === 'wait' ? ' But you took so long on the phone that he blacked out.' : ' But you told Sergeant he was here a second time, and he waited longer.')] : PAGE[how].slice(1); saved.nights++; if (ENDINGS.includes(how) && !saved.found.includes(how)) saved.found.push(how); saved.resume = { at: 'phone', tin: !!G.tin }; save(); const all = bank(how); showMark(false)
   const s = $('#outcome'); illustrate(s,how); s.querySelector('h1').textContent = h; s.querySelector('p').textContent = p; s.querySelector('aside').textContent = why + (how === 'seven' && ROUTE[G.how] || ''); const saw = Object.keys(CLUES).filter(k => G.noticed?.has(k)), [say, to] = wonder(how); $('#clues').hidden = !saw.length; $('#clues ul').innerHTML = saw.map(k => `<li>${CLUES[k]}</li>`).join(''); $('#wonder').textContent = say; $('#rangeAgain').hidden = !G.lost; for (const b of s.querySelectorAll('button')) b.classList.toggle('next', b.id === to); note('end', { how, route: G.how, late: !!G.late, saw, ways: [...saved.ways] }); $('#archive').textContent = ENDINGS.includes(how) ? 'ENDING ' + all + ' OF ' + ENDINGS.length + ' FOUND' : 'BUNK 44'; s.hidden = false; s.scrollTop = 0; s.querySelector('#' + to).focus({ preventScroll: true })
 }
 const leave = f => () => { $('#outcome').hidden = true; f() }
 $('#rangeAgain').onclick = leave(() => { saved.resume = { at: 'range', late: false, first: G.first, knows: !!G.knows, tin: !!G.tin, how: G.how || 'none', forcedDown: !!G.forcedDown }; save(); title(); go() })
 $('#retry').onclick = leave(() => { saved.resume = { at: 'phone', tin: true }; save(); title(); go() })
 $('#bunkAgain').onclick = leave(() => { saved.resume = { at: 'bunk' }; save(); title(); go() })
-$('#full').onclick = leave(() => { saved.resume = null; save(); title(); go() })
+$('#full').onclick = leave(() => { startOver(); title(); go() })
 const go = () => hooks.begin?.()

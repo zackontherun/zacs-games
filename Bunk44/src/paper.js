@@ -84,9 +84,9 @@ export const art = {
   p_str42: () => strength(42, '7', '1'), p_str43: () => strength(43, '8', '-'), p_str44: () => strength(44, '8', '-'),
   /** Why nobody was to know about his shoulder. */
   p_note: () => card(512, 512, '#cfc7ac', (g, w) => {
-    write(g, 'BOOK-OUT', 40, 66, 46, 'form', '#22262c'); write(g, 'A COY  BUNK 44', 40, 104, 25, 'form', '#3b3f45'); rule(g, 30, 122, w - 30, 122, 4)
-    for (const [k, v, y] of [['REC', 'Ravi S/O C.', 176], ['OUT', 'Sat 31 Aug', 246], ['BACK', 'Sun 1 Sep', 316], ['FIT?', 'Yes', 386]]) { write(g, k, 40, y, 29, 'form', '#3b3f45'); write(g, v, 158, y, 44, 'ravi', '#1c2a5c'); rule(g, 150, y + 12, w - 40, y + 12, 1.5) }
-    write(g, 'NOT FIT = NO BOOK-OUT', 40, 456, 30, 'form', RED)
+    write(g, 'BOOK-OUT PASS', 40, 66, 46, 'form', '#22262c'); write(g, 'A COY  BUNK 44', 40, 104, 25, 'form', '#3b3f45'); rule(g, 30, 122, w - 30, 122, 4)
+    for (const [k, v, y] of [['NAME', 'Ravi S/O C.', 176], ['FROM', 'Sat 31 Aug', 246], ['TO', 'Sun 1 Sep', 316], ['STATUS', 'Fit', 386]]) { write(g, k, 40, y, 29, 'form', '#3b3f45'); write(g, v, 158, y, 44, 'ravi', '#1c2a5c'); rule(g, 150, y + 12, w - 40, y + 12, 1.5) }
+    write(g, 'VALID ONLY IF FIT', 40, 456, 30, 'form', RED)
     for (const [x0, y0, x1, y1] of [[0, 214, w, 208], [262, 0, 256, 512]]) { rule(g, x0, y0, x1, y1, 5, 'rgba(70,55,35,.30)'); rule(g, x0, y0 + 3, x1, y1 + 3, 2, 'rgba(255,250,230,.35)') }   // folded small, in a pocket, more than once
   }, .8),
   p_birthday: other => card(360, 504, '#d7b9a8', (g, w) => { g.fillStyle = '#8d2f42'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(180 + Math.cos(i * .7) * 74, 170 + Math.sin(i * .7) * 74, 36, 22, i * .7, 0, 7); g.fill() } g.fillStyle = '#d6a044'; g.beginPath(); g.arc(180, 170, 40, 0, 7); g.fill(); write(g, 'Happy Birthday', 58, 330, 52, 'ravi', '#5b1f2c'); write(g, 'Amma', 128, 396, 64, 'ravi', '#5b1f2c'); write(g, 'Home on Sunday. I promise.', 40, 440, 34, 'ravi', '#1c2a5c'); if (other) write(g, 'Tan', 236, 488, 46, 'lee', '#1b2450'); else write(g, 'Ravi', 226, 488, 44, 'ravi', '#1c2a5c') }, .5),
@@ -99,7 +99,7 @@ const strength = (n, present, absent) => card(360, 460, '#171c19', (g, w) => {
   g.fillStyle = 'rgba(225,225,215,.05)'; for (let i = 0; i < 26; i++) { g.save(); g.translate(R() * w, 100 + R() * 340); g.rotate(-.4 + R() * .3); g.fillRect(-60, -8, 120, 16); g.restore() }
 }, .3)
 const name = t => card(512, 116, '#a9a78a', g => { g.font = '66px bform'; g.fillStyle = '#17191a'; g.textAlign = 'center'; g.fillText(t, 256, 82) }, .5)
-export function clockFace() { let [c, g] = sheet(384, 384, '#cfcbb8', .7), r = 192; g.translate(r, r); g.fillStyle = '#1a1a1a'; g.font = '46px bform'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillRect(-1.5, -178, i % 5 ? 3 : 7, i % 5 ? 9 : 20); g.restore() } for (let i = 1; i < 13; i++) g.fillText(i, Math.sin(i * Math.PI / 6) * 132, -Math.cos(i * Math.PI / 6) * 132 + 3); return c }
+export function clockFace() { let [c, g] = sheet(384, 384, '#cfcbb8', .7), r = 192; g.translate(r, r); g.fillStyle = '#1a1a1a'; g.font = '46px bform'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillRect(-1.5, -178, i % 5 ? 3 : 7, i % 5 ? 9 : 20); g.restore() } for (let i = 1; i < 13; i++) g.fillText(i, Math.sin(i * Math.PI / 6) * 132, -Math.cos(i * Math.PI / 6) * 132 + 3); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(0, 0, 189, 0, 7); g.fill(); return c }
 export function dialPlate() {   // fixed digits, seen through the finger wheel
   let [c, g] = sheet(512, 512, '#141312', .3); g.translate(256, 256); g.fillStyle = '#c9bf9f'; g.beginPath(); g.arc(0, 0, 226, 0, 7); g.fill(); g.fillStyle = '#17120e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '58px bform'
   for (let i = 0; i < 10; i++) { let a = dialAngle(i); g.fillText((i + 1) % 10, Math.cos(a) * 172, -Math.sin(a) * 172 + 4) }
